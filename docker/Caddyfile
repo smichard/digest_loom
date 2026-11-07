@@ -1,6 +1,6 @@
 {
     servers http://{$SERVER_PORT:8080} {
-        trusted_proxies static private_ranges
+        trusted_proxies static {$CADDY_TRUSTED_PROXIES}
     }
 }
 
@@ -8,9 +8,27 @@ http://:{$SERVER_PORT:8080} {
     root * /app/public
     encode gzip
 
+    # Security headers on every response, including static files under /storage/ and /build/.
+    # CSP_HEADER (the CSP with CSP_EXTRA applied) and X_FRAME_OPTIONS_HEADER are built in run.sh.
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        {$X_FRAME_OPTIONS_HEADER}
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+        Cross-Origin-Opener-Policy "same-origin"
+        Content-Security-Policy "{$CSP_HEADER}"
+        -Server
+        -X-Powered-By
+    }
+
+    # Caddy replaces X-Forwarded-For/-Proto/-Host from untrusted clients, but passes the others through
+    @untrusted_proxy not remote_ip {$CADDY_TRUSTED_PROXIES}
+    request_header @untrusted_proxy -X-Forwarded-Port
+    request_header @untrusted_proxy -X-Forwarded-Prefix
+
     # PHP-FPM via FastCGI
     php_fastcgi localhost:9000 {
-        trusted_proxies private_ranges
+        trusted_proxies {$CADDY_TRUSTED_PROXIES}
     }
 
     # Suppress logs for favicon and robots.txt

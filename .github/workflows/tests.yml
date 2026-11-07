@@ -27,6 +27,13 @@ jobs:
         run: npm test
       - name: Build assets
         run: npm run build
+      # The CSP allows script-src 'self' only, so the build must not need eval
+      - name: Check build for eval
+        run: |
+          if grep -rlE '(^|[^A-Za-z0-9_$.])eval\(|new Function\(' public/build --include='*.js'; then
+            echo "public/build contains eval( or new Function(, which script-src 'self' blocks" >&2
+            exit 1
+          fi
 
   php:
     runs-on: ubuntu-latest

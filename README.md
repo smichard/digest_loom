@@ -113,6 +113,10 @@ A pre-built docker image is available to run the application.
 Storage data is confined to a single `/app/storage` directory for easy volume mounting.
 Port 8080 is exposed by default for application access. This application does not support HTTPS, for that you should instead use a proxy layer such as nginx.
 
+> **Upgrading behind a public load balancer or CDN:** forwarded headers (`X-Forwarded-For`, `-Proto`, `-Host`, `-Port`, `-Prefix`) are now only trusted from private addresses. If your proxy reaches the container from a public address, set `TRUSTED_PROXIES` to its addresses or ranges, otherwise the app sees the proxy's IP as the client and treats HTTPS requests as plain HTTP (no HSTS, no `Secure` cookies). See [Security Headers](#security-headers).
+
+> **Forwarded headers inside the image:** Caddy trusts the same proxies as `TRUSTED_PROXIES`. From any other address it replaces `X-Forwarded-For`, `-Proto` and `-Host` with its own values and drops `X-Forwarded-Port` and `-Prefix`, which it would otherwise pass through to PHP. Keep this in mind when changing `docker/Caddyfile`.
+
 > **Upgrading from an image that listened on port 80:** change the container side of your port mapping from `80` to `8080` (for example `"8080:80"` becomes `"8080:8080"`), or set `SERVER_PORT=80` to keep the old port.
 
 #### Docker Run Command Example
@@ -282,6 +286,20 @@ APP_THEME=system
 # A colour saved on the settings page takes precedence over this value.
 # Defaults to the current dark grey (about #101828).
 APP_DARK_BACKGROUND="#101828"
+
+# The proxies whose X-Forwarded-* headers are trusted, as comma-separated
+# IPs or CIDR ranges, or "*" for every address (not recommended).
+# Defaults to the private ranges.
+TRUSTED_PROXIES="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32,::1/128,fc00::/7"
+
+# The max-age in seconds of the Strict-Transport-Security header, which is
+# only sent on HTTPS requests. 0 switches it off.
+# Defaults to 31536000 (one year).
+HSTS_MAX_AGE=31536000
+
+# Force the Secure flag on the session and XSRF cookies on (true) or off (false).
+# When unset, cookies are Secure for HTTPS requests and not for plain HTTP.
+# SESSION_SECURE_COOKIE=true
 ```
 
 The following environment can be used to configure our default docker container image:
@@ -300,6 +318,10 @@ SERVER_PORT=8080
 # the feed URL and reason) show up in `docker logs`.
 # Set to "single" to only log to the file.
 LOG_STACK=single,stderr
+
+# Directives added to or replacing those of the Content-Security-Policy.
+# Must start with "; ". See the Security Headers section.
+# CSP_EXTRA="; img-src 'self' data: https://cdn.example.com"
 ```
 
 ## Settings
@@ -406,6 +428,35 @@ location /rss/ {
     proxy_redirect off;
 }
 ```
+
+## Security Headers
+
+The docker image's Caddy server adds these headers to every response, including thumbnails and other static files:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+- `Cross-Origin-Opener-Policy: same-origin`
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
+
+The `Server` and `X-Powered-By` headers are removed. With a manual install, set these headers in your own web server.
+
+**`CSP_EXTRA`** adds directives to the policy, or replaces a directive of the same name. It must start with `; `. For example, to show images from a CDN:
+
+```shell
+CSP_EXTRA="; img-src 'self' data: https://cdn.example.com"
+```
+
+To embed the app in a dashboard iframe (e.g. Homarr or Homepage), allow the dashboard's origin. `X-Frame-Options` is then no longer sent:
+
+```shell
+CSP_EXTRA="; frame-ancestors https://dashboard.example.com"
+```
+
+**HTTPS** is detected through the `X-Forwarded-Proto` header of a trusted proxy. Responses to HTTPS requests get `Strict-Transport-Security: max-age=31536000` (set `HSTS_MAX_AGE` to change it, `0` to switch it off), and the session and XSRF cookies get the `Secure` flag. Over plain HTTP, e.g. on your LAN, neither happens. `SESSION_SECURE_COOKIE=true` or `false` forces the cookie flag either way.
+
+**`TRUSTED_PROXIES`** lists the proxies whose `X-Forwarded-*` headers are trusted, as comma-separated IPs or CIDR ranges. It defaults to the private ranges, which fits a container behind Traefik, nginx or an OpenShift router. Headers from other addresses are ignored, so clients can't fake their IP or scheme. Behind a public load balancer or CDN, set its ranges explicitly. `*` trusts every address and lets anyone who can reach the container directly fake these headers, so avoid it.
 
 ## Manual Install
 

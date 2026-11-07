@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->use([
             \App\Http\Middleware\TrustProxies::class,
             \Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::class,
+            \App\Http\Middleware\SecureRequestDefaults::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

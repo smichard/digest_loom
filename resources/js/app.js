@@ -11,4 +11,6 @@ createInertiaApp({
             .use(plugin)
             .mount(el)
     },
+    // Inertia would inject this CSS as a <style> element, which the CSP (style-src 'self') blocks, so it's in app.css
+    progress: { includeCSS: false },
 });

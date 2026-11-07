@@ -1,6 +1,53 @@
 #!/bin/sh
 set -e
 
+# Builds CSP_HEADER for the Caddyfile from the base policy and CSP_EXTRA ("; directive value; ...").
+# A directive in CSP_EXTRA replaces the base directive of the same name, new ones are appended.
+# X-Frame-Options is dropped when CSP_EXTRA sets frame-ancestors, so framing can be allowed.
+build_csp_header() {
+    base="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    extra=""
+    extra_names=" "
+    policy=""
+
+    set -f
+    old_ifs=$IFS
+    IFS=';'
+    for directive in ${CSP_EXTRA:-}; do
+        directive=$(printf '%s' "$directive" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+        [ -n "$directive" ] || continue
+        extra="${extra}; ${directive}"
+        extra_names="${extra_names}${directive%% *} "
+    done
+    for directive in $base; do
+        directive=${directive# }
+        case "$extra_names" in
+            *" ${directive%% *} "*) ;;
+            *) policy="${policy}; ${directive}" ;;
+        esac
+    done
+    IFS=$old_ifs
+    set +f
+
+    policy="${policy}${extra}"
+    CSP_HEADER=${policy#; }
+    case "$extra_names" in
+        *" frame-ancestors "*) X_FRAME_OPTIONS_HEADER="-X-Frame-Options" ;;
+        *) X_FRAME_OPTIONS_HEADER='X-Frame-Options "DENY"' ;;
+    esac
+    export CSP_HEADER X_FRAME_OPTIONS_HEADER
+}
+
+build_csp_header
+
+# Caddy trusts the same proxies as Laravel (TRUSTED_PROXIES), so it keeps their X-Forwarded-* headers
+case "${TRUSTED_PROXIES:-}" in
+    "") CADDY_TRUSTED_PROXIES="private_ranges" ;;
+    "*" | "**") CADDY_TRUSTED_PROXIES="0.0.0.0/0 ::/0" ;;
+    *) CADDY_TRUSTED_PROXIES=$(printf '%s' "$TRUSTED_PROXIES" | tr ',' ' ') ;;
+esac
+export CADDY_TRUSTED_PROXIES
+
 # Move to app directory
 cd /app || exit
 
@@ -12,6 +59,18 @@ mkdir -p /app/storage/framework/cache
 mkdir -p /app/storage/framework/sessions
 mkdir -p /app/storage/framework/testing
 mkdir -p /app/storage/framework/views
+
+# APP_KEY per installation: from the environment, else from the storage volume, else generated once and kept there.
+# Sessions and remember cookies then survive image updates.
+if [ -z "${APP_KEY:-}" ]; then
+    if [ -s /app/storage/app.key ]; then
+        APP_KEY=$(cat /app/storage/app.key)
+    else
+        APP_KEY=$(php85 artisan key:generate --show)
+        (umask 077 && printf '%s' "$APP_KEY" > /app/storage/app.key)
+    fi
+    export APP_KEY
+fi
 
 php85 artisan storage:link
 php85 artisan migrate --force
