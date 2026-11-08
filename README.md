@@ -206,7 +206,7 @@ Each feed is one row:
 - **Title**: the name shown in the sidebar and on posts.
 - **Tags**: one or more tags for filtering. Separate several tags with commas: `tag_1,tag_2` and `tag_1, tag_2` both work, and the `#` is added for you.
 - **Feed URL**: the RSS or Atom URL.
-- **Picture origin** (optional): the website the feed's favicon comes from. By default the favicon comes from the site the posts link to. Google News feeds only link to news.google.com, so without a picture origin they show no favicon.
+- **Picture origin** (optional): the website the feed's favicon comes from. By default the favicon comes from the site the posts link to. Google News feeds only link to news.google.com, so without a picture origin they show no favicon. The favicon is shared by everyone who follows the feed: when several users set a picture origin for it, the one of the user who has followed it longest is used.
 - **Colour** (optional): any CSS colour value, for example `#0078b9` or `teal`, picked with the colour field or typed in. Empty uses the default colour.
 - **Hidden**: posts of a hidden feed are not shown on the home page, but can still be seen through its feed or tag filter.
 

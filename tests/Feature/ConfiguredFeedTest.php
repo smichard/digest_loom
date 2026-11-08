@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Config\ConfiguredFeed;
 use App\Config\ConfiguredFeedProvider;
+use App\Jobs\FetchFeedFaviconJob;
 use App\Jobs\RefreshFeedJob;
 use App\Models\Feed;
 use App\Models\User;
 use App\Models\UserFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -119,5 +121,46 @@ final class ConfiguredFeedTest extends TestCase
 
         $this->assertCount(1, $feeds);
         $this->assertSame('https://oldest.example', $feeds[0]->site);
+    }
+
+    public function test_for_user_uses_the_same_site_as_all_followed(): void
+    {
+        $feed = Feed::factory()->create();
+        $users = User::factory()->count(3)->create();
+        UserFeed::factory()->for($users[0])->for($feed)->create(['site' => '', 'created_at' => now()->subDays(3)]);
+        UserFeed::factory()->for($users[1])->for($feed)->create(['site' => 'https://oldest.example', 'created_at' => now()->subDays(2)]);
+        UserFeed::factory()->for($users[2])->for($feed)->create(['site' => 'https://newer.example', 'created_at' => now()->subDay()]);
+
+        foreach ($users as $user) {
+            $feeds = iterator_to_array(ConfiguredFeedProvider::forUser($user)->getAll());
+            $this->assertSame('https://oldest.example', $feeds[0]->site);
+        }
+    }
+
+    public function test_newer_follower_does_not_trigger_a_new_favicon_lookup(): void
+    {
+        $feed = Feed::factory()->create([
+            'url' => 'https://example.com/feed.xml',
+            'favicon_site' => 'https://oldest.example',
+            'favicon_checked_at' => time() - 86400,
+        ]);
+        $older = User::factory()->create();
+        $newer = User::factory()->create();
+        UserFeed::factory()->for($older)->for($feed)->create(['site' => 'https://oldest.example', 'created_at' => now()->subDays(2)]);
+        UserFeed::factory()->for($newer)->for($feed)->create(['site' => 'https://attacker.example', 'created_at' => now()->subDay()]);
+        Http::fake(['example.com/*' => Http::response('<rss version="2.0"><channel></channel></rss>')]);
+        Queue::fake([FetchFeedFaviconJob::class]);
+
+        $sites = [
+            iterator_to_array(ConfiguredFeedProvider::forUser($newer)->getAll())[0]->site,
+            iterator_to_array(ConfiguredFeedProvider::forUser($older)->getAll())[0]->site,
+            iterator_to_array(ConfiguredFeedProvider::allFollowed()->getAll())[0]->site,
+        ];
+        foreach ($sites as $site) {
+            dispatch_sync(new RefreshFeedJob($feed->fresh(), $site));
+        }
+
+        Queue::assertNotPushed(FetchFeedFaviconJob::class);
+        $this->assertSame('https://oldest.example', $feed->fresh()->favicon_site);
     }
 }

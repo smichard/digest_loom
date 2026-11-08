@@ -27,8 +27,18 @@ class ConfiguredFeedProvider
             ->orderBy('id')
             ->get();
 
+        // The favicon is stored on the shared feed, so its site follows the same rule as allFollowed()
+        $sites = UserFeed::query()
+            ->whereIn('feed_id', $userFeeds->pluck('feed_id'))
+            ->where('site', '!=', '')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->unique('feed_id')
+            ->pluck('site', 'feed_id');
+
         return new self(
-            $userFeeds->map(fn (UserFeed $userFeed) => self::configuredFeed($userFeed))->all(),
+            $userFeeds->map(fn (UserFeed $userFeed) => self::configuredFeed($userFeed, $sites[$userFeed->feed_id] ?? ''))->all(),
             true,
         );
     }
