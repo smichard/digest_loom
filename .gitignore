@@ -30,3 +30,4 @@ yarn-error.log
 *.gate.lock*
 /rss-test
 /container_debug.md
+/positioning.md
