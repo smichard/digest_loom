@@ -84,7 +84,7 @@ class OidcClient
 
         $discovery = $this->discovery();
         $tokens = $this->send(fn () => Http::asForm()->acceptJson()->timeout(self::TIMEOUT_SECONDS)
-            ->withBasicAuth(rawurlencode(config('rss_auth.oidc.client_id')), rawurlencode(config('rss_auth.oidc.client_secret')))
+            ->withBasicAuth(config('rss_auth.oidc.client_id'), config('rss_auth.oidc.client_secret'))
             ->post($discovery['token_endpoint'], [
                 'grant_type' => 'authorization_code',
                 'code' => $query['code'],

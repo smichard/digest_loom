@@ -127,6 +127,16 @@ final class OidcLoginTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->url() === self::ISSUER . '/token' && $request['code_verifier'] !== null && $request['code'] === 'the-code');
     }
 
+    public function test_token_request_sends_the_client_credentials_unchanged(): void
+    {
+        config(['rss_auth.oidc.client_id' => 'rss+app@1', 'rss_auth.oidc.client_secret' => 'a+b/c%d=e f:g']);
+
+        $this->signInThroughProvider(['aud' => 'rss+app@1'])->assertRedirect(url('/'));
+
+        Http::assertSent(fn (Request $request) => $request->url() === self::ISSUER . '/token'
+            && $request->header('Authorization') === ['Basic ' . base64_encode('rss+app@1:a+b/c%d=e f:g')]);
+    }
+
     public function test_allowed_by_email(): void
     {
         config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allowed_emails' => 'Alice@Example.com']);
