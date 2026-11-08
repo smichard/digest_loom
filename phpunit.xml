@@ -12,6 +12,8 @@
     </testsuites>
     <coverage/>
     <php>
+        <!-- The whole suite shares one process; SafeHttpTest builds a 50 MB body on top -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -24,6 +26,16 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="APP_FEED_UPDATE_FREQUENCY" value="60"/>
         <env name="APP_LOAD_POST_THUMBNAILS" value="true"/>
+        <!-- Sign-in settings from a local .env must not leak into the tests -->
+        <env name="AUTH_USERNAME" value=""/>
+        <env name="AUTH_PASSWORD" value=""/>
+        <env name="AUTH_PASSWORD_HASH" value=""/>
+        <env name="OIDC_ISSUER" value=""/>
+        <env name="OIDC_CLIENT_ID" value=""/>
+        <env name="OIDC_CLIENT_SECRET" value=""/>
+        <env name="OIDC_SCOPES" value="openid profile email groups"/>
+        <env name="OIDC_ALLOWED_GROUPS" value=""/>
+        <env name="OIDC_BUTTON_LABEL" value="Sign in with SSO"/>
     </php>
     <source>
         <include>
