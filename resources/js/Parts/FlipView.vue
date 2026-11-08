@@ -14,7 +14,7 @@
                      :style="safeAreaPadding"
                      :aria-label="`Page ${i + 1} of ${pages.length}`">
                 <div v-if="p.type === 'empty'" class="h-full flex flex-col items-center justify-center gap-3 text-gray-600 dark:text-gray-400">
-                    <p class="text-xl font-bold">{{ emptyText }}</p>
+                    <slot name="empty"><p class="text-xl font-bold">{{ emptyText }}</p></slot>
                     <Link v-if="p.nav.hasPrev" :href="pagePath" :data="pageData(page - 1)" class="font-bold hover:text-black dark:hover:text-gray-200">&laquo; Previous page</Link>
                 </div>
                 <div v-else class="grid h-full gap-0.5"

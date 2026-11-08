@@ -9,6 +9,8 @@
                 <div class="mb-3 md:mb-8">
                     <h2 class="font-bold mb-2 dark:text-gray-400">Share List</h2>
                     <p class="text-sm text-gray-600 dark:text-gray-500">Each post gets a LinkedIn text written by the AI provider set in <Link href="settings/ai" class="underline hover:text-black dark:hover:text-gray-300">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
+                    <p v-if="generations.limit > 0" class="mt-3 text-sm text-gray-600 dark:text-gray-500">{{ generations.left }} of {{ generations.limit }} generations left today</p>
+                    <p v-if="generations.next_in" class="text-sm text-gray-600 dark:text-gray-500">Next generation available in {{ waitTime(generations.next_in) }}</p>
                 </div>
             </div>
         </div>
@@ -69,6 +71,10 @@
         components: {Post},
         props: {
             posts: Array,
+            generations: {
+                type: Object,
+                default: () => ({limit: 0, left: null, next_in: null}),
+            },
         },
         data() {
             return {
@@ -166,6 +172,9 @@
                 window.open(linkedinShareUrl(text), '_blank', 'noopener');
                 this.setStatus(this.entry(post), 'Copied. Paste it in LinkedIn if the text is missing.');
             },
+            waitTime(seconds) {
+                return seconds >= 3600 ? `${Math.ceil(seconds / 3600)} h` : `${Math.max(1, Math.ceil(seconds / 60))} min`;
+            },
             async retry(post) {
                 const entry = this.entry(post);
                 entry.busy = true;
@@ -173,9 +182,9 @@
                 entry.busy = false;
                 if (result.ok) {
                     this.setStatus(entry, '');
-                    router.reload({only: ['posts']});
+                    router.reload({only: ['posts', 'generations']});
                 } else {
-                    this.setStatus(entry, 'Retry failed. Please try again.', true);
+                    this.setStatus(entry, result.data?.message || 'Retry failed. Please try again.', true);
                 }
             },
             async remove(post) {

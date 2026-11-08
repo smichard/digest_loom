@@ -3,6 +3,9 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,5 +21,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Page visits over a rate limit get a page with the message; JSON requests keep the JSON 429
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            if ($response->getStatusCode() === 429 && !$request->expectsJson()) {
+                return Inertia::render('Error', ['message' => 'Too many requests, try again in a moment.'])
+                    ->toResponse($request)
+                    ->setStatusCode(429)
+                    ->withHeaders(['Retry-After' => $response->headers->get('Retry-After')]);
+            }
+
+            return $response;
+        });
     })->create();

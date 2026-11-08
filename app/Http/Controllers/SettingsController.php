@@ -3,43 +3,47 @@
 namespace App\Http\Controllers;
 
 use App\Config\AppSettings;
-use App\Config\RssConfig;
-use ErrorException;
-use Illuminate\Http\JsonResponse;
+use App\Limits\Quota;
+use App\Models\Feed;
+use App\Models\User;
+use App\Models\UserFeed;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class SettingsController extends Controller
 {
-    public function __construct(
-        protected AppSettings $settings,
-    ) {
-    }
+    private const CSS_NAMED_COLORS = ' aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato transparent turquoise violet wheat white whitesmoke yellow yellowgreen currentcolor ';
 
-    public function show(string $section = 'general')
+    public function show(AppSettings $settings, string $section = 'general')
     {
         return Inertia::render('Settings', [
             'section' => $section,
             'general' => [
-                'theme' => $this->settings->theme(),
-                'dark_background' => $this->settings->savedDarkBackground(),
+                'theme' => $settings->theme(),
+                'dark_background' => $settings->savedDarkBackground(),
                 // What the dark background falls back to when no colour is saved
                 'default_dark_background' => AppSettings::normalizeColor(config('app.dark_background')) ?? AppSettings::DEFAULT_DARK_BACKGROUND,
-                'autoplay_enabled' => $this->settings->autoplayEnabled(),
-                'autoplay_seconds' => $this->settings->autoplayInterval(),
+                'autoplay_enabled' => $settings->autoplayEnabled(),
+                'autoplay_seconds' => $settings->autoplayInterval(),
             ],
             'autoplayIntervals' => AppSettings::AUTOPLAY_INTERVALS,
             'rows' => $this->feedRows(),
+            // 0 when unlimited, then no count is shown
+            'feedLimit' => Quota::limit('feeds'),
+            'account' => $this->account(),
             // The saved API key is never sent to the browser, only whether there is one
             'ai' => [
-                'provider' => $this->settings->aiProvider(),
-                'endpoint' => $this->settings->savedAiEndpoint(),
-                'model' => $this->settings->aiModel(),
-                'has_api_key' => $this->settings->hasAiApiKey(),
-                'system_prompt' => $this->settings->aiSystemPrompt(),
+                'provider' => $settings->aiProvider(),
+                'endpoint' => $settings->savedAiEndpoint(),
+                'model' => $settings->aiModel(),
+                'has_api_key' => $settings->hasAiApiKey(),
+                'api_key_unreadable' => $settings->hasUnreadableAiApiKey(),
+                'system_prompt' => $settings->aiSystemPrompt(),
                 'default_system_prompt' => AppSettings::DEFAULT_AI_SYSTEM_PROMPT,
                 'fixed_endpoints' => AppSettings::AI_ENDPOINTS,
                 'default_models' => AppSettings::AI_DEFAULT_MODELS,
@@ -47,7 +51,7 @@ class SettingsController extends Controller
         ]);
     }
 
-    public function update(Request $request): Response
+    public function update(Request $request, AppSettings $settings): Response
     {
         $data = $request->validate([
             'theme' => ['required', 'string', Rule::in(AppSettings::THEMES)],
@@ -56,7 +60,7 @@ class SettingsController extends Controller
             'autoplay_seconds' => ['required', 'integer', Rule::in(AppSettings::AUTOPLAY_INTERVALS)],
         ]);
 
-        $this->settings->save([
+        $settings->save([
             'theme' => $data['theme'],
             'dark_background' => isset($data['dark_background']) ? AppSettings::normalizeColor($data['dark_background']) : null,
             'autoplay_enabled' => $data['autoplay_enabled'] ? '1' : '0',
@@ -67,10 +71,10 @@ class SettingsController extends Controller
     }
 
     /**
-     * Save the AI settings. An empty key keeps the saved key; a prompt equal to the default is not saved,
-     * so a later change of the default applies.
+     * Save the AI settings. An empty key keeps the saved key unless the effective endpoint changes;
+     * a prompt equal to the default is not saved, so a later change of the default applies.
      */
-    public function updateAi(Request $request): Response
+    public function updateAi(Request $request, AppSettings $settings): Response
     {
         $data = $request->validate([
             'provider' => ['required', 'string', Rule::in(AppSettings::AI_PROVIDERS)],
@@ -93,37 +97,37 @@ class SettingsController extends Controller
             $values['ai_endpoint'] = rtrim($data['endpoint'], '/');
         }
 
+        // The saved key belongs to the endpoint it was entered for: a new endpoint without a new key drops it
+        $endpointChanged = $settings->aiEndpoint() !== AppSettings::effectiveEndpoint($data['provider'], $data['endpoint'] ?? null);
+
         $apiKey = trim($data['api_key'] ?? '');
         if ($apiKey !== '') {
             $values['ai_api_key'] = $apiKey;
-        } elseif ($data['forget_api_key'] ?? false) {
+        } elseif ($endpointChanged || ($data['forget_api_key'] ?? false)) {
             $values['ai_api_key'] = null;
         }
 
-        $this->settings->save($values);
+        $settings->save($values);
 
         return response()->noContent();
     }
 
     /**
-     * Replace the feeds file with the given rows. Colour and hidden flag are not shown on the page,
-     * the rows carry them so they are written back unchanged.
+     * Replace the signed-in user's feed list with the given rows.
      */
-    public function updateFeeds(Request $request): Response|JsonResponse
+    public function updateFeeds(Request $request, Quota $quota): Response
     {
         $tagsPerRow = [];
         $validator = Validator::make($request->all(), [
             'rows' => ['present', 'array', 'max:1000'],
             'rows.*' => ['array'],
-            // The name is one word in the file: spaces become underscores, other whitespace and brackets can't be kept
-            'rows.*.title' => ['required', 'string', 'max:250', 'not_regex:/[\[\]]|[^\S ]/'],
+            'rows.*.title' => ['required', 'string', 'max:250'],
             'rows.*.tags' => ['required', 'string', 'max:1000'],
-            'rows.*.url' => ['required', 'string', 'max:2048', 'regex:/^https?:\/\/\S+$/i'],
-            'rows.*.site' => ['nullable', 'string', 'max:2048', 'regex:/^https?:\/\/\S+$/i'],
-            'rows.*.color' => ['nullable', 'string', 'max:100', 'not_regex:/[\s\[\]]/'],
+            'rows.*.url' => ['required', 'string', 'max:250', 'regex:/^https?:\/\/\S+$/i'],
+            'rows.*.site' => ['nullable', 'string', 'max:250', 'regex:/^https?:\/\/\S+$/i'],
+            'rows.*.color' => ['nullable', 'string', 'max:50'],
             'rows.*.hidden' => ['nullable', 'boolean'],
         ], [
-            'rows.*.title.not_regex' => 'The title cannot contain [ or ].',
             'rows.*.url.regex' => 'The feed URL must start with http:// or https:// and contain no spaces.',
             'rows.*.site.regex' => 'The picture origin must start with http:// or https:// and contain no spaces.',
         ], [
@@ -146,6 +150,11 @@ class SettingsController extends Controller
                     }
                 }
 
+                $color = $row['color'] ?? null;
+                if (is_string($color) && $color !== '' && !$this->validCssColor($color)) {
+                    $validator->errors()->add("rows.{$i}.color", 'The colour must be a valid CSS colour value.');
+                }
+
                 $url = $row['url'] ?? null;
                 if (is_string($url) && $url !== '') {
                     if (isset($seenUrls[$url])) {
@@ -157,18 +166,66 @@ class SettingsController extends Controller
         });
 
         $rows = $validator->validate()['rows'];
+        $quota->ensureCanSaveFeeds(count($rows));
 
-        $config = new RssConfig();
-        foreach ($rows as $i => $row) {
-            $config->addFeed($row['url'], $row['title'], $tagsPerRow[$i], $row['color'] ?? '', (bool) ($row['hidden'] ?? false), $row['site'] ?? '');
+        $user = $request->user();
+        if (!$user instanceof User) {
+            abort(401);
         }
 
-        $content = $rows ? $config->toString() . "\n" : '';
-        if (!$this->writeConfigFile($content)) {
-            return response()->json(['message' => 'The feeds file could not be written. Check that the application can write to it.'], 500);
-        }
+        DB::transaction(function () use ($rows, $tagsPerRow, $user): void {
+            $previousFeedIds = $user->feeds()->pluck('feed_id')->all();
+            $feedIds = [];
+            $user->feeds()->delete();
+
+            foreach ($rows as $position => $row) {
+                $feed = Feed::query()->where('url', $row['url'])->first();
+                if (!$feed) {
+                    $feed = (new Feed())->newQuery()->forceCreate([
+                        'url' => $row['url'],
+                        'last_fetched_at' => 0,
+                        'last_accessed_at' => 0,
+                    ]);
+                }
+
+                $user->feeds()->create([
+                    'feed_id' => $feed->id,
+                    'name' => $row['title'],
+                    'color' => $row['color'] ?? '',
+                    'tags' => $tagsPerRow[$position],
+                    'hidden' => (bool) ($row['hidden'] ?? false),
+                    'site' => $row['site'] ?? '',
+                    'position' => $position,
+                ]);
+                $feedIds[] = $feed->id;
+            }
+
+            // A feed without followers is deleted after a grace period (rss:prune-unfollowed-feeds), unless followed again
+            Feed::query()->whereIn('id', $feedIds)->whereNotNull('followers_lost_at')->update(['followers_lost_at' => null]);
+            Feed::query()
+                ->whereIn('id', array_diff($previousFeedIds, $feedIds))
+                ->whereNotIn('id', UserFeed::query()->select('feed_id'))
+                ->update(['followers_lost_at' => now()]);
+        });
 
         return response()->noContent();
+    }
+
+    /**
+     * @return array{name: string, method: string, feed_url: string}|null
+     */
+    protected function account(): ?array
+    {
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            return null;
+        }
+
+        return [
+            'name' => $user->name,
+            'method' => $user->auth_provider === User::OIDC ? (string) config('rss_auth.oidc.button_label') : 'Local account',
+            'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
+        ];
     }
 
     protected function customPrompt(?string $prompt): ?string
@@ -183,24 +240,23 @@ class SettingsController extends Controller
      */
     protected function feedRows(): array
     {
-        $path = config('app.config_file');
-        $config = new RssConfig();
-        if ($path && is_file($path)) {
-            $config->parseFromString((string) file_get_contents($path));
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            return [];
         }
 
-        return array_map(fn (string $url) => [
-            'title' => $config->getName($url),
-            'tags' => implode(', ', array_map(fn (string $tag) => ltrim($tag, '#'), $config->getTags($url))),
-            'url' => $url,
-            'site' => $config->getSite($url),
-            'color' => $config->getColor($url),
-            'hidden' => $config->getHidden($url),
-        ], $config->getFeedUrls());
+        return $user->feeds()->with('feed')->get()->map(fn (UserFeed $userFeed) => [
+            'title' => $userFeed->name,
+            'tags' => implode(', ', $userFeed->tags),
+            'url' => $userFeed->feed->url,
+            'site' => $userFeed->site,
+            'color' => $userFeed->color,
+            'hidden' => $userFeed->hidden,
+        ])->all();
     }
 
     /**
-     * Split comma-separated tags into '#'-prefixed tags. Returns null when a tag contains whitespace or '#'.
+     * Split comma-separated tags. Returns null when a tag contains whitespace or '#'.
      * @return string[]|null
      */
     protected function parseTags(string $input): ?array
@@ -217,27 +273,25 @@ class SettingsController extends Controller
             if (preg_match('/[\s#]/', $tag)) {
                 return null;
             }
-            $tags[] = '#' . $tag;
+            $tags[] = $tag;
         }
 
         return $tags;
     }
 
-    /**
-     * Write the feeds file in place, so a feeds file bind-mounted on its own keeps working.
-     */
-    protected function writeConfigFile(string $content): bool
+    protected function validCssColor(string $color): bool
     {
-        $path = (string) config('app.config_file');
-        $writable = is_file($path) ? is_writable($path) : ($path !== '' && is_writable(dirname($path)));
-        if (!$writable) {
-            return false;
+        $color = strtolower(trim($color));
+        if (preg_match('/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/', $color)) {
+            return true;
         }
 
-        try {
-            return file_put_contents($path, $content, LOCK_EX) !== false;
-        } catch (ErrorException) {
-            return false;
+        if (str_contains(self::CSS_NAMED_COLORS, " {$color} ")) {
+            return true;
         }
+
+        // CSS colour functions accept several comma- and space-separated numeric syntaxes.
+        return (bool) preg_match('/^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([0-9+\-.,%\/\s]+\)$/', $color)
+            || (bool) preg_match('/^color\([a-z][a-z0-9-]*\s+[0-9+\-.,%\/\s]+\)$/', $color);
     }
 }

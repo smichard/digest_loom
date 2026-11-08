@@ -6,6 +6,8 @@ use App\Config\ConfiguredFeedList;
 use App\Config\ConfiguredFeedProvider;
 use App\Models\Feed;
 use App\Models\Post;
+use App\Models\User;
+use App\Models\UserFeed;
 use App\Rss\PostProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,16 +24,22 @@ final class PostProviderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $provider = new ConfiguredFeedProvider();
-        $provider->loadFromString(implode("\n", [
-            'https://acme.test/feed Acme-News[#00f] #eco',
-            'https://globex.test/feed Globex-News #eco',
-            'https://initech.test/feed Initech-News #eco',
-        ]));
-        $this->feeds = $provider->getAll();
-        foreach (Feed::all() as $feed) {
+        $user = User::factory()->create();
+        foreach ([
+            ['url' => 'https://acme.test/feed', 'name' => 'Acme-News', 'color' => '#00f'],
+            ['url' => 'https://globex.test/feed', 'name' => 'Globex-News', 'color' => ''],
+            ['url' => 'https://initech.test/feed', 'name' => 'Initech-News', 'color' => ''],
+        ] as $position => $definition) {
+            $feed = Feed::factory()->create(['url' => $definition['url']]);
+            UserFeed::factory()->for($user)->for($feed)->create([
+                'name' => $definition['name'],
+                'color' => $definition['color'],
+                'tags' => ['eco'],
+                'position' => $position,
+            ]);
             $this->feedModels[$feed->url] = $feed;
         }
+        $this->feeds = ConfiguredFeedProvider::forUser($user)->getAll();
     }
 
     protected function makePost(string $feedUrl, string $title, string $url, int $age): Post

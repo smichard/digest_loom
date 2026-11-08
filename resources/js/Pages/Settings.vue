@@ -83,18 +83,21 @@
                 </div>
             </form>
             <form v-if="section === 'feeds'" class="pb-8" novalidate @submit.prevent="saveFeeds">
-                <div class="hidden md:grid grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_2rem] gap-3 mb-1 text-sm font-bold text-gray-700 dark:text-gray-400">
+                <div class="hidden md:grid grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_minmax(8rem,1fr)_5rem_2rem] gap-3 mb-1 text-sm font-bold text-gray-700 dark:text-gray-400">
                     <span>Title *</span>
                     <span class="flex items-center gap-1">Tags * <TagsHint id="tags-hint-header" /></span>
                     <span>Feed URL *</span>
                     <span>Picture origin</span>
+                    <span>Colour</span>
+                    <span>Hidden</span>
                     <span></span>
                 </div>
 
+                <p v-if="feedLimit > 0" class="mb-2 text-sm text-gray-600 dark:text-gray-500">{{ rows.length }} of {{ feedLimit }} feeds</p>
                 <p v-if="feedRows.length === 0" class="py-4 text-gray-600 dark:text-gray-400">No feeds yet. Add one below.</p>
 
                 <div v-for="(row, i) in feedRows" :key="row.key"
-                     class="grid gap-2 md:gap-3 md:grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_2rem] items-start py-3 md:py-1.5 border-b md:border-0 border-gray-200 dark:border-dark-raised">
+                     class="grid gap-2 md:gap-3 md:grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_minmax(8rem,1fr)_5rem_2rem] items-start py-3 md:py-1.5 border-b md:border-0 border-gray-200 dark:border-dark-raised">
                     <div v-for="field in feedFields" :key="field.name">
                         <label :for="`row-${row.key}-${field.name}`"
                                class="md:sr-only flex items-center gap-1 text-sm font-bold text-gray-700 dark:text-gray-400 mb-0.5">
@@ -108,6 +111,23 @@
                                :class="errors[`rows.${i}.${field.name}`] ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
                         <p v-if="errors[`rows.${i}.${field.name}`]" class="mt-0.5 text-sm text-red-600 dark:text-red-400">{{ errors[`rows.${i}.${field.name}`] }}</p>
                     </div>
+                    <div>
+                        <label :for="`row-${row.key}-color`" class="md:sr-only block text-sm font-bold text-gray-700 dark:text-gray-400 mb-0.5">Colour</label>
+                        <div class="flex gap-1">
+                            <input type="color" :value="feedPickerColor(row.color)" :aria-label="`Choose colour for ${row.title || 'feed'}`"
+                                   class="shrink-0 h-8 w-9 rounded-sm border border-gray-300 dark:border-dark-line bg-white dark:bg-dark-page"
+                                   @input="row.color = $event.target.value">
+                            <input :id="`row-${row.key}-color`" type="text" v-model="row.color" placeholder="Default"
+                                   :aria-invalid="errors[`rows.${i}.color`] ? 'true' : null"
+                                   class="min-w-0 w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
+                                   :class="errors[`rows.${i}.color`] ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                        </div>
+                        <p v-if="errors[`rows.${i}.color`]" class="mt-0.5 text-sm text-red-600 dark:text-red-400">{{ errors[`rows.${i}.color`] }}</p>
+                    </div>
+                    <label class="flex items-center gap-2 md:justify-center md:mt-1.5 text-sm font-bold text-gray-700 dark:text-gray-400">
+                        <input type="checkbox" v-model="row.hidden" class="rounded-sm border-gray-300 dark:border-dark-line">
+                        <span class="md:sr-only">Hidden</span>
+                    </label>
                     <button type="button" :aria-label="`Remove ${row.title || 'feed'}`" title="Remove feed"
                             class="justify-self-start md:justify-self-center md:mt-1 flex items-center gap-1 rounded-sm p-1 text-sm font-bold text-gray-600 hover:bg-gray-200 hover:text-black dark:text-gray-400 dark:hover:bg-dark-raised dark:hover:text-gray-200"
                             @click="removeRow(i)">
@@ -118,7 +138,6 @@
 
                 <button type="button" class="mt-3 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300" @click="addRow">+ Add feed</button>
 
-                <p class="mt-6 text-sm text-gray-600 dark:text-gray-500">Saving rewrites the feeds file. Comment lines and blank lines in it are not kept.</p>
                 <div class="mt-3 flex items-center gap-4">
                     <button type="submit" :disabled="saving"
                             class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
@@ -164,10 +183,12 @@
                     <input id="ai-api-key" type="password" v-model="aiForm.apiKey" autocomplete="off" :disabled="aiForm.forgetApiKey"
                            :placeholder="ai.has_api_key ? 'A key is saved. Enter a new one to replace it.' : 'No key saved'"
                            class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page disabled:opacity-50">
+                    <p v-if="ai.api_key_unreadable" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">Your saved API key can't be read any more. Enter it again.</p>
+                    <p v-if="keyWillBeRemoved" class="mt-1 text-sm text-gray-600 dark:text-gray-500">Changing the provider or endpoint removes the saved key. Enter the key again to keep using one.</p>
                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-500">
-                        {{ ai.has_api_key ? 'Key saved.' : 'No key saved.' }} The key is stored on the server and never shown again. Settings have no login, so anyone who can open this site can use it.
+                        {{ ai.has_api_key ? 'Key saved.' : 'No key saved.' }} The key is stored encrypted on the server and never shown again.
                     </p>
-                    <label v-if="ai.has_api_key" class="mt-2 flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                    <label v-if="ai.has_api_key || ai.api_key_unreadable" class="mt-2 flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
                         <input type="checkbox" v-model="aiForm.forgetApiKey"> Remove saved key
                     </label>
                     <p v-if="errors.api_key" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.api_key }}</p>
@@ -193,6 +214,31 @@
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
                 </div>
             </form>
+            <div v-if="section === 'account' && account" class="max-w-2xl space-y-8 pb-8">
+                <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+                    <dt class="font-bold dark:text-gray-400">Name</dt>
+                    <dd class="text-gray-900 dark:text-gray-300 break-all">{{ account.name }}</dd>
+                    <dt class="font-bold dark:text-gray-400">Signed in with</dt>
+                    <dd class="text-gray-900 dark:text-gray-300">{{ account.method }}</dd>
+                </dl>
+
+                <div>
+                    <label for="feed-url" class="block font-bold mb-1 dark:text-gray-400">Starred posts feed</label>
+                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Your personal URL of the starred posts RSS feed. It works without signing in, so treat it like a password.</p>
+                    <div class="flex gap-2">
+                        <input id="feed-url" type="text" :value="feedUrl" readonly
+                               class="min-w-0 flex-1 border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-gray-100 text-gray-700 dark:bg-dark-surface dark:text-gray-400 font-mono text-sm"
+                               @focus="$event.target.select()">
+                        <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="copyFeedUrl">Copy</button>
+                    </div>
+                    <div class="mt-3 flex items-center gap-4">
+                        <button type="button" :disabled="saving" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="regenerateFeedUrl">Regenerate feed URL</button>
+                        <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                    </div>
+                </div>
+
+                <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="signOut">Sign out</button>
+            </div>
         </div>
     </div>
 </template>
@@ -200,11 +246,13 @@
     import {router} from "@inertiajs/vue3";
     import {requestJson} from "../http";
     import TagsHint from "../Parts/TagsHint.vue";
+    import {signOut} from "../account";
 
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
         {section: 'feeds', label: 'Feeds', href: 'settings/feeds'},
         {section: 'ai', label: 'Social Media', href: 'settings/ai'},
+        {section: 'account', label: 'Account', href: 'settings/account'},
     ];
 
     const PROVIDER_OPTIONS = [
@@ -213,6 +261,10 @@
         {value: 'openrouter', label: 'OpenRouter'},
         {value: 'openai_compatible', label: 'OpenAI compatible'},
     ];
+
+    function trimTrailingSlashes(url) {
+        return url.replace(/\/+$/, '');
+    }
 
     /** Editable copy of the AI settings. The key field starts empty: the saved key never reaches the browser. */
     function aiFormFrom(ai) {
@@ -240,7 +292,7 @@
 
     let nextRowKey = 1;
 
-    /** Rows for editing. Colour and hidden flag are not shown but are sent back unchanged. */
+    /** Add client-only keys used to keep row identity stable while editing. */
     function editableRows(rows) {
         return (rows || []).map(row => ({...row, key: nextRowKey++}));
     }
@@ -257,7 +309,15 @@
             general: Object,
             autoplayIntervals: Array,
             rows: Array,
+            feedLimit: {
+                type: Number,
+                default: 0,
+            },
             ai: Object,
+            account: {
+                type: Object,
+                default: null,
+            },
         },
         data() {
             return {
@@ -266,6 +326,7 @@
                 feedRows: editableRows(this.rows),
                 providerOptions: PROVIDER_OPTIONS,
                 aiForm: aiFormFrom(this.ai),
+                feedUrl: this.account?.feed_url || '',
                 themeOptions: [
                     {value: 'system', label: 'System'},
                     {value: 'light', label: 'Light'},
@@ -291,6 +352,17 @@
             fixedEndpoint() {
                 return this.ai.fixed_endpoints[this.aiForm.provider] || null;
             },
+            // The saved key belongs to this endpoint; the server drops it when a save changes the endpoint without a new key
+            savedEffectiveEndpoint() {
+                return trimTrailingSlashes(this.ai.fixed_endpoints[this.ai.provider] || this.ai.endpoint || '');
+            },
+            formEffectiveEndpoint() {
+                return trimTrailingSlashes(this.fixedEndpoint || this.aiForm.endpoint || '');
+            },
+            keyWillBeRemoved() {
+                return this.ai.has_api_key && !this.aiForm.apiKey.trim() && !this.aiForm.forgetApiKey
+                    && this.savedEffectiveEndpoint !== this.formEffectiveEndpoint;
+            },
             pickerColor() {
                 return expandColor(this.form.useDefaultBackground ? this.general.default_dark_background : this.form.darkBackground);
             },
@@ -307,12 +379,16 @@
             intervalLabel(seconds) {
                 return seconds < 60 ? `${seconds} s` : `${seconds / 60} min`;
             },
+            feedPickerColor(color) {
+                const expanded = expandColor(color);
+                return /^#[0-9a-f]{6}$/i.test(expanded) ? expanded : '#000000';
+            },
             showResult(result, successMessage) {
                 this.errors = result.status === 422 ? firstErrors(result.data) : {};
                 this.messageIsError = !result.ok;
                 if (result.ok) {
                     this.message = successMessage;
-                } else if (result.status === 422) {
+                } else if (result.status === 422 && result.data?.errors) {
                     this.message = 'Please correct the marked fields.';
                 } else {
                     this.message = result.data?.message || 'Saving failed. Please try again.';
@@ -374,6 +450,26 @@
                 this.showResult(result, 'Saved.');
                 if (result.ok) {
                     router.reload({only: ['ai']});
+                }
+            },
+            signOut,
+            async copyFeedUrl() {
+                try {
+                    await navigator.clipboard.writeText(this.feedUrl);
+                    this.message = 'Copied.';
+                    this.messageIsError = false;
+                } catch {
+                    this.message = 'Copying failed. Select the URL and copy it.';
+                    this.messageIsError = true;
+                }
+            },
+            async regenerateFeedUrl() {
+                this.saving = true;
+                const result = await requestJson('POST', 'settings/account/feed-token');
+                this.saving = false;
+                this.showResult(result, 'New feed URL created. The old one no longer works.');
+                if (result.ok) {
+                    this.feedUrl = result.data.feed_url;
                 }
             },
         },

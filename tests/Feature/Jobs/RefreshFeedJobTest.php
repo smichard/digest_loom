@@ -147,6 +147,7 @@ END),
         Log::shouldHaveReceived('warning')->once()->with('Feed fetch failed', [
             'url' => 'https://example.com/feed.xml',
             'reason' => 'HTTP 404',
+            'detail' => '',
         ]);
     }
 
@@ -158,10 +159,10 @@ END),
 
         dispatch_sync(new RefreshFeedJob($feed));
 
-        Log::shouldHaveReceived('warning')->once()->with('Feed fetch failed', [
-            'url' => 'https://example.com/feed.xml',
-            'reason' => 'Could not resolve host: example.com',
-        ]);
+        // Users only see the category, the log keeps the system error
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => $message === 'Feed fetch failed'
+            && $context['reason'] === 'Could not connect'
+            && str_contains($context['detail'], 'Could not resolve host: example.com'))->once();
     }
 
     public function test_successful_fetch_is_not_logged(): void

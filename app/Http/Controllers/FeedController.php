@@ -2,21 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\JsonResponse;
 use App\Config\ConfiguredFeedProvider;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class FeedController extends Controller
 {
-    public function __construct(
-        protected ConfiguredFeedProvider $feedProvider,
-    ) {
-    }
-
-    public function get(Request $request): JsonResponse
+    public function get(Request $request, ConfiguredFeedProvider $feedProvider): JsonResponse
     {
         $url = $request->input('url', '');
-        $feed = $this->feedProvider->get($url);
+        $feed = $feedProvider->get($url);
         if (is_null($feed)) {
             return response()->json(null, 404);
         }

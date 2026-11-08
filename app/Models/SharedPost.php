@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -10,6 +11,8 @@ use Illuminate\Support\Carbon;
  * with the AI-generated text for sharing it.
  *
  * @property int $id
+ * @property int $user_id
+ * @property User $user
  * @property string $url
  * @property string $title
  * @property string $description
@@ -31,8 +34,8 @@ class SharedPost extends Model
     public const string READY = 'ready';
     public const string FAILED = 'failed';
 
-    protected $fillable = ['url', 'title', 'description', 'published_at', 'thumbnail', 'source', 'feed', 'feeds', 'text', 'status', 'error', 'shared_at'];
-    protected $hidden = ['id', 'created_at', 'updated_at'];
+    protected $fillable = ['user_id', 'url', 'title', 'description', 'published_at', 'thumbnail', 'source', 'feed', 'feeds', 'text', 'status', 'error', 'shared_at'];
+    protected $hidden = ['id', 'user_id', 'created_at', 'updated_at'];
 
     protected function casts(): array
     {
@@ -42,5 +45,13 @@ class SharedPost extends Model
             'feed' => 'array',
             'feeds' => 'array',
         ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

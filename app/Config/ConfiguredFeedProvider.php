@@ -3,70 +3,85 @@
 namespace App\Config;
 
 use App\Models\Feed;
+use App\Models\User;
+use App\Models\UserFeed;
+use Illuminate\Database\Eloquent\Collection;
 
 class ConfiguredFeedProvider
 {
-    protected RssConfig $config;
-
-    /** @var ConfiguredFeed[]  */
-    protected array $feeds = [];
-
-    public function loadFromConfig(): void
-    {
-        $this->config = new RssConfig();
-
-        $configFilePath = config('app.config_file');
-        if ($configFilePath && file_exists($configFilePath)) {
-            $contents = file_get_contents($configFilePath);
-            $this->config->parseFromString($contents);
-            $this->feeds = $this->getConfiguredFeeds();
-        }
+    /**
+     * @param ConfiguredFeed[] $feeds
+     */
+    protected function __construct(
+        protected array $feeds,
+        protected bool $trackAccess,
+    ) {
     }
 
-    public function loadFromString(string $config): void
+    public static function forUser(User $user): self
     {
-        $this->config = new RssConfig();
-        $this->config->parseFromString($config);
-        $this->feeds = $this->getConfiguredFeeds();
+        $userFeeds = UserFeed::query()
+            ->with('feed')
+            ->whereBelongsTo($user)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
+
+        return new self(
+            $userFeeds->map(fn (UserFeed $userFeed) => self::configuredFeed($userFeed))->all(),
+            true,
+        );
     }
 
     /**
-     * @return ConfiguredFeed[]
+     * Every shared feed followed by at least one user, with the oldest configured non-empty site.
      */
-    protected function getConfiguredFeeds(): array
+    public static function allFollowed(): self
     {
-        $configuredFeeds = [];
-        $feedUrls = $this->config->getFeedUrls();
-        $feeds = Feed::query()->whereIn('url', $feedUrls)->get()->keyBy('url');
+        $userFeeds = UserFeed::query()
+            ->with('feed')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('feed_id');
 
-        foreach ($feedUrls as $feedUrl) {
-            $feed = $feeds->get($feedUrl);
-            if (!$feed) {
-                $feed = new Feed()->newQuery()->forceCreate([
-                    'url' => $feedUrl,
-                    'last_fetched_at' => 0,
-                    'last_accessed_at' => 0,
-                ]);
-            }
+        $feeds = $userFeeds->map(function (Collection $followers): ConfiguredFeed {
+            /** @var UserFeed $oldest */
+            $oldest = $followers->first();
+            /** @var UserFeed|null $siteSource */
+            $siteSource = $followers->first(fn (UserFeed $userFeed) => $userFeed->site !== '');
 
-            $configured = new ConfiguredFeed(
-                $feed,
-                $this->config->getName($feedUrl),
-                $feedUrl,
-                $this->config->getColor($feedUrl),
-                $this->config->getTags($feedUrl),
-                $this->config->getHidden($feedUrl),
-                $this->config->getSite($feedUrl),
-            );
+            return self::configuredFeed($oldest, $siteSource?->site ?? '');
+        })->values()->all();
 
-            $configuredFeeds[] = $configured;
-        }
-
-        return $configuredFeeds;
+        // A scheduled refresh is not a user access and must not keep unused posts alive.
+        return new self($feeds, false);
     }
 
+    protected static function configuredFeed(UserFeed $userFeed, ?string $site = null): ConfiguredFeed
+    {
+        $feed = $userFeed->feed;
+
+        return new ConfiguredFeed(
+            $feed,
+            $userFeed->name,
+            $feed->url,
+            $userFeed->color,
+            array_map(fn (string $tag) => '#' . $tag, $userFeed->tags),
+            $userFeed->hidden,
+            $site ?? $userFeed->site,
+        );
+    }
+
+    /**
+     * @param ConfiguredFeed[] $feeds
+     */
     protected function updateLastAccessedForFeeds(array $feeds): void
     {
+        if (!$this->trackAccess) {
+            return;
+        }
+
         $ids = array_map(fn (ConfiguredFeed $feed) => $feed->feed->id, $feeds);
 
         if (empty($ids)) {
@@ -74,7 +89,7 @@ class ConfiguredFeedProvider
         }
 
         Feed::query()->whereIn('id', $ids)->update([
-            'last_accessed_at' => now()
+            'last_accessed_at' => now(),
         ]);
     }
 

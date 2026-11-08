@@ -2,8 +2,17 @@
 
 namespace App\Providers;
 
+use App\Config\AppSettings;
 use App\Config\ConfiguredFeedProvider;
+use App\Models\User;
+use App\Net\AddressPolicy;
+use App\Net\DnsResolver;
+use App\Net\SystemDnsResolver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -12,11 +21,27 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(ConfiguredFeedProvider::class, function ($app) {
-            $provider = new ConfiguredFeedProvider();
-            $provider->loadFromConfig();
-            return $provider;
+        $this->app->bind(AppSettings::class, function ($app) {
+            $user = $app['auth']->user();
+            if (!$user instanceof User) {
+                throw new LogicException('Application settings require an authenticated user.');
+            }
+
+            return new AppSettings($user);
         });
+
+        $this->app->bind(ConfiguredFeedProvider::class, function ($app) {
+            $user = $app['auth']->user();
+            if (!$user instanceof User) {
+                throw new LogicException('Configured feeds require an authenticated user.');
+            }
+
+            return ConfiguredFeedProvider::forUser($user);
+        });
+
+        $this->app->bind(DnsResolver::class, SystemDnsResolver::class);
+        // The allowlist is parsed once per process
+        $this->app->singleton(AddressPolicy::class, fn () => new AddressPolicy((string) config('fetch.allowed_hosts')));
     }
 
     /**
@@ -24,6 +49,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Requests per minute per signed-in user, or per client IP without a session (config/limits.php, 0 = unlimited)
+        RateLimiter::for('read', fn (Request $request) => self::perMinute(config('limits.rate.read'), $request->user()?->id ?: $request->ip()));
+        RateLimiter::for('write', fn (Request $request) => self::perMinute(config('limits.rate.write'), $request->user()?->id ?: $request->ip()));
+        // Per feed token and IP; the token is hashed so it doesn't end up in cache keys
+        RateLimiter::for('feed', fn (Request $request) => self::perMinute(
+            config('limits.rate.feed'),
+            'feed:' . sha1(is_string($request->query('token')) ? $request->query('token') : '') . ':' . $request->ip(),
+        ));
+    }
+
+    protected static function perMinute(mixed $limit, string|int|null $key): Limit
+    {
+        return (int) $limit > 0 ? Limit::perMinute((int) $limit)->by((string) $key) : Limit::none();
     }
 }

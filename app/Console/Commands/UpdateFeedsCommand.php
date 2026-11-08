@@ -24,9 +24,9 @@ class UpdateFeedsCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(ConfiguredFeedProvider $feedProvider): int
+    public function handle(): int
     {
-        $feeds = $feedProvider->getAll();
+        $feeds = ConfiguredFeedProvider::allFollowed()->getAll();
         $feeds->reloadOutdatedFeeds();
 
         return 0;

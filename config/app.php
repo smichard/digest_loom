@@ -29,7 +29,6 @@ return [
     |
     */
 
-    'config_file' => env('APP_CONFIG_FILE', storage_path('feeds.txt')),
 
     /*
     |--------------------------------------------------------------------------
@@ -64,12 +63,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | How many days old posts should exist before they're pruned from the system.
-    | Setting this to false will disable any auto-pruning otherwise pruning
-    | will run on a daily basis.
+    | Pruning runs on a daily basis and defaults to 90 days. Setting this to
+    | false (or 0) disables auto-pruning. Starred posts and share list entries
+    | are copies and are never pruned.
     |
     */
 
-    'prune_posts_after_days' => env('APP_PRUNE_POSTS_AFTER_DAYS', false),
+    'prune_posts_after_days' => env('APP_PRUNE_POSTS_AFTER_DAYS', 90),
 
     /*
     |--------------------------------------------------------------------------

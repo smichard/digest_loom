@@ -5,7 +5,9 @@ namespace Tests\Feature\Jobs;
 use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
 use App\Models\SharedPost;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -16,9 +18,17 @@ final class GenerateShareTextJobTest extends TestCase
 
     protected const string URL = 'https://example.com/article';
 
-    protected function makeEntry(array $overrides = []): SharedPost
+    protected User $user;
+
+    protected function setUp(): void
     {
-        return SharedPost::query()->create(array_merge([
+        parent::setUp();
+        $this->user = User::factory()->create();
+    }
+
+    protected function makeEntry(array $overrides = [], ?User $user = null): SharedPost
+    {
+        return ($user ?? $this->user)->sharedPosts()->create(array_merge([
             'url' => self::URL,
             'title' => 'An article',
             'description' => 'About it',
@@ -31,16 +41,16 @@ final class GenerateShareTextJobTest extends TestCase
 
     protected function withKey(): void
     {
-        app(AppSettings::class)->save(['ai_api_key' => 'sk-1']);
+        (new AppSettings($this->user))->save(['ai_api_key' => 'sk-1']);
     }
 
     public function test_pending_entry_gets_the_generated_text(): void
     {
         $this->withKey();
         Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => 'Generated post']]]])]);
-        $this->makeEntry();
+        $entry = $this->makeEntry();
 
-        GenerateShareTextJob::dispatch(self::URL);
+        GenerateShareTextJob::dispatch($entry->id);
 
         $entry = SharedPost::query()->first();
         $this->assertEquals('Generated post', $entry->text);
@@ -52,9 +62,9 @@ final class GenerateShareTextJobTest extends TestCase
     {
         $this->withKey();
         Http::fake();
-        $this->makeEntry(['status' => SharedPost::READY, 'text' => 'Edited text']);
+        $entry = $this->makeEntry(['status' => SharedPost::READY, 'text' => 'Edited text']);
 
-        GenerateShareTextJob::dispatch(self::URL);
+        GenerateShareTextJob::dispatch($entry->id);
 
         Http::assertNothingSent();
         $this->assertEquals('Edited text', SharedPost::query()->first()->text);
@@ -64,10 +74,10 @@ final class GenerateShareTextJobTest extends TestCase
     {
         $this->withKey();
         Http::fake();
-        $this->makeEntry();
-        SharedPost::query()->delete();
+        $entry = $this->makeEntry();
+        $entry->delete();
 
-        GenerateShareTextJob::dispatch(self::URL);
+        GenerateShareTextJob::dispatch($entry->id);
 
         Http::assertNothingSent();
         $this->assertEquals(0, SharedPost::query()->count());
@@ -77,9 +87,9 @@ final class GenerateShareTextJobTest extends TestCase
     {
         $this->withKey();
         Http::fake(['*' => Http::response([], 401)]);
-        $this->makeEntry();
+        $entry = $this->makeEntry();
 
-        GenerateShareTextJob::dispatch(self::URL);
+        GenerateShareTextJob::dispatch($entry->id);
 
         $entry = SharedPost::query()->first();
         $this->assertEquals(SharedPost::FAILED, $entry->status);
@@ -89,9 +99,9 @@ final class GenerateShareTextJobTest extends TestCase
 
     public function test_missing_setup_marks_the_entry_failed(): void
     {
-        $this->makeEntry();
+        $entry = $this->makeEntry();
 
-        GenerateShareTextJob::dispatch(self::URL);
+        GenerateShareTextJob::dispatch($entry->id);
 
         $entry = SharedPost::query()->first();
         $this->assertEquals(SharedPost::FAILED, $entry->status);
@@ -100,12 +110,51 @@ final class GenerateShareTextJobTest extends TestCase
 
     public function test_failed_hook_marks_a_pending_entry_failed(): void
     {
-        $this->makeEntry();
+        $entry = $this->makeEntry();
 
-        (new GenerateShareTextJob(self::URL))->failed(new RuntimeException('Timed out'));
+        (new GenerateShareTextJob($entry->id))->failed(new RuntimeException('Timed out'));
 
         $entry = SharedPost::query()->first();
         $this->assertEquals(SharedPost::FAILED, $entry->status);
         $this->assertEquals('The text could not be generated.', $entry->error);
+    }
+
+    public function test_each_entry_uses_its_owners_provider_and_key(): void
+    {
+        $other = User::factory()->create();
+        (new AppSettings($this->user))->save(['ai_provider' => 'openai', 'ai_api_key' => 'sk-a']);
+        (new AppSettings($other))->save(['ai_provider' => 'anthropic', 'ai_api_key' => 'sk-ant-b']);
+        Http::fake([
+            'https://api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'From OpenAI']]]]),
+            'https://api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => 'From Anthropic']]]),
+        ]);
+        $mine = $this->makeEntry();
+        $theirs = $this->makeEntry([], $other);
+
+        GenerateShareTextJob::dispatch($mine->id);
+        GenerateShareTextJob::dispatch($theirs->id);
+
+        $this->assertEquals('From OpenAI', $mine->fresh()->text);
+        $this->assertEquals('From Anthropic', $theirs->fresh()->text);
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.openai.com/')
+            && $request->header('Authorization') === ['Bearer sk-a']);
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.anthropic.com/')
+            && $request->header('x-api-key') === ['sk-ant-b']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_owner_without_a_key_does_not_use_another_users_key(): void
+    {
+        $this->withKey();
+        Http::fake();
+        $other = User::factory()->create();
+        $entry = $this->makeEntry([], $other);
+
+        GenerateShareTextJob::dispatch($entry->id);
+
+        Http::assertNothingSent();
+        $entry->refresh();
+        $this->assertEquals(SharedPost::FAILED, $entry->status);
+        $this->assertEquals('Set up an AI provider in Settings → Social Media.', $entry->error);
     }
 }

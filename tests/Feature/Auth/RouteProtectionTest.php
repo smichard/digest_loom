@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\Setting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+final class RouteProtectionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Routes that work without a session. /favorites checks its own token. */
+    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'auth/oidc/redirect', 'auth/oidc/callback'];
+
+    public static function protectedRoutes(): array
+    {
+        return [
+            'home' => ['GET', '/'],
+            'tag' => ['GET', '/t/News'],
+            'feed view' => ['GET', '/f/' . rawurlencode(rawurlencode('https://example.com/feed.xml'))],
+            'starred view' => ['GET', '/starred'],
+            'star' => ['POST', '/starred'],
+            'unstar' => ['DELETE', '/starred'],
+            'import stars' => ['POST', '/starred/import'],
+            'share view' => ['GET', '/share'],
+            'share' => ['POST', '/share'],
+            'edit share text' => ['PUT', '/share'],
+            'remove share' => ['DELETE', '/share'],
+            'retry share' => ['POST', '/share/retry'],
+            'settings' => ['GET', '/settings'],
+            'settings section' => ['GET', '/settings/feeds'],
+            'save general' => ['PUT', '/settings'],
+            'save feeds' => ['PUT', '/settings/feeds'],
+            'save ai' => ['PUT', '/settings/ai'],
+            'account menu' => ['GET', '/settings/account'],
+            'regenerate feed token' => ['POST', '/settings/account/feed-token'],
+            'feed reload' => ['GET', '/feed'],
+            'logout' => ['POST', '/logout'],
+        ];
+    }
+
+    #[DataProvider('protectedRoutes')]
+    public function test_route_requires_a_session(string $method, string $uri): void
+    {
+        $this->call($method, $uri)->assertRedirect(url('login'));
+        $this->json($method, $uri)->assertUnauthorized();
+    }
+
+    public function test_every_other_registered_route_is_behind_the_auth_middleware(): void
+    {
+        foreach (Route::getRoutes() as $route) {
+            $uri = $route->uri();
+            // storage/ is served by Caddy in production, _ignition/ only exists with the debug error page
+            if (in_array($uri, self::PUBLIC_ROUTES, true) || str_starts_with($uri, 'storage/') || str_starts_with($uri, '_ignition/')) {
+                continue;
+            }
+            $this->assertContains('auth', $route->gatherMiddleware(), "Route {$uri} is not behind the auth middleware");
+        }
+    }
+
+    public function test_page_request_returns_to_the_requested_url_after_login(): void
+    {
+        config(['rss_auth.username' => 'admin', 'rss_auth.password' => 'secret']);
+
+        $this->get('/t/customer?autoplay=30')->assertRedirect(url('login'));
+        $this->postJson('/login', ['username' => 'admin', 'password' => 'secret'])
+            ->assertOk()
+            ->assertJson(['redirect' => url('/t/customer?autoplay=30')]);
+    }
+
+    public function test_json_request_without_session_changes_nothing(): void
+    {
+        $this->putJson('/settings', ['theme' => 'dark', 'autoplay_enabled' => false, 'autoplay_seconds' => 30])->assertUnauthorized();
+
+        $this->assertEquals(0, Setting::query()->count());
+    }
+
+    public function test_health_check_needs_no_session(): void
+    {
+        $this->get('/up')->assertOk();
+    }
+
+    public function test_nothing_configured_shows_the_setup_notice(): void
+    {
+        config(['rss_auth.username' => '', 'rss_auth.password' => '', 'rss_auth.password_hash' => '', 'rss_auth.oidc.issuer' => '']);
+
+        $this->get('/')->assertRedirect(url('login'));
+        $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Login')
+            ->where('local', false)
+            ->where('oidc', null)
+            ->missing('posts'));
+    }
+
+    public function test_login_page_uses_environment_theme_without_user_settings(): void
+    {
+        config(['app.theme' => 'dark', 'app.dark_background' => '#123456']);
+
+        $this->get('/login')->assertOk()
+            ->assertSee('data-theme="dark"', false)
+            ->assertSee('--app-dark-bg: #123456', false);
+    }
+}

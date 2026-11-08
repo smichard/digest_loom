@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\StarredPost;
+use App\Models\User;
 use App\Rss\RssParser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -13,9 +14,18 @@ final class StarredFeedTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function star(string $url, int $starredAt, array $overrides = []): StarredPost
+    protected User $feedUser;
+
+    protected function setUp(): void
     {
-        return StarredPost::query()->create(array_merge([
+        parent::setUp();
+        // Feed readers have no session, only the feed token in the URL
+        $this->feedUser = User::factory()->create();
+    }
+
+    protected function star(string $url, int $starredAt, array $overrides = [], ?User $user = null): StarredPost
+    {
+        return ($user ?? $this->feedUser)->starredPosts()->create(array_merge([
             'url' => $url,
             'title' => 'Title of ' . $url,
             'description' => 'About ' . $url,
@@ -28,7 +38,7 @@ final class StarredFeedTest extends TestCase
 
     protected function fetchFeed(array $headers = []): SimpleXMLElement
     {
-        $response = $this->get('/favorites', $headers);
+        $response = $this->get('/favorites?token=' . $this->feedUser->feed_token, $headers);
         $response->assertOk();
         $this->assertStringStartsWith('application/rss+xml', $response->headers->get('Content-Type'));
 
@@ -81,6 +91,8 @@ final class StarredFeedTest extends TestCase
         $this->star('https://example.com/a', 100);
         $this->assertCount(1, $this->fetchFeed()->channel->item);
 
+        // Starring needs a session; the feed itself is fetched without one
+        $this->actingAsUser($this->feedUser);
         $this->postJson('/starred', ['url' => 'https://example.com/c', 'title' => 'C'])->assertNoContent();
         $this->deleteJson('/starred', ['url' => 'https://example.com/a'])->assertNoContent();
 
@@ -100,7 +112,7 @@ final class StarredFeedTest extends TestCase
 
         $this->assertEquals('https://example.org/rss/starred', (string) $xml->channel->link);
         $self = $xml->channel->children('http://www.w3.org/2005/Atom')->link;
-        $this->assertEquals('https://example.org/rss/favorites', (string) $self->attributes()['href']);
+        $this->assertEquals('https://example.org/rss/favorites?token=' . $this->feedUser->feed_token, (string) $self->attributes()['href']);
     }
 
     public function test_items_include_kept_thumbnails(): void
@@ -136,11 +148,43 @@ final class StarredFeedTest extends TestCase
         $this->star('https://example.com/a', 1_790_000_000, ['title' => 'First & best']);
         $this->star('https://example.com/b', 1_790_000_100, ['title' => 'Second']);
 
-        $content = $this->get('/favorites')->getContent();
+        $content = $this->get('/favorites?token=' . $this->feedUser->feed_token)->getContent();
         $posts = (new RssParser())->rssDataToPosts($content);
 
         $this->assertCount(2, $posts);
         $this->assertEquals(['Second', 'First & best'], array_column($posts, 'title'));
         $this->assertEquals(['https://example.com/b', 'https://example.com/a'], array_column($posts, 'url'));
+    }
+
+    public function test_missing_or_unknown_token_is_not_found(): void
+    {
+        $this->star('https://example.com/a', 100);
+
+        $this->get('/favorites')->assertNotFound();
+        $this->get('/favorites?token=')->assertNotFound();
+        $this->get('/favorites?token=' . str_repeat('x', 40))->assertNotFound();
+        $this->get('/favorites?token[]=a')->assertNotFound();
+    }
+
+    public function test_regenerated_token_invalidates_the_old_url(): void
+    {
+        $old = $this->feedUser->feed_token;
+        $this->feedUser->forceFill(['feed_token' => User::newFeedToken()])->save();
+
+        $this->get('/favorites?token=' . $old)->assertNotFound();
+        $this->get('/favorites?token=' . $this->feedUser->feed_token)->assertOk();
+    }
+
+    public function test_feed_lists_only_the_token_owners_stars(): void
+    {
+        $other = User::factory()->create();
+        $this->star('https://example.com/a', 100, [], $other);
+        $this->star('https://example.com/b', 200, [], $other);
+        $this->star('https://example.com/c', 300);
+
+        $items = $this->fetchFeed()->channel->item;
+        $this->assertCount(1, $items);
+        $this->assertEquals('https://example.com/c', (string) $items[0]->link);
+        $this->assertEquals(date(DATE_RSS, 300), (string) $this->fetchFeed()->channel->lastBuildDate);
     }
 }

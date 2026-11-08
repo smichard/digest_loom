@@ -54,7 +54,6 @@ cd /app || exit
 # Setup
 mkdir -p /app/storage/database
 touch /app/storage/database/database.sqlite
-touch /app/storage/feeds.txt
 mkdir -p /app/storage/framework/cache
 mkdir -p /app/storage/framework/sessions
 mkdir -p /app/storage/framework/testing

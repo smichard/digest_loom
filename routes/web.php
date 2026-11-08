@@ -1,29 +1,52 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\OidcController;
 use App\Http\Controllers\PostViewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharePostController;
 use App\Http\Controllers\StarredFeedController;
 use App\Http\Controllers\StarredPostController;
+use App\Http\Middleware\LimitOidcRememberedSessions;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [PostViewController::class, 'home']);
-Route::get('/t/{tag}', [PostViewController::class, 'tag']);
-Route::get('/starred', [PostViewController::class, 'starred']);
-Route::post('/starred', [StarredPostController::class, 'store']);
-Route::delete('/starred', [StarredPostController::class, 'destroy']);
-Route::post('/starred/import', [StarredPostController::class, 'import']);
-Route::get('/favorites', StarredFeedController::class);
-Route::get('/share', [SharePostController::class, 'index']);
-Route::post('/share', [SharePostController::class, 'store']);
-Route::put('/share', [SharePostController::class, 'update']);
-Route::delete('/share', [SharePostController::class, 'destroy']);
-Route::post('/share/retry', [SharePostController::class, 'retry']);
-Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai']);
-Route::put('/settings', [SettingsController::class, 'update']);
-Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);
-Route::put('/settings/ai', [SettingsController::class, 'updateAi']);
-Route::get('/f/{feed}', [PostViewController::class, 'feed']);
+// Rate limits (config/limits.php): "read" and "write" per user, or per client IP without a session
+Route::middleware('throttle:read')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'login']);
+    Route::get('/auth/oidc/redirect', [OidcController::class, 'redirect']);
+    Route::get('/auth/oidc/callback', [OidcController::class, 'callback']);
+});
+Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 'throttle:write']);
 
-Route::get('/feed', [FeedController::class, 'get']);
+// The starred feed checks its own token, so feed readers work without a session
+Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');
+
+// Everything else needs a signed-in user: pages redirect to /login and come back afterwards, JSON gets a 401
+Route::middleware(['auth', LimitOidcRememberedSessions::class])->group(function () {
+    Route::middleware('throttle:read')->group(function () {
+        Route::get('/', [PostViewController::class, 'home']);
+        Route::get('/t/{tag}', [PostViewController::class, 'tag']);
+        Route::get('/starred', [PostViewController::class, 'starred']);
+        Route::get('/share', [SharePostController::class, 'index']);
+        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'account']);
+        Route::get('/f/{feed}', [PostViewController::class, 'feed']);
+        Route::get('/feed', [FeedController::class, 'get']);
+    });
+
+    Route::middleware('throttle:write')->group(function () {
+        Route::post('/starred', [StarredPostController::class, 'store']);
+        Route::delete('/starred', [StarredPostController::class, 'destroy']);
+        Route::post('/starred/import', [StarredPostController::class, 'import']);
+        Route::post('/share', [SharePostController::class, 'store']);
+        Route::put('/share', [SharePostController::class, 'update']);
+        Route::delete('/share', [SharePostController::class, 'destroy']);
+        Route::post('/share/retry', [SharePostController::class, 'retry']);
+        Route::post('/settings/account/feed-token', [AccountController::class, 'regenerateFeedToken']);
+        Route::put('/settings', [SettingsController::class, 'update']);
+        Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);
+        Route::put('/settings/ai', [SettingsController::class, 'updateAi']);
+    });
+});

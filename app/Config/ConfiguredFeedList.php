@@ -35,6 +35,11 @@ class ConfiguredFeedList implements IteratorAggregate, JsonSerializable
         return $map;
     }
 
+    public function isEmpty(): bool
+    {
+        return $this->feeds === [];
+    }
+
     public function reloadOutdatedFeeds(): int
     {
         $refreshCount = 0;

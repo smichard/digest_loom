@@ -3,7 +3,8 @@
 namespace App\Rss;
 
 use App\Models\Feed;
-use Illuminate\Http\Client\ConnectionException;
+use App\Net\FetchException;
+use App\Net\SafeHttp;
 use Illuminate\Support\Facades\Storage;
 
 class FeedFaviconFetcher
@@ -29,7 +30,8 @@ class FeedFaviconFetcher
     ];
 
     public function __construct(
-        protected PostThumbnailFetcher $downloader
+        protected PostThumbnailFetcher $downloader,
+        protected SafeHttp $http,
     ) {
     }
 
@@ -51,7 +53,7 @@ class FeedFaviconFetcher
             }
         }
 
-        if ($origin && $this->downloader->isSafeUrl($origin)) {
+        if ($origin) {
             foreach ($this->getIconUrls($origin) as $iconUrl) {
                 if ($this->storeIcon($feed, $iconUrl)) {
                     $stored = true;
@@ -99,13 +101,15 @@ class FeedFaviconFetcher
         $icons = [];
 
         try {
-            $response = $this->downloader->get($origin . '/');
-        } catch (ConnectionException) {
-            $response = null;
+            // Only the head matters, so a larger page is read up to the limit instead of being refused
+            $response = $this->http->get($origin . '/', (int) config('fetch.max_page_bytes'), truncate: true);
+        } catch (FetchException) {
+            // A refused or unreachable site has no declared icons, and /favicon.ico would fail the same way
+            return [];
         }
 
-        if ($response?->successful()) {
-            $head = substr($response->body(), 0, 1000000);
+        if ($response->successful()) {
+            $head = $response->body();
             preg_match_all('/<link\s[^>]*>/i', $head, $linkMatches);
 
             foreach ($linkMatches[0] as $link) {
@@ -170,7 +174,7 @@ class FeedFaviconFetcher
     {
         try {
             $image = $this->downloader->downloadImageFromUrl($iconUrl, self::ICON_EXTENSIONS);
-        } catch (ConnectionException) {
+        } catch (FetchException) {
             return false;
         }
 

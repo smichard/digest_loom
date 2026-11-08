@@ -2,33 +2,39 @@
 
 namespace Tests;
 
-use App\Config\ConfiguredFeedProvider;
 use App\Models\Feed;
 use App\Models\Post;
+use App\Models\User;
+use App\Models\UserFeed;
+use Illuminate\Support\Facades\Auth;
+use LogicException;
 
 trait GeneratesTestData
 {
-    protected function generateStableTestData()
+    protected function generateStableTestData(): array
     {
-        $config = <<<END
-http://example.com/a.xml Feed_A[#F00] #Tech #News
-http://example.com/b.xml Feed_B #Animals #News
-http://example.com/c.xml Feed_C #testing
-END;
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            throw new LogicException('Stable feed data requires an authenticated user.');
+        }
 
-        $this->app->singleton(ConfiguredFeedProvider::class, function ($app) use ($config) {
-            $provider = new ConfiguredFeedProvider();
-            $provider->loadFromString($config);
-            return $provider;
-        });
-
-        $feeds = [
-            Feed::factory(['url' => 'http://example.com/a.xml'])->create(),
-            Feed::factory(['url' => 'http://example.com/b.xml'])->create(),
-            Feed::factory(['url' => 'http://example.com/c.xml'])->create(),
+        $definitions = [
+            ['url' => 'http://example.com/a.xml', 'name' => 'Feed A', 'color' => '#F00', 'tags' => ['Tech', 'News']],
+            ['url' => 'http://example.com/b.xml', 'name' => 'Feed B', 'color' => '', 'tags' => ['Animals', 'News']],
+            ['url' => 'http://example.com/c.xml', 'name' => 'Feed C', 'color' => '', 'tags' => ['testing']],
         ];
 
-        foreach ($feeds as $feed) {
+        $feeds = [];
+        foreach ($definitions as $position => $definition) {
+            $feed = Feed::factory()->create(['url' => $definition['url']]);
+            UserFeed::factory()->for($user)->for($feed)->create([
+                'name' => $definition['name'],
+                'color' => $definition['color'],
+                'tags' => $definition['tags'],
+                'position' => $position,
+            ]);
+            $feeds[] = $feed;
+
             Post::factory(49)->create(['feed_id' => $feed->id]);
             Post::factory()->create([
                 'title' => "Special title for feed {$feed->url}",
@@ -37,9 +43,6 @@ END;
             ]);
         }
 
-        return [
-            'config' => $config,
-            'feeds' => $feeds,
-        ];
+        return ['feeds' => $feeds];
     }
 }

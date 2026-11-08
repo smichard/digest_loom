@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Config\AppSettings;
 use App\Models\Feed;
 use App\Models\Post;
-use App\Models\SharedPost;
-use App\Models\StarredPost;
+use App\Models\User;
+use App\Models\UserFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -18,9 +18,12 @@ final class PostViewControllerTest extends TestCase
     use RefreshDatabase;
     use GeneratesTestData;
 
+    protected User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->user = $this->actingAsUser();
         Queue::fake();
         $this->generateStableTestData();
     }
@@ -84,6 +87,16 @@ final class PostViewControllerTest extends TestCase
             $page->where('tag', '');
             $page->where('feed', 'http://example.com/b.xml');
         });
+    }
+
+    public function test_another_users_feed_and_tag_are_not_found(): void
+    {
+        $otherUser = User::factory()->create();
+        $otherFeed = Feed::factory()->create(['url' => 'https://other.example/feed.xml']);
+        UserFeed::factory()->for($otherUser)->for($otherFeed)->create(['tags' => ['private']]);
+
+        $this->get('/f/' . urlencode(urlencode($otherFeed->url)))->assertNotFound();
+        $this->get('/t/private')->assertNotFound();
     }
 
     public function test_feed_favicon_is_included(): void
@@ -210,10 +223,12 @@ final class PostViewControllerTest extends TestCase
         });
     }
 
-    public function test_starred_feed_is_announced_in_the_page_head(): void
+    public function test_starred_feed_is_announced_in_the_page_head_with_the_users_token(): void
     {
+        $user = $this->actingAsUser();
+
         $this->get('/starred')
-            ->assertSee('<link rel="alternate" type="application/rss+xml" title="' . config('app.name') . ' – Starred" href="' . url('favorites') . '">', false);
+            ->assertSee('<link rel="alternate" type="application/rss+xml" title="' . config('app.name') . ' – Starred" href="' . url('favorites') . '?token=' . $user->feed_token . '">', false);
     }
 
     public function test_posts_views_pass_starred_urls(): void
@@ -228,7 +243,7 @@ final class PostViewControllerTest extends TestCase
     {
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('sharedUrls', []));
 
-        SharedPost::query()->create([
+        $this->user->sharedPosts()->create([
             'url' => 'https://example.com/a',
             'title' => 'Shared',
             'description' => '',
@@ -241,9 +256,46 @@ final class PostViewControllerTest extends TestCase
         $this->get('/starred')->assertInertia(fn (Assert $page) => $page->where('sharedUrls', ['https://example.com/a']));
     }
 
-    protected function starPost(string $url, int $starredAt): void
+    public function test_user_without_feeds_gets_the_empty_start(): void
     {
-        StarredPost::query()->create([
+        // Posts.vue shows "No feeds yet." and a link to settings/feeds when a non-starred view has no feeds
+        $this->actingAsUser();
+
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Posts')
+            ->where('feeds', [])
+            ->where('posts', [])
+            ->missing('starred'));
+        $this->get('/starred')->assertOk()->assertInertia(fn (Assert $page) => $page->where('starred', true));
+    }
+
+    public function test_stars_and_share_list_of_another_user_are_not_shown(): void
+    {
+        $other = User::factory()->create();
+        $this->starPost('https://example.com/theirs', 100, $other);
+        $other->sharedPosts()->create([
+            'url' => 'https://example.com/theirs',
+            'title' => 'Shared',
+            'description' => '',
+            'feed' => [],
+            'feeds' => [],
+            'shared_at' => 100,
+        ]);
+        $this->starPost('https://example.com/mine', 200);
+
+        $this->get('/starred')->assertInertia(fn (Assert $page) => $page
+            ->has('posts', 1)
+            ->where('posts.0.url', 'https://example.com/mine')
+            ->where('starredUrls', ['https://example.com/mine'])
+            ->where('sharedUrls', []));
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('starredUrls', ['https://example.com/mine'])
+            ->where('sharedUrls', []));
+    }
+
+    protected function starPost(string $url, int $starredAt, ?User $user = null): void
+    {
+        ($user ?? $this->user)->starredPosts()->create([
             'url' => $url,
             'title' => 'Starred ' . $url,
             'description' => '',

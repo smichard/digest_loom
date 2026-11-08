@@ -15,6 +15,7 @@ final class ViewportMetaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->actingAsUser();
         Queue::fake();
         $this->generateStableTestData();
     }

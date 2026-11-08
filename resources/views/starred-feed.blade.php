@@ -5,7 +5,7 @@
     <link>{{ url('starred') }}</link>
     <description>Starred posts</description>
     <lastBuildDate>{{ $buildDate }}</lastBuildDate>
-    <atom:link href="{{ url('favorites') }}" rel="self" type="application/rss+xml"/>
+    <atom:link href="{{ $selfUrl }}" rel="self" type="application/rss+xml"/>
 @foreach($items as $item)
     <item>
         <title>{{ $item['title'] }}</title>

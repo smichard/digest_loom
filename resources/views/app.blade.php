@@ -1,7 +1,14 @@
 @php
-    $settings = app(\App\Config\AppSettings::class);
-    $theme = $settings->theme();
-    $darkBackground = $settings->darkBackground();
+    $user = auth()->user();
+    if ($user instanceof \App\Models\User) {
+        $settings = app(\App\Config\AppSettings::class);
+        $theme = $settings->theme();
+        $darkBackground = $settings->darkBackground();
+    } else {
+        // Public pages have no user-scoped settings; render the environment defaults.
+        $theme = \App\Config\AppSettings::normalizeTheme(config('app.theme')) ?? 'system';
+        $darkBackground = \App\Config\AppSettings::normalizeColor(config('app.dark_background'));
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme }}" class="h-full dark:bg-dark-page"@if($darkBackground) data-dark-bg style="--app-dark-bg: {{ $darkBackground }}"@endif>
@@ -13,7 +20,9 @@
     <base href="{{ asset('') }}">
     <link rel="icon" type="image/png" sizes="32x32"  href="icons/rss-32.png">
     <link rel="icon" type="image/png" sizes="128x128"  href="icons/rss-128.png">
-    <link rel="alternate" type="application/rss+xml" title="{{ config('app.name') }} – Starred" href="{{ url('favorites') }}">
+    @auth
+        <link rel="alternate" type="application/rss+xml" title="{{ config('app.name') }} – Starred" href="{{ url('favorites') . '?' . http_build_query(['token' => auth()->user()->feed_token]) }}">
+    @endauth
 
     @if(!app()->runningUnitTests())
         @vite(['resources/css/app.css', 'resources/js/app.js'])

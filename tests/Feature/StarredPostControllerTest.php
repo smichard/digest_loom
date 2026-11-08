@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Feed;
 use App\Models\Post;
 use App\Models\StarredPost;
+use App\Models\User;
 use App\Rss\PostPruner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,14 @@ use Tests\TestCase;
 final class StarredPostControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = $this->actingAsUser();
+    }
 
     protected function snapshot(int $n, array $overrides = []): array
     {
@@ -83,7 +92,7 @@ final class StarredPostControllerTest extends TestCase
             $this->snapshot(1, ['starred_at' => 10]),
             $this->snapshot(2, ['starred_at' => 20, 'title' => 'Changed']),
             $this->snapshot(3, ['starred_at' => 30]),
-        ]])->assertNoContent();
+        ]])->assertOk()->assertExactJson(['skipped' => 0]);
 
         $stars = StarredPost::query()->orderBy('url')->get();
         $this->assertCount(3, $stars);
@@ -104,7 +113,7 @@ final class StarredPostControllerTest extends TestCase
     {
         $storage = Storage::fake('public');
         $storage->put('thumbs/1/2.jpeg', 'img');
-        $copy = 'starred/' . sha1('https://example.com/1') . '.jpeg';
+        $copy = 'starred/' . $this->user->id . '-' . sha1('https://example.com/1') . '.jpeg';
 
         $this->postJson('/starred', $this->snapshot(1, ['thumbnail' => 'thumbs/1/2.jpeg']))->assertNoContent();
         $this->assertEquals($copy, StarredPost::query()->sole()->thumbnail);
@@ -143,5 +152,69 @@ final class StarredPostControllerTest extends TestCase
 
         $this->assertEquals(['', '', ''], StarredPost::query()->pluck('thumbnail')->all());
         $this->assertEmpty($storage->files('starred'));
+    }
+
+    public function test_stars_of_different_users_are_separate(): void
+    {
+        $this->postJson('/starred', $this->snapshot(1))->assertNoContent();
+
+        $other = $this->actingAsUser();
+        $this->postJson('/starred', $this->snapshot(1, ['title' => 'Other copy']))->assertNoContent();
+        $this->postJson('/starred/import', ['posts' => [$this->snapshot(2)]])->assertOk();
+
+        $this->assertEquals(['https://example.com/1'], $this->user->starredPosts()->pluck('url')->all());
+        $this->assertEquals('Post 1', $this->user->starredPosts()->sole()->title);
+        $this->assertEquals(['https://example.com/1', 'https://example.com/2'], $other->starredPosts()->orderBy('url')->pluck('url')->all());
+        $this->assertEquals('Other copy', $other->starredPosts()->where('url', 'https://example.com/1')->sole()->title);
+    }
+
+    public function test_unstarring_keeps_another_users_star_and_thumbnail(): void
+    {
+        $storage = Storage::fake('public');
+        $storage->put('thumbs/1/2.jpeg', 'img');
+
+        $this->postJson('/starred', $this->snapshot(1, ['thumbnail' => 'thumbs/1/2.jpeg']))->assertNoContent();
+        $other = $this->actingAsUser();
+        $this->postJson('/starred', $this->snapshot(1, ['thumbnail' => 'thumbs/1/2.jpeg']))->assertNoContent();
+
+        $mine = $this->user->starredPosts()->sole()->thumbnail;
+        $theirs = $other->starredPosts()->sole()->thumbnail;
+        $this->assertNotEquals($mine, $theirs);
+
+        $this->actingAs($this->user)->deleteJson('/starred', ['url' => 'https://example.com/1'])->assertNoContent();
+
+        $this->assertEquals(0, $this->user->starredPosts()->count());
+        $storage->assertMissing($mine);
+        $this->assertEquals($theirs, $other->starredPosts()->sole()->thumbnail);
+        $storage->assertExists($theirs);
+    }
+
+    public function test_star_beyond_the_limit_is_refused(): void
+    {
+        config(['limits.starred' => 2]);
+        $this->postJson('/starred', $this->snapshot(1))->assertNoContent();
+        $this->postJson('/starred', $this->snapshot(2))->assertNoContent();
+
+        $this->postJson('/starred', $this->snapshot(3))
+            ->assertUnprocessable()
+            ->assertExactJson(['message' => 'You can star at most 2 posts. Unstar some to add more.', 'limit' => 'starred']);
+        // Starring a post again is not a new star
+        $this->postJson('/starred', $this->snapshot(1))->assertNoContent();
+
+        $this->assertEquals(2, $this->user->starredPosts()->count());
+        $this->actingAsUser();
+        $this->postJson('/starred', $this->snapshot(3))->assertNoContent();
+    }
+
+    public function test_import_adds_what_fits_and_reports_the_rest(): void
+    {
+        config(['limits.starred' => 2]);
+        $this->postJson('/starred', $this->snapshot(1))->assertNoContent();
+
+        $this->postJson('/starred/import', ['posts' => [$this->snapshot(1), $this->snapshot(2), $this->snapshot(3), $this->snapshot(4)]])
+            ->assertOk()
+            ->assertExactJson(['skipped' => 2]);
+
+        $this->assertEquals(['https://example.com/1', 'https://example.com/2'], $this->user->starredPosts()->orderBy('url')->pluck('url')->all());
     }
 }

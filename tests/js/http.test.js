@@ -28,6 +28,13 @@ describe('requestJson', () => {
         expect(await requestJson('PUT', 'settings/feeds', {rows: []})).toEqual({ok: false, status: 422, data: errors});
     });
 
+    test('turns a rate limit response into the "too many requests" message', async () => {
+        vi.stubGlobal('document', {cookie: ''});
+        vi.stubGlobal('fetch', vi.fn(async () => ({ok: false, status: 429, json: async () => ({message: 'Too Many Attempts.'})})));
+
+        expect(await requestJson('POST', 'starred', {})).toEqual({ok: false, status: 429, data: {message: 'Too many requests, try again in a moment.'}});
+    });
+
     test('reports a network failure', async () => {
         vi.stubGlobal('document', {cookie: ''});
         vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));

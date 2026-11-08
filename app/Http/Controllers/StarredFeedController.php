@@ -3,21 +3,31 @@
 namespace App\Http\Controllers;
 
 use App\Models\StarredPost;
+use App\Models\User;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Publishes the starred posts as an RSS 2.0 feed, built fresh on every request.
+ * Publishes a user's starred posts as an RSS 2.0 feed, built fresh on every request.
+ * Feed readers have no session, so the feed is only served with a user's secret feed token.
  */
 class StarredFeedController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
+        $token = $request->query('token');
+        // 404 rather than 401, so the URL doesn't reveal that a feed exists
+        $user = is_string($token) && $token !== '' ? User::query()->where('feed_token', $token)->first() : null;
+        if (!$user) {
+            abort(404);
+        }
+
         /** @var FilesystemAdapter $storage */
         $storage = Storage::disk('public');
 
-        $items = StarredPost::query()
+        $items = $user->starredPosts()
             ->orderByDesc('starred_at')
             ->orderByDesc('id')
             ->get()
@@ -41,11 +51,12 @@ class StarredFeedController extends Controller
                 ];
             });
 
-        $newest = StarredPost::query()->max('starred_at');
+        $newest = $user->starredPosts()->max('starred_at');
 
         return response()
             ->view('starred-feed', [
                 'title' => config('app.name') . ' – Starred',
+                'selfUrl' => url('favorites') . '?' . http_build_query(['token' => $token]),
                 'items' => $items,
                 'buildDate' => date(DATE_RSS, $newest ?: time()),
             ])

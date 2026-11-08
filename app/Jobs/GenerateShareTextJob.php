@@ -30,7 +30,7 @@ class GenerateShareTextJob implements ShouldQueue
     public int $timeout = 90;
 
     public function __construct(
-        protected string $url
+        public readonly int $sharedPostId
     ) {
     }
 
@@ -58,7 +58,7 @@ class GenerateShareTextJob implements ShouldQueue
     public function failed(?Throwable $exception): void
     {
         if ($exception) {
-            Log::error('Share text generation failed', ['url' => $this->url, 'exception' => $exception->getMessage()]);
+            Log::error('Share text generation failed', ['shared_post_id' => $this->sharedPostId, 'exception' => $exception->getMessage()]);
         }
         $this->markFailed('The text could not be generated.');
     }
@@ -70,6 +70,6 @@ class GenerateShareTextJob implements ShouldQueue
 
     protected function pendingPost(): ?SharedPost
     {
-        return SharedPost::query()->where('url', $this->url)->where('status', SharedPost::PENDING)->first();
+        return SharedPost::query()->with('user')->whereKey($this->sharedPostId)->where('status', SharedPost::PENDING)->first();
     }
 }

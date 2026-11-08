@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\GenerateShareTextJob;
+use App\Limits\Quota;
+use App\Limits\QuotaExceeded;
 use App\Models\SharedPost;
 use App\Models\StarredPost;
 use Illuminate\Http\Request;
@@ -13,36 +15,62 @@ use Inertia\Inertia;
 
 /**
  * The share list: starred posts picked for sharing, each with an AI-generated text.
- * One list for the whole installation, keyed by post URL.
+ * Each user has their own list, keyed by post URL.
  */
 class SharePostController extends Controller
 {
     protected const int MAX_TEXT_LENGTH = 5000;
 
+    public function __construct(
+        protected Quota $quota,
+    ) {
+    }
+
     public function index()
     {
+        $user = $this->currentUser();
+        $left = $this->quota->generationsLeft($user);
+
         return Inertia::render('Share', [
-            'posts' => SharedPost::query()->orderByDesc('shared_at')->orderByDesc('id')->get(),
+            'posts' => $user->sharedPosts()->orderByDesc('shared_at')->orderByDesc('id')->get(),
+            'generations' => [
+                // 0 when unlimited, then nothing is shown
+                'limit' => Quota::limit('ai_generations_per_day'),
+                'left' => $left,
+                'next_in' => $left === 0 ? $this->quota->nextGenerationIn($user) : null,
+            ],
         ]);
     }
 
     /**
-     * Add a starred post. The post details are copied from the star, so the entry outlives unstarring.
+     * Add one of the user's starred posts. The post details are copied from the star, so the entry outlives unstarring.
      */
     public function store(Request $request): Response
     {
         $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
 
-        if (SharedPost::query()->where('url', $url)->exists()) {
+        $user = $this->currentUser();
+        if ($user->sharedPosts()->where('url', $url)->exists()) {
             return response()->noContent();
         }
 
-        $starred = StarredPost::query()->where('url', $url)->first();
+        $starred = $user->starredPosts()->where('url', $url)->first();
         if (!$starred) {
             throw ValidationException::withMessages(['url' => 'Only starred posts can be added to the share list.']);
         }
+        $this->quota->ensureCanShare($user);
 
-        SharedPost::query()->create([
+        // Over the generation limit the post is still added, as failed with the reason and a Retry button
+        try {
+            $this->quota->useGeneration($user);
+            $status = SharedPost::PENDING;
+            $error = null;
+        } catch (QuotaExceeded $exception) {
+            $status = SharedPost::FAILED;
+            $error = $exception->getMessage();
+        }
+
+        $post = $user->sharedPosts()->create([
             'url' => $starred->url,
             'title' => $starred->title,
             'description' => $starred->description,
@@ -51,10 +79,13 @@ class SharePostController extends Controller
             'source' => $starred->source,
             'feed' => $starred->feed,
             'feeds' => $starred->feeds,
-            'status' => SharedPost::PENDING,
+            'status' => $status,
+            'error' => $error,
             'shared_at' => time(),
         ]);
-        GenerateShareTextJob::dispatch($url);
+        if ($status === SharedPost::PENDING) {
+            GenerateShareTextJob::dispatch($post->id);
+        }
 
         return response()->noContent();
     }
@@ -89,8 +120,9 @@ class SharePostController extends Controller
         if ($post->status !== SharedPost::FAILED) {
             throw ValidationException::withMessages(['url' => 'Only a failed text can be generated again.']);
         }
+        $this->quota->useGeneration($this->currentUser());
         $post->update(['status' => SharedPost::PENDING, 'error' => null]);
-        GenerateShareTextJob::dispatch($url);
+        GenerateShareTextJob::dispatch($post->id);
 
         return response()->noContent();
     }
@@ -99,7 +131,7 @@ class SharePostController extends Controller
     {
         $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
 
-        $post = SharedPost::query()->where('url', $url)->first();
+        $post = $this->currentUser()->sharedPosts()->where('url', $url)->first();
         if ($post) {
             if (str_starts_with($post->thumbnail, 'shared/')) {
                 Storage::disk('public')->delete($post->thumbnail);
@@ -112,7 +144,7 @@ class SharePostController extends Controller
 
     protected function findOrFail(string $url): SharedPost
     {
-        $post = SharedPost::query()->where('url', $url)->first();
+        $post = $this->currentUser()->sharedPosts()->where('url', $url)->first();
         if (!$post) {
             throw ValidationException::withMessages(['url' => 'This post is not in the share list.']);
         }
@@ -122,6 +154,7 @@ class SharePostController extends Controller
 
     /**
      * Copy the star's thumbnail, which is deleted on unstarring. Returns the copy's path, or '' when there is none.
+     * The file name includes the user ID, so removing an entry never deletes another user's copy.
      */
     protected function copyThumbnail(StarredPost $starred): string
     {
@@ -134,7 +167,7 @@ class SharePostController extends Controller
             return '';
         }
 
-        $copy = 'shared/' . sha1($starred->url) . '.' . strtolower($match[1]);
+        $copy = 'shared/' . $starred->user_id . '-' . sha1($starred->url) . '.' . strtolower($match[1]);
         $storage->copy($starred->thumbnail, $copy);
 
         return $copy;

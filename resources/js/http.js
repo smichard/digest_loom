@@ -1,3 +1,5 @@
+export const TOO_MANY_REQUESTS = 'Too many requests, try again in a moment.';
+
 function readCookie(name) {
     const match = document.cookie.split('; ').find(cookie => cookie.startsWith(name + '='));
     return match ? decodeURIComponent(match.slice(name.length + 1)) : '';
@@ -34,5 +36,9 @@ export async function requestJson(method, path, body) {
     } catch {
         // Empty (204) or non-JSON body
     }
+    if (response.status === 429) {
+        data = {...data, message: TOO_MANY_REQUESTS};
+    }
     return {ok: response.ok, status: response.status, data};
 }
+

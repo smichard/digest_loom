@@ -6,8 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * A setting saved on the settings page, stored as a string value under its key.
+ * A user's setting, stored as a string value under its key. The primary key is (user_id, key),
+ * which Eloquent can't model, so rows are written with query builder upserts and deletes.
  *
+ * @property int $user_id
  * @property string $key
  * @property string $value
  * @property Carbon $created_at
@@ -15,9 +17,8 @@ use Illuminate\Support\Carbon;
  */
 class Setting extends Model
 {
-    protected $primaryKey = 'key';
-    protected $keyType = 'string';
+    protected $primaryKey = null;
     public $incrementing = false;
 
-    protected $fillable = ['key', 'value'];
+    protected $fillable = ['user_id', 'key', 'value'];
 }

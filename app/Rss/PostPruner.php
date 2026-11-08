@@ -2,6 +2,7 @@
 
 namespace App\Rss;
 
+use App\Models\Feed;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -33,6 +34,24 @@ class PostPruner
         }
 
         return count($ids);
+    }
+
+    /**
+     * Delete all posts of a feed and their thumbnails. Returns the number of posts deleted.
+     */
+    public function pruneFeed(Feed $feed): int
+    {
+        $count = 0;
+
+        $feed->posts()
+            ->select(['id', 'thumbnail'])
+            ->chunkById(250, function (Collection $posts) use (&$count) {
+                $this->deletePostsThumbnails($posts);
+                Post::query()->whereIn('id', $posts->pluck('id'))->delete();
+                $count += $posts->count();
+            });
+
+        return $count;
     }
 
     /**

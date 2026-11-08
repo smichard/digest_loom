@@ -459,4 +459,18 @@ END);
 
         $this->assertEquals('Markets rally', $post->title);
     }
+
+    public function test_only_the_configured_number_of_items_is_parsed(): void
+    {
+        $items = '';
+        for ($i = 1; $i <= 300; $i++) {
+            $items .= "<item><title>Post {$i}</title><link>https://example.com/{$i}</link><pubDate>Mon, 02 Jan 2023 10:00:00 +0000</pubDate></item>";
+        }
+
+        $posts = (new RssParser())->parseRssDataToPosts("<rss version=\"2.0\"><channel>{$items}</channel></rss>");
+
+        $this->assertCount(200, $posts);
+        $this->assertEquals('Post 1', $posts[0]->title);
+        $this->assertEquals('Post 200', $posts[199]->title);
+    }
 }

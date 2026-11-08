@@ -6,6 +6,8 @@ use App\Config\ConfiguredFeed;
 use App\Config\ConfiguredFeedProvider;
 use App\Jobs\RefreshFeedJob;
 use App\Models\Feed;
+use App\Models\User;
+use App\Models\UserFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -59,14 +61,63 @@ final class ConfiguredFeedTest extends TestCase
         Queue::assertPushed(RefreshFeedJob::class);
     }
 
-    public function test_site_is_set_from_config(): void
+    public function test_user_feed_values_are_loaded_from_the_database(): void
     {
-        $provider = new ConfiguredFeedProvider();
-        $provider->loadFromString('https://news.google.com/rss/search?q=Initech Initech-News site=https://www.example.org #initech');
+        $user = User::factory()->create();
+        $feed = Feed::factory()->create(['url' => 'https://news.google.com/rss/search?q=Initech']);
+        UserFeed::factory()->for($user)->for($feed)->create([
+            'name' => 'Initech News',
+            'color' => '#123456',
+            'tags' => ['initech', 'news'],
+            'site' => 'https://www.example.org',
+        ]);
 
-        $feeds = iterator_to_array($provider->getAll());
+        $feeds = iterator_to_array(ConfiguredFeedProvider::forUser($user)->getAll());
         $this->assertCount(1, $feeds);
+        $this->assertEquals('Initech News', $feeds[0]->name);
+        $this->assertEquals('#123456', $feeds[0]->color);
+        $this->assertEquals(['#initech', '#news'], $feeds[0]->tags);
         $this->assertEquals('https://www.example.org', $feeds[0]->site);
         $this->assertArrayNotHasKey('site', $feeds[0]->jsonSerialize());
+    }
+
+    public function test_two_users_share_one_feed_but_keep_their_own_display_values(): void
+    {
+        $feed = Feed::factory()->create(['url' => 'https://example.com/feed.xml']);
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+        UserFeed::factory()->for($userA)->for($feed)->create([
+            'name' => 'Example',
+            'color' => '#111111',
+            'tags' => ['news'],
+        ]);
+        UserFeed::factory()->for($userB)->for($feed)->create([
+            'name' => 'Ex',
+            'color' => '#222222',
+            'tags' => ['tech'],
+        ]);
+
+        $feedA = iterator_to_array(ConfiguredFeedProvider::forUser($userA)->getAll())[0];
+        $feedB = iterator_to_array(ConfiguredFeedProvider::forUser($userB)->getAll())[0];
+
+        $this->assertSame(1, Feed::query()->count());
+        $this->assertSame($feed->id, $feedA->feed->id);
+        $this->assertSame($feed->id, $feedB->feed->id);
+        $this->assertEquals(['Example', '#111111', ['#news']], [$feedA->name, $feedA->color, $feedA->tags]);
+        $this->assertEquals(['Ex', '#222222', ['#tech']], [$feedB->name, $feedB->color, $feedB->tags]);
+    }
+
+    public function test_all_followed_uses_the_oldest_non_empty_site_once_per_feed(): void
+    {
+        $feed = Feed::factory()->create();
+        $users = User::factory()->count(3)->create();
+        UserFeed::factory()->for($users[0])->for($feed)->create(['site' => '', 'created_at' => now()->subDays(3)]);
+        UserFeed::factory()->for($users[1])->for($feed)->create(['site' => 'https://oldest.example', 'created_at' => now()->subDays(2)]);
+        UserFeed::factory()->for($users[2])->for($feed)->create(['site' => 'https://newer.example', 'created_at' => now()->subDay()]);
+
+        $feeds = iterator_to_array(ConfiguredFeedProvider::allFollowed()->getAll());
+
+        $this->assertCount(1, $feeds);
+        $this->assertSame('https://oldest.example', $feeds[0]->site);
     }
 }

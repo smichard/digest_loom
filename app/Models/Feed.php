@@ -19,12 +19,20 @@ use Illuminate\Support\Carbon;
  * @property string $favicon_site
  * @property string $last_fetch_error
  * @property int $last_fetch_succeeded_at
+ * @property Carbon|null $followers_lost_at When the last user removed the feed, null while it has followers
  */
 class Feed extends Model
 {
     use HasFactory;
 
-    protected $hidden = ['id', 'created_at', 'updated_at', 'last_accessed_at'];
+    protected $hidden = ['id', 'created_at', 'updated_at', 'last_accessed_at', 'followers_lost_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'followers_lost_at' => 'datetime',
+        ];
+    }
 
     public function posts(): HasMany
     {

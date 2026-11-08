@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedList;
 use App\Config\ConfiguredFeedProvider;
-use App\Models\SharedPost;
-use App\Models\StarredPost;
+use App\Models\User;
 use App\Rss\PostProvider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class PostViewController extends Controller
@@ -25,47 +25,47 @@ class PostViewController extends Controller
 
     public function __construct(
         protected PostProvider $postProvider,
-        protected ConfiguredFeedProvider $feedProvider,
-        protected AppSettings $settings,
     ) {
     }
 
-    public function home(Request $request)
+    public function home(Request $request, ConfiguredFeedProvider $feedProvider, AppSettings $settings)
     {
-        $displayFeeds = $this->feedProvider->getAll();
+        $displayFeeds = $feedProvider->getAll();
         $displayFeeds->reloadOutdatedFeeds();
 
-        $postFeeds = $this->feedProvider->getVisible();
+        $postFeeds = $feedProvider->getVisible();
 
-        return $this->renderPostsView($request, $displayFeeds, $postFeeds);
+        return $this->renderPostsView($request, $displayFeeds, $postFeeds, $settings);
     }
 
-    public function tag(Request $request, string $tag)
+    public function tag(Request $request, ConfiguredFeedProvider $feedProvider, AppSettings $settings, string $tag)
     {
-        $feeds = $this->feedProvider->getForTag('#' . $tag);
+        $feeds = $feedProvider->getForTag('#' . $tag);
+        abort_if($feeds->isEmpty(), 404);
         $feeds->reloadOutdatedFeeds();
 
-        return $this->renderPostsView($request, $feeds, $feeds, ['tag' => $tag]);
+        return $this->renderPostsView($request, $feeds, $feeds, $settings, ['tag' => $tag]);
     }
 
-    public function feed(Request $request, string $feed)
+    public function feed(Request $request, ConfiguredFeedProvider $feedProvider, AppSettings $settings, string $feed)
     {
         $feed = urldecode($feed);
 
-        $feeds = $this->feedProvider->getAsList($feed);
+        $feeds = $feedProvider->getAsList($feed);
+        abort_if($feeds->isEmpty(), 404);
         $feeds->reloadOutdatedFeeds();
 
-        return $this->renderPostsView($request, $feeds, $feeds, ['feed' => $feed]);
+        return $this->renderPostsView($request, $feeds, $feeds, $settings, ['feed' => $feed]);
     }
 
     /**
      * Starred posts are stored copies, so they are listed even when the post or its feed is gone.
      */
-    public function starred()
+    public function starred(ConfiguredFeedProvider $feedProvider, AppSettings $settings)
     {
         return Inertia::render('Posts', [
-            'feeds' => $this->feedProvider->getAll(),
-            'posts' => StarredPost::query()->orderByDesc('starred_at')->orderByDesc('id')->get(),
+            'feeds' => $feedProvider->getAll(),
+            'posts' => $this->currentUser()->starredPosts()->orderByDesc('starred_at')->orderByDesc('id')->get(),
             'hasMore' => false,
             'page' => 1,
             'search' => '',
@@ -74,9 +74,20 @@ class PostViewController extends Controller
             'feed' => '',
             'starred' => true,
             'starredUrls' => $this->starredUrls(),
-            'sharedUrls' => SharedPost::query()->pluck('url')->all(),
-            'autoplay' => $this->settings->autoplaySeconds(),
+            'sharedUrls' => $this->sharedUrls(),
+            'autoplay' => $settings->autoplaySeconds(),
+            'user' => $this->userProps(),
         ]);
+    }
+
+    /**
+     * The signed-in user, for the sidebar.
+     * @return array{name: string|null}
+     */
+    protected function userProps(): array
+    {
+        $user = Auth::user();
+        return ['name' => $user instanceof User ? $user->name : null];
     }
 
     /**
@@ -84,10 +95,18 @@ class PostViewController extends Controller
      */
     protected function starredUrls(): array
     {
-        return StarredPost::query()->pluck('url')->all();
+        return $this->currentUser()->starredPosts()->pluck('url')->all();
     }
 
-    protected function renderPostsView(Request $request, ConfiguredFeedList $displayFeeds, ConfiguredFeedList $postFeeds, array $additionalData = [])
+    /**
+     * @return string[]
+     */
+    protected function sharedUrls(): array
+    {
+        return $this->currentUser()->sharedPosts()->pluck('url')->all();
+    }
+
+    protected function renderPostsView(Request $request, ConfiguredFeedList $displayFeeds, ConfiguredFeedList $postFeeds, AppSettings $settings, array $additionalData = [])
     {
         $page = max(intval($request->input('page')), 1);
         $query = $request->get('query', '');
@@ -125,8 +144,9 @@ class PostViewController extends Controller
             'tag' => '',
             'feed' => '',
             'starredUrls' => $this->starredUrls(),
-            'sharedUrls' => SharedPost::query()->pluck('url')->all(),
-            'autoplay' => $this->settings->autoplaySeconds(),
+            'sharedUrls' => $this->sharedUrls(),
+            'autoplay' => $settings->autoplaySeconds(),
+            'user' => $this->userProps(),
         ];
 
         return Inertia::render('Posts', array_merge($coreData, $additionalData));

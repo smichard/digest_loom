@@ -3,6 +3,8 @@
 namespace Tests\Feature\Commands;
 
 use App\Models\Post;
+use App\Models\StarredPost;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Storage;
@@ -63,6 +65,29 @@ final class PrunePostsCommandTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertEquals(1, Post::query()->count());
+    }
+
+    public function test_default_prunes_posts_older_than_90_days_and_keeps_stars(): void
+    {
+        $this->assertEquals(90, config('app.prune_posts_after_days'));
+        $old = Post::factory()->createOne(['published_at' => time() - (86400 * 100)]);
+        Post::factory()->createOne(['published_at' => time() - (86400 * 80)]);
+        User::factory()->create()->starredPosts()->create([
+            'url' => $old->url,
+            'title' => $old->title,
+            'description' => '',
+            'feed' => [],
+            'feeds' => [],
+            'starred_at' => time(),
+        ]);
+
+        $this->artisan('rss:prune-posts')
+            ->expectsConfirmation('This will delete all posts older than 90 day(s). Do you want to continue?', 'yes')
+            ->assertExitCode(0);
+
+        $this->assertEquals(1, Post::query()->count());
+        $this->assertFalse(Post::query()->whereKey($old->id)->exists());
+        $this->assertEquals(1, StarredPost::query()->where('url', $old->url)->count());
     }
 
     public function test_command_defaults_to_no_action_if_config_false(): void

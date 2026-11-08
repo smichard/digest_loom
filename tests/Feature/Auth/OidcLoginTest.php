@@ -1,0 +1,235 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Firebase\JWT\JWT;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class OidcLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected const string ISSUER = 'https://idp.example/realms/rss';
+
+    protected static ?string $privateKey = null;
+    protected static array $jwk = [];
+
+    /** @var array<string, mixed> Claims the fake provider puts into the next ID token */
+    protected array $tokenClaims = [];
+
+    /** The nonce of the current sign-in, as the provider received it in the authorization request */
+    protected ?string $nonce = null;
+
+    /** Signs the ID tokens; replaced to simulate a key the provider's JWKS doesn't publish */
+    protected ?string $signingKey = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (self::$privateKey === null) {
+            $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+            openssl_pkey_export($key, self::$privateKey);
+            $details = openssl_pkey_get_details($key)['rsa'];
+            $b64 = fn (string $bytes) => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+            self::$jwk = ['kty' => 'RSA', 'kid' => 'test-key', 'use' => 'sig', 'alg' => 'RS256', 'n' => $b64($details['n']), 'e' => $b64($details['e'])];
+        }
+
+        config([
+            'rss_auth.oidc.issuer' => self::ISSUER,
+            'rss_auth.oidc.client_id' => 'rss',
+            'rss_auth.oidc.client_secret' => 'client-secret',
+            'rss_auth.oidc.allowed_groups' => 'rss',
+            'rss_auth.oidc.allowed_emails' => '',
+            'rss_auth.oidc.allow_all' => false,
+            'rss_auth.oidc.redirect_uri' => '',
+        ]);
+
+        Http::fake([
+            self::ISSUER . '/.well-known/openid-configuration' => Http::response([
+                'issuer' => self::ISSUER,
+                'authorization_endpoint' => self::ISSUER . '/auth',
+                'token_endpoint' => self::ISSUER . '/token',
+                'jwks_uri' => self::ISSUER . '/certs',
+                'userinfo_endpoint' => self::ISSUER . '/userinfo',
+            ]),
+            self::ISSUER . '/certs' => fn () => Http::response(['keys' => [self::$jwk]]),
+            self::ISSUER . '/token' => fn () => Http::response(['access_token' => 'access', 'id_token' => $this->idToken(), 'token_type' => 'Bearer']),
+            self::ISSUER . '/userinfo' => Http::response(['sub' => 'user-1']),
+        ]);
+    }
+
+    protected function idToken(): string
+    {
+        $claims = array_merge([
+            'iss' => self::ISSUER,
+            'aud' => 'rss',
+            'sub' => 'user-1',
+            'iat' => time(),
+            'exp' => time() + 300,
+            'nonce' => $this->nonce,
+            'email' => 'alice@example.com',
+            'name' => 'Alice Reader',
+            'groups' => ['rss'],
+        ], $this->tokenClaims);
+
+        return JWT::encode(array_filter($claims, fn ($value) => $value !== null), $this->signingKey ?? self::$privateKey, 'RS256', 'test-key');
+    }
+
+    /**
+     * Run the browser part of the flow: start at the app, "sign in" at the provider, come back with a code.
+     * @param array<string, mixed> $claims
+     */
+    protected function signInThroughProvider(array $claims = [], bool $remember = false): TestResponse
+    {
+        $this->tokenClaims = $claims;
+        $start = $this->get('/auth/oidc/redirect' . ($remember ? '?remember=1' : ''));
+        $start->assertRedirect();
+        parse_str(parse_url($start->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->nonce = $query['nonce'];
+
+        return $this->get('/auth/oidc/callback?' . http_build_query(['state' => $query['state'], 'code' => 'the-code']));
+    }
+
+    public function test_sso_button_is_shown(): void
+    {
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('oidc.label', 'Sign in with SSO'));
+    }
+
+    public function test_redirect_uses_pkce_state_and_nonce(): void
+    {
+        $location = $this->get('/auth/oidc/redirect')->headers->get('Location');
+        parse_str(parse_url($location, PHP_URL_QUERY), $query);
+
+        $this->assertStringStartsWith(self::ISSUER . '/auth?', $location);
+        $this->assertEquals(['code', 'rss', 'S256'], [$query['response_type'], $query['client_id'], $query['code_challenge_method']]);
+        $this->assertEquals(url('auth/oidc/callback'), $query['redirect_uri']);
+        $this->assertEquals(session('oidc.state'), $query['state']);
+        $this->assertEquals(session('oidc.nonce'), $query['nonce']);
+        $expectedChallenge = rtrim(strtr(base64_encode(hash('sha256', session('oidc.verifier'), true)), '+/', '-_'), '=');
+        $this->assertEquals($expectedChallenge, $query['code_challenge']);
+    }
+
+    public function test_allowed_by_group(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        $this->assertAuthenticated();
+        $user = User::query()->sole();
+        $this->assertEquals([User::OIDC, self::ISSUER . '|user-1', 'Alice Reader', 'alice@example.com'], [$user->auth_provider, $user->auth_subject, $user->name, $user->email]);
+        Http::assertSent(fn (Request $request) => $request->url() === self::ISSUER . '/token' && $request['code_verifier'] !== null && $request['code'] === 'the-code');
+    }
+
+    public function test_allowed_by_email(): void
+    {
+        config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allowed_emails' => 'Alice@Example.com']);
+
+        $this->signInThroughProvider(['groups' => []])->assertRedirect(url('/'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_not_in_the_allowlist(): void
+    {
+        $this->signInThroughProvider(['groups' => ['other'], 'email' => 'bob@example.com'])
+            ->assertRedirect(url('login'))
+            ->assertSessionHas('login_error', 'Your account is not allowed to use this site.');
+
+        $this->assertGuest();
+        $this->assertEquals(0, User::query()->count());
+    }
+
+    public function test_no_allowlist_configured_refuses_everyone(): void
+    {
+        config(['rss_auth.oidc.allowed_groups' => '']);
+
+        $response = $this->signInThroughProvider()->assertRedirect(url('login'));
+
+        $this->assertStringContainsString('OIDC_ALLOWED_GROUPS, OIDC_ALLOWED_EMAILS or OIDC_ALLOW_ALL', $response->getSession()->get('login_error'));
+        $this->assertGuest();
+        $this->assertEquals(0, User::query()->count());
+    }
+
+    public function test_allow_all_admits_anyone(): void
+    {
+        config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allow_all' => true]);
+
+        $this->signInThroughProvider(['groups' => []])->assertRedirect(url('/'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_removed_from_the_group_is_refused_on_the_next_login(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+        $this->post('/logout');
+        Auth::forgetGuards();
+
+        $this->signInThroughProvider(['groups' => ['other']])->assertRedirect(url('login'));
+        $this->assertGuest();
+        $this->assertEquals(1, User::query()->count());
+    }
+
+    public function test_invalid_state_is_refused(): void
+    {
+        $this->get('/auth/oidc/redirect');
+
+        $this->get('/auth/oidc/callback?state=forged&code=the-code')
+            ->assertRedirect(url('login'))
+            ->assertSessionHas('login_error');
+        $this->assertGuest();
+        Http::assertNotSent(fn (Request $request) => $request->url() === self::ISSUER . '/token');
+    }
+
+    public function test_wrong_nonce_audience_or_issuer_is_refused(): void
+    {
+        foreach ([['nonce' => 'other'], ['aud' => 'someone-else'], ['iss' => 'https://evil.example']] as $claims) {
+            $this->signInThroughProvider($claims)->assertRedirect(url('login'))->assertSessionHas('login_error');
+            $this->assertGuest();
+        }
+    }
+
+    public function test_token_signed_with_an_unknown_key_is_refused(): void
+    {
+        $otherKey = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($otherKey, $this->signingKey);
+
+        $this->signInThroughProvider()->assertRedirect(url('login'));
+        $this->assertGuest();
+    }
+
+    public function test_remember_cookie_of_an_oidc_user_expires_after_the_session_days(): void
+    {
+        $response = $this->signInThroughProvider(remember: true)->assertRedirect(url('/'));
+        $name = Auth::guard()->getRecallerName();
+        $value = $response->getCookie($name)->getValue();
+
+        // Within OIDC_SESSION_DAYS a new browser session is signed in by the cookie alone
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withCookie($name, $value)->get('/settings')->assertOk();
+
+        // After it, the user has to go through the provider again
+        $this->travel(31)->days();
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withCookie($name, $value)->get('/settings')->assertRedirect(url('login'));
+        $this->assertGuest();
+    }
+
+    public function test_configured_redirect_uri_wins_over_forwarded_headers(): void
+    {
+        config(['rss_auth.oidc.redirect_uri' => 'https://rss.example.com/auth/oidc/callback']);
+
+        $location = $this->withHeaders(['X-Forwarded-Host' => 'evil.example', 'X-Forwarded-Proto' => 'https'])
+            ->get('/auth/oidc/redirect')->headers->get('Location');
+        parse_str(parse_url($location, PHP_URL_QUERY), $query);
+
+        $this->assertEquals('https://rss.example.com/auth/oidc/callback', $query['redirect_uri']);
+    }
+}

@@ -15,15 +15,17 @@ This project is a fork of [danb/rss](https://codeberg.org/danb/rss). On top of t
 - **Configurable dark background.** Set the background colour of the dark theme to any hex colour with `APP_DARK_BACKGROUND`, for example pure black for an OLED screen. The sidebar, hovered posts, buttons and flip view use matching lighter or darker shades of it (see [App Configuration](#app-configuration)).
 - **Flip view.** An extra layout in the style of a digital newspaper that you can flip through page by page.
 - **Flip view auto-advance.** Flip view can turn its pages on its own, for a wall screen or kiosk PC (see [Kiosk / Information Display](#kiosk--information-display)).
-- **Feed favicons.** Each feed's website icon is shown on posts without a thumbnail in flip and grid view. The site can be set per feed with `site=` (see [Feed Configuration](#feed-configuration)).
+- **Feed favicons.** Each feed's website icon is shown on posts without a thumbnail in flip and grid view. The site can be set per feed as its picture origin (see [Feed Configuration](#feed-configuration)).
 - **Failing feed marker.** Feeds whose last fetch failed get a red dot in the feed list, with the reason on hover.
 - **Cleaner aggregator titles.** For Google News and similar feeds, the publisher is removed from the title and shown as "via …" instead.
 - **Duplicate stories collapsed.** The same story from several feeds is shown once, listing all its feeds.
-- **Starred posts.** Posts can be starred and found again under "Starred". Stars are stored on the server, so every device sees the same list (see [Starred Posts](#starred-posts)).
-- **Starred posts RSS feed.** The starred posts are published as an RSS feed at `/favorites`, including thumbnails.
+- **Per-user data.** Every user who signs in has their own feeds, stars, share list and settings, including their own AI key.
+- **Starred posts.** Posts can be starred and found again under "Starred". Stars are stored on the server, so all of a user's devices see the same list (see [Starred Posts](#starred-posts)).
+- **Starred posts RSS feed.** Each user's starred posts are published as an RSS feed at a personal `/favorites?token=…` URL, including thumbnails.
 - **Time filter.** Listings can be limited to the last 24 hours, 7 days or 30 days.
-- **Settings page.** Theme, dark background, auto-advance and the feed list can be changed in the browser at `/settings`. Changes are kept across container restarts (see [Settings](#settings)).
+- **Settings page.** Theme, dark background, auto-advance, the feed list and the AI provider are set per user in the browser at `/settings`. Changes are kept across container restarts (see [Settings](#settings)).
 - **Share list with AI-written LinkedIn posts.** Starred posts can be added to a share list, where an AI provider drafts a LinkedIn post for each one that you can edit and hand to LinkedIn (see [Share List](#share-list)).
+- **Login.** A local account from environment variables and/or single sign-on through any OIDC provider (Authelia, Keycloak, Authentik, …), with group or email allowlists and "Stay signed in" for kiosks (see [Authentication](#authentication)).
 - **Container listens on port 8080.** The image serves on the unprivileged port 8080 instead of 80, so it also runs under rootless podman. Existing port mappings need the container side changed from `80` to `8080` (see [Docker Usage](#docker-usage)).
 
 ## Features
@@ -38,7 +40,8 @@ The following features are built into the application:
 - Ability to hide feed posts by default.
 - 5 different post layout modes (card, grid, list, compact, flip).
 - Fetching of page open-graph images.
-- Feeds managed via a single plaintext file.
+- Feeds managed per user on the settings page.
+- Separate feeds, stars, share list and settings for every user.
 - System-based dark/light theme.
 - Post title/description search.
 - Feed website favicons on posts without a thumbnail (flip and grid view).
@@ -47,22 +50,21 @@ The following features are built into the application:
 - Publisher suffixes removed from Google News titles and shown as "via <publisher>".
 - Time filter (last 24 hours, 7 days or 30 days), combinable with search.
 - Flip view auto-advance for kiosk displays (see [Kiosk / Information Display](#kiosk--information-display)).
-- Settings page for the theme, dark background, auto-advance and feeds (see [Settings](#settings)).
-- Starred / read-later posts, stored on the server and shared by all devices. They survive old posts being pruned.
-- RSS feed of the starred posts at `/favorites` (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
+- Settings page for the theme, dark background, auto-advance, feeds and AI provider, per user (see [Settings](#settings)).
+- Starred / read-later posts, stored on the server per user and shared by all of that user's devices. They survive old posts being pruned.
+- RSS feed of each user's starred posts at a personal `/favorites?token=…` URL (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
 - Share list for starred posts with AI-drafted, editable LinkedIn posts (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
 - Ready-to-use docker image.
 - Mobile screen compatible.
-- Built-in support to prune old post data.
+- Built-in support to prune old post data, on by default after 90 days.
+- Per-user quotas and request rate limits (see [Limits](#limits)).
 
 ## Limitations
 
 The below possibly expected features are missing from this application.
 
 - No import of full post/article content.
-- No feed management via the UI.
-- No user system or user management system.
-- No authentication or authorization built-in.
+- No user management UI: the local account comes from environment variables and OIDC accounts from the identity provider.
 - No customization, extension or plugin system.
 - No organisation upon simple feed-level tagging.
 - Error handling is limited. Failing feeds are marked in the feed list, but other issues may not be reported clearly.
@@ -113,20 +115,30 @@ A pre-built docker image is available to run the application.
 Storage data is confined to a single `/app/storage` directory for easy volume mounting.
 Port 8080 is exposed by default for application access. This application does not support HTTPS, for that you should instead use a proxy layer such as nginx.
 
+> **Upgrading: a login is now required.** After updating, the site shows only the login page until you configure a way to sign in: `AUTH_USERNAME` with `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH`, and/or the `OIDC_*` variables. The starred posts feed moved to a personal URL with a token (`/favorites?token=…`, shown under Settings → Account); update your feed reader subscriptions. See [Authentication](#authentication).
+
+> **Upgrading: feeds on your LAN or a local Ollama.** The server now only fetches public addresses. Feeds on private addresses and a local AI endpoint stop working (they show "Address not allowed") until you list them in `FETCH_ALLOWED_HOSTS`, see [Outbound Requests](#outbound-requests).
+
 > **Upgrading behind a public load balancer or CDN:** forwarded headers (`X-Forwarded-For`, `-Proto`, `-Host`, `-Port`, `-Prefix`) are now only trusted from private addresses. If your proxy reaches the container from a public address, set `TRUSTED_PROXIES` to its addresses or ranges, otherwise the app sees the proxy's IP as the client and treats HTTPS requests as plain HTTP (no HSTS, no `Secure` cookies). See [Security Headers](#security-headers).
 
 > **Forwarded headers inside the image:** Caddy trusts the same proxies as `TRUSTED_PROXIES`. From any other address it replaces `X-Forwarded-For`, `-Proto` and `-Host` with its own values and drops `X-Forwarded-Port` and `-Prefix`, which it would otherwise pass through to PHP. Keep this in mind when changing `docker/Caddyfile`.
+
+> **Upgrading: data is now per user, and existing data is not carried over.** Stars, the share list, settings and `feeds.txt` are not migrated. After updating, every user starts with no feeds, no stars, an empty share list and default settings, and adds their feeds under Settings → Feeds. Before updating, note your feed URLs (from `feeds.txt`) and copy any share texts you want to keep. `APP_CONFIG_FILE` is no longer used.
+
+> **Upgrading: old posts are now pruned by default.** Posts older than 90 days, and their thumbnails, are deleted daily unless `APP_PRUNE_POSTS_AFTER_DAYS` says otherwise. Set `APP_PRUNE_POSTS_AFTER_DAYS=false` to keep all posts as before. Starred posts and share list entries are copies and stay. Feeds nobody follows any more are deleted 7 days after the last user removed them. Per-user quotas and rate limits now apply, with defaults a single household won't notice, see [Limits](#limits).
 
 > **Upgrading from an image that listened on port 80:** change the container side of your port mapping from `80` to `8080` (for example `"8080:80"` becomes `"8080:8080"`), or set `SERVER_PORT=80` to keep the old port.
 
 #### Docker Run Command Example
 
-In the below command, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `/home/barry/rss` directory. In this example, feeds would be configured in a `/home/barry/rss/feeds.txt` file.
+In the below command, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `/home/barry/rss` directory.
 
 ```shell
 docker run -d \
     --restart unless-stopped \
     -p 8080:8080 \
+    -e AUTH_USERNAME=barry \
+    -e AUTH_PASSWORD_HASH='$2y$12$...' \
     -v /home/barry/rss:/app/storage \
     quay.io/michard/rss-feed:latest
 ```
@@ -135,7 +147,7 @@ The same image is also published to the GitHub Container Registry as `ghcr.io/sm
 
 #### Docker Compose Example
 
-In the below `docker-compose.yml` example, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `./rss-files` directory relative to the docker-compose.yml file. In this example, feeds would be configured in a `./rss-files/feeds.txt` file.
+In the below `docker-compose.yml` example, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `./rss-files` directory relative to the docker-compose.yml file.
 
 ```yml
 ---
@@ -146,6 +158,8 @@ services:
         container_name: rss
         environment:
             - APP_NAME=RSS
+            - AUTH_USERNAME=barry
+            - AUTH_PASSWORD_HASH=$$2y$$12$$...   # "$$" escapes "$" in compose files
         volumes:
             - ./rss-files:/app/storage
         ports:
@@ -183,51 +197,20 @@ docker build -f docker/Dockerfile .
 
 ## Feed Configuration
 
-Feed configuration is handled by a plaintext file on the host system.
-By default, using our docker image, this configuration would be located in a `feeds.txt` file within the path you mounted to `/app/storage`.
+Each user manages their own feed list on the settings page under Settings → Feeds (`/settings/feeds`). A new user starts without feeds, and the home page links to this menu until the first feed is saved.
 
-The format of this file can be seen below:
+Each feed is one row:
 
-```txt
-https://feed.url.com/feed.xml feed-name #tag-a #tag-b
-https://example.com/feed.xml Example #updates #news
+- **Title**: the name shown in the sidebar and on posts.
+- **Tags**: one or more tags for filtering. Separate several tags with commas: `tag_1,tag_2` and `tag_1, tag_2` both work, and the `#` is added for you.
+- **Feed URL**: the RSS or Atom URL.
+- **Picture origin** (optional): the website the feed's favicon comes from. By default the favicon comes from the site the posts link to. Google News feeds only link to news.google.com, so without a picture origin they show no favicon.
+- **Colour** (optional): any CSS colour value, for example `#0078b9` or `teal`, picked with the colour field or typed in. Empty uses the default colour.
+- **Hidden**: posts of a hidden feed are not shown on the home page, but can still be seen through its feed or tag filter.
 
-# Lines starting with a hash are considered comments.
-# Empty lines are fine and will be ignored.
+Title, tags and URL are required. Use "+ Add feed" for a new row and the remove button to delete one, then save. Invalid rows are marked and nothing is saved until they are fixed.
 
-# The URL, name and tags can be separated by any number of spaces or tabs.
-https://example.com/feed-e.xml   Spaced_Out    #news   #updates
-
-# Underscores in names will be converted to spaces.
-https://example.com/feed-b.xml News_Site #news
-
-# Feed color can be set using square brackets after the name.
-# The color must be a CSS-compatible color value.
-https://example.com/feed-c.xml Blue_News[#0078b9] #news #blue
-
-# The website used for the feed's favicon can be set with site=<url>.
-# By default the favicon comes from the site the posts link to.
-# Google News feeds only link to news.google.com, so without site=
-# they show no favicon.
-https://news.google.com/rss/search?q=Acme Acme-News site=https://www.example.com #acme
-
-# Feeds starting with a '-' are flagged as hidden.
-# Posts for hidden feeds won't be shown on the homepage
-# but can be seen via any type of active filter.
-- https://example.com/feed-d.xml Cat_Facts #cats #facts
-```
-
-### Editing feeds in the browser
-
-The feed list can also be edited on the settings page under Settings → Feeds (`/settings/feeds`), without touching the file.
-Each feed is one row with a title, tags, the feed URL and an optional picture origin (the `site=` value).
-Title, tags and URL are required. Separate several tags with commas: `tag_1,tag_2` and `tag_1, tag_2` both work, and the `#` is added for you.
-Use "+ Add feed" for a new row and the remove button to delete one, then save.
-
-- Saving rewrites the whole file. Comment lines and blank lines are not kept, so keep a copy if you rely on them.
-- Feed colours and the hidden flag are not shown on the page. They are kept unchanged for existing feeds; to change them, edit the file.
-- Spaces in titles are written as underscores, as the file format requires.
-- The application must be able to write the file. The docker image takes care of this for `feeds.txt` in `/app/storage`; a file mounted read-only can only be edited on the host.
+Feeds are stored per user in the database within `/app/storage`. When several users follow the same URL, it is fetched once and its posts are stored once, while each user keeps their own title, tags, colour and hidden flag for it. A feed that no user follows any more is no longer fetched.
 
 ## App Configuration
 
@@ -238,10 +221,6 @@ These can be set via the `.env` file or, when using docker, via environment vari
 # The name of the application.
 # Only really shown in the title/browser-tab.
 APP_NAME=RSS
-
-# The path to the config file.
-# Defaults to `storage/feeds.txt` within the application folder.
-APP_CONFIG_FILE=/app/storage/feeds.txt
 
 # Enable or disable the loading of post thumbnails.
 # Does not control them within the UI, but controls the fetching
@@ -259,9 +238,13 @@ APP_FEED_UPDATE_FREQUENCY=60
 # The number of days to wait before a post should be pruned.
 # Uses the post published_at time to determine lifetime.
 # Setting this to false disables any auto-pruning.
-# If active, pruning will auto-run daily.
-# Defaults to false (No pruning).
-APP_PRUNE_POSTS_AFTER_DAYS=30
+# If active, pruning will auto-run daily. Starred posts and share list
+# entries are copies and are never pruned.
+# Defaults to 90.
+APP_PRUNE_POSTS_AFTER_DAYS=90
+
+# Per-user quotas and request rate limits, see the Limits section.
+# LIMIT_FEEDS_PER_USER=300
 
 # The colour theme of the UI.
 # Options: system, dark, light.
@@ -297,6 +280,14 @@ TRUSTED_PROXIES="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32,::1/128,fc
 # Defaults to 31536000 (one year).
 HSTS_MAX_AGE=31536000
 
+# The local account and single sign-on, see the Authentication section.
+# AUTH_USERNAME=admin
+# AUTH_PASSWORD_HASH='$2y$12$...'
+# OIDC_ISSUER=https://auth.example.com
+# OIDC_CLIENT_ID=rss
+# OIDC_CLIENT_SECRET=...
+# OIDC_ALLOWED_GROUPS=rss
+
 # Force the Secure flag on the session and XSRF cookies on (true) or off (false).
 # When unset, cookies are Secure for HTTPS requests and not for plain HTTP.
 # SESSION_SECURE_COOKIE=true
@@ -319,9 +310,104 @@ SERVER_PORT=8080
 # Set to "single" to only log to the file.
 LOG_STACK=single,stderr
 
+# The application key that encrypts sessions, "Stay signed in" cookies and
+# the saved AI API keys. When unset, a key is generated on the first start and
+# kept in /app/storage/app.key, so it survives container updates. Keep that
+# file in your backups. Set APP_KEY yourself to supply the key from a secret
+# instead. See the Secrets and Backups section, also for rotating the key.
+# APP_KEY=base64:...
+# Old keys, comma-separated, still used for decryption during a rotation.
+# APP_PREVIOUS_KEYS=base64:...
+
 # Directives added to or replacing those of the Content-Security-Policy.
 # Must start with "; ". See the Security Headers section.
 # CSP_EXTRA="; img-src 'self' data: https://cdn.example.com"
+```
+
+## Authentication
+
+Every page needs a signed-in user. The only exceptions are the login page, the OIDC callback, the health check `/up` and the starred posts feed with its token. Configure at least one way to sign in; with none, the site shows only a page explaining which variables to set.
+
+### Local login
+
+One local account comes from the environment. The password is never stored in the database.
+
+```bash
+AUTH_USERNAME=admin
+# Recommended: a bcrypt hash, so the password doesn't show up in `docker inspect`
+AUTH_PASSWORD_HASH='$2y$12$...'
+# Or, simpler: the plain password (ignored when AUTH_PASSWORD_HASH is set)
+# AUTH_PASSWORD=secret
+```
+
+Create the hash with the image itself:
+
+```shell
+docker run --rm -it quay.io/michard/rss-feed:latest php85 artisan rss:hash-password
+```
+
+After 5 failed attempts within a minute for the same username and IP, further attempts are refused for a minute. Changing the password signs out browsers that used "Stay signed in".
+
+### Single sign-on (OIDC)
+
+Any standard OpenID Connect provider works (Authelia, Keycloak, Authentik, Entra ID, …). The app uses the authorization code flow with PKCE and validates the ID token against the provider's keys.
+
+```bash
+OIDC_ISSUER=https://auth.example.com
+OIDC_CLIENT_ID=rss
+OIDC_CLIENT_SECRET=...
+# Who may sign in: at least one group, or one of the emails, or everyone
+OIDC_ALLOWED_GROUPS=rss
+# OIDC_ALLOWED_EMAILS=alice@example.com,bob@example.com
+# OIDC_ALLOW_ALL=true
+# Optional
+# OIDC_BUTTON_LABEL="Sign in with Authelia"
+# OIDC_SCOPES="openid profile email groups"
+# OIDC_GROUPS_CLAIM=groups
+# OIDC_REDIRECT_URI=https://rss.example.com/auth/oidc/callback
+# OIDC_SESSION_DAYS=30
+```
+
+- Without `OIDC_ALLOWED_GROUPS`, `OIDC_ALLOWED_EMAILS` or `OIDC_ALLOW_ALL=true`, every OIDC sign-in is refused.
+- The allowlist is checked on every sign-in, so removing someone from the group blocks their next one. A "Stay signed in" cookie of an OIDC user is honoured for `OIDC_SESSION_DAYS` after their last sign-in through the provider.
+- An account is created on the first allowed sign-in. A local account and an OIDC account are always separate users.
+- Set `OIDC_REDIRECT_URI` if the callback URL the app detects behind your proxy is wrong.
+- Keycloak has no `groups` scope by default and refuses the sign-in with `invalid_scope`; use `OIDC_SCOPES="openid profile email"` and add a "Group Membership" mapper (claim `groups`, full path off) to the client.
+
+An Authelia client for it (`configuration.yml`):
+
+```yaml
+identity_providers:
+  oidc:
+    clients:
+      - client_id: rss
+        client_name: RSS
+        client_secret: '$pbkdf2-sha512$...'   # authelia crypto hash generate pbkdf2
+        redirect_uris:
+          - https://rss.example.com/auth/oidc/callback
+        scopes: [openid, profile, email, groups]
+        require_pkce: true
+        pkce_challenge_method: S256
+        token_endpoint_auth_method: client_secret_basic
+```
+
+### Starred posts feed and kiosks
+
+- Every user has a personal `/favorites?token=…` URL (Settings → Account), so feed readers and agents work without a session. See [Starred Posts RSS Feed](#starred-posts-rss-feed).
+- Kiosk displays sign in once with "Stay signed in", see [Kiosk / Information Display](#kiosk--information-display).
+
+### Forward-auth as an extra layer
+
+You can still put forward-auth (for example Traefik with Authelia) in front. With OIDC configured against the same Authelia, people sign in once at Authelia and are signed in to the app automatically. Exclude the feed in Authelia's access rules, or feed readers outside the browser can't reach it:
+
+```yaml
+access_control:
+  rules:
+    - domain: rss.example.com
+      resources: ['^/favorites']
+      policy: bypass
+    - domain: rss.example.com
+      policy: one_factor
 ```
 
 ## Settings
@@ -333,40 +419,41 @@ The left pane lists the menus and the right side shows the selected one.
   - Theme: `System`, `Light` or `Dark`.
   - Dark background: the page background of the dark theme, or "Use default".
   - Auto-advance: whether flip view turns its pages automatically, and how often (10 s, 15 s, 30 s, 45 s, 1 min or 2 min).
-- **Feeds**: the feed list, see [Editing feeds in the browser](#editing-feeds-in-the-browser).
+- **Feeds**: the feed list, see [Feed Configuration](#feed-configuration).
 - **Social Media**: the AI provider that drafts the posts in the [share list](#share-list).
-  - Provider: `OpenAI`, `Anthropic`, `OpenRouter` or `OpenAI compatible`. The first three use their official API endpoint (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://openrouter.ai/api/v1`). For `OpenAI compatible`, enter the base URL of any API that speaks the OpenAI chat completions format, for example `http://ollama:11434/v1`. Such an endpoint may run without a key.
+  - Provider: `OpenAI`, `Anthropic`, `OpenRouter` or `OpenAI compatible`. The first three use their official API endpoint (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://openrouter.ai/api/v1`). For `OpenAI compatible`, enter the base URL of any API that speaks the OpenAI chat completions format, for example `http://ollama:11434/v1`. Such an endpoint may run without a key. An endpoint on a private address, such as a local Ollama, must be listed in `FETCH_ALLOWED_HOSTS` (for example `FETCH_ALLOWED_HOSTS=ollama:11434`, see [Outbound Requests](#outbound-requests)).
   - Model: the model name sent to the provider, for example `gpt-5-mini` or `claude-sonnet-5-5`.
-  - API key: stored in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key".
+  - API key: stored encrypted in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key". The key is bound to the endpoint it was saved for: changing the provider or endpoint removes the saved key unless a new one is entered in the same save, and the menu warns about this before saving. Requests to the provider don't follow redirects, so an endpoint can't pass the key on to another host; a redirect shows up as a provider error.
   - Instructions: the instructions (system prompt) for every generated post. The default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The post details are sent with the labels of its "Input" section. "Use default" goes back to it.
 
 How settings behave:
 
-- Settings apply to the whole installation, on every device and browser, from the next page load.
-- General settings are stored in the database and feeds in `feeds.txt`, both within `/app/storage`, so they survive restarting or recreating the container.
+- Settings belong to the signed-in user and apply on all of their devices and browsers from the next page load. Other users are not affected.
+- Settings and feeds are stored in the database within `/app/storage`, so they survive restarting or recreating the container.
 - A theme or dark background saved here takes precedence over `APP_THEME` and `APP_DARK_BACKGROUND`. Until you save the General menu, the environment variables apply as before. Choosing "Use default" for the dark background goes back to `APP_DARK_BACKGROUND`, or the built-in grey when that is unset.
-- Like the rest of the application, the settings page has no login: anyone who can open the site can change settings and feeds, generate posts with the saved API key, or point it at another endpoint. The key itself cannot be read back through the site, but it is stored unencrypted in the database file within `/app/storage`.
+- Each user saves their own AI provider and API key, and the share list texts of a user are generated with that user's settings only. A user without AI settings gets "Set up an AI provider" instead of using someone else's key. The key cannot be read back through the site, and it is stored encrypted, so a copy of the database file alone doesn't reveal it (see [Secrets and Backups](#secrets-and-backups)).
 
 ## Starred Posts
 
 Use the star on any post to keep it for later. Starred posts are listed under "Starred" in the sidebar (and in the flip view menu), most recently starred first.
 
 - Stars are stored on the server, in the database within `/app/storage`, together with a copy of the post's title, link, description, feed and thumbnail. They therefore survive old posts and thumbnails being pruned, feeds being removed, and the container being recreated.
-- There is one list for the whole installation. Every device and browser sees the same stars, and since the application has no user system, anyone who can open the site can star and unstar posts. Changes made on another device show up after a page reload.
-- Earlier versions kept stars in each browser. When such a browser opens the application after updating, its stars are added to the shared list once and then removed from the browser.
+- Every user has their own stars. All of a user's devices and browsers see the same list, and changes made on another device show up after a page reload. Other users don't see them.
+- Earlier versions kept stars in each browser. When such a browser opens the application after updating, its stars are added once to the stars of the user who is signed in, and then removed from the browser.
 
-The starred posts are also published as an RSS feed, see [Starred Posts RSS Feed](#starred-posts-rss-feed).
+Each user's starred posts are also published as an RSS feed, see [Starred Posts RSS Feed](#starred-posts-rss-feed).
 
 ## Starred Posts RSS Feed
 
-The starred posts are available as an RSS 2.0 feed at `/favorites`, for example `https://rss.example.com/favorites`.
-Subscribe to it in another feed reader, a read-later service or an automation to pick up the posts you star.
-Every page announces it in its HTML head, so browsers and feed readers can find it.
+Each user's starred posts are available as an RSS 2.0 feed at a personal URL with a token, for example `https://rss.example.com/favorites?token=…`. Copy it from Settings → Account.
+Subscribe to it in another feed reader, a read-later service or an automation to pick up the posts you star. It works without signing in, so keep the URL private; "Regenerate feed URL" replaces the token and the old URL stops working at once.
+Every page announces it in its HTML head, so browsers and feed readers can find it. Without a valid token `/favorites` returns 404.
 
+- The feed contains only the stars of the user the token belongs to.
 - The feed is built on every request, so a post appears as soon as it is starred and disappears as soon as it is unstarred.
 - Each item contains the post's title, link, description, thumbnail image (as an enclosure and as `media:content`) and the name of its feed.
 - The item date is the time the post was starred, not when it was published, so a starred older article still shows up as new in feed readers.
-- Like the rest of the application, the feed is open to anyone who can reach the site.
+- Anyone who has the URL can read the feed, without signing in.
 - Feed readers usually keep items they have already fetched, so an unstarred post may stay in a reader even though it is gone from the feed.
 
 ## Share List
@@ -384,7 +471,7 @@ In the share list each post is shown as in the list view, with its LinkedIn text
 - "Share on LinkedIn" copies the text to the clipboard and opens LinkedIn's post composer with the text filled in. If LinkedIn leaves the box empty, paste the text.
 - "Remove" deletes the post and its text from the share list. The post stays starred, and adding it again generates a new text.
 
-The share list keeps its own copy of each post, so unstarring a post does not remove it. Like the stars, it is one list for the whole installation, stored in the database within `/app/storage`.
+The share list keeps its own copy of each post, so unstarring a post does not remove it. Like the stars, every user has their own share list, stored in the database within `/app/storage`. Only your own starred posts can be added, and the texts are generated with your own AI settings.
 Generation runs in the queue worker, which the Docker image starts automatically. In a manual install, `php artisan queue:work` must be running, otherwise posts stay at "Generating…".
 
 ## Kiosk / Information Display
@@ -392,7 +479,7 @@ Generation runs in the queue worker, which the Docker image starts automatically
 Flip view can turn its pages automatically, which suits a wall screen or a headless kiosk PC.
 
 Switch it on under Settings → General and choose the interval (10 s, 15 s, 30 s, 45 s, 1 min or 2 min).
-This applies to the whole installation: flip view then turns its pages on every device. It does not switch other layouts to flip view.
+This applies to the signed-in user: flip view then turns its pages on all devices signed in as that user, so a kiosk can have its own account. It does not switch other layouts to flip view.
 Displays that are already running pick up a change at their next reload.
 
 To use auto-advance on one display only, leave it off in the settings and add `autoplay` to the posts URL instead.
@@ -404,11 +491,107 @@ This opens the page in flip view with auto-advance on, and it takes precedence o
 After the last page it starts again at the first page and reloads the posts, so new posts appear without a manual reload.
 Auto-advance pauses while the menu drawer is open, for 60 seconds after someone touches, swipes, scrolls or types, and while the browser tab is hidden.
 
+Sign in once on the kiosk with "Stay signed in" ticked. The browser then stays signed in across restarts and container updates (for OIDC users up to `OIDC_SESSION_DAYS` after their last sign-in through the provider).
+
 For example, to show the `#News` tag on a kiosk PC:
 
 ```shell
 chromium --kiosk "https://rss.example.com/t/News?autoplay=30"
 ```
+
+## Outbound Requests
+
+The server fetches URLs on behalf of its users: feed URLs, the article pages behind posts (for their preview images), the images themselves, the favicons of the feeds' websites (or of the picture origin) and the AI endpoint set in Settings → Social Media.
+All of these requests follow the same rules:
+
+- **Public addresses only.** Only `http` and `https` URLs on ports 80 and 443 are fetched, and only when every address the host resolves to is publicly routable. Private networks, loopback, link-local (including the cloud metadata address `169.254.169.254`), carrier-grade NAT, multicast and reserved ranges are refused, also when written as decimal, hexadecimal, IPv4-mapped IPv6 or NAT64 addresses. URLs with a user name or password are refused.
+- **Pinned connections.** The connection goes to exactly the address that was checked, so a second DNS answer can't redirect it (DNS rebinding). Redirects are followed at most 5 times, and every hop is checked and pinned the same way.
+- **Size and time limits.** Reading stops at 5 MB for feeds and 1 MB for images and AI responses. Article pages are read up to 1 MB, which is enough to find their preview image. A connection times out after 5 seconds and a request after 10 seconds (60 seconds for AI requests). At most 200 items are taken from one feed response.
+- **Short error messages.** A failing feed shows "Address not allowed", "Could not connect", "Timed out", "Response too large", "Too many redirects", "HTTP <status>" or "Invalid feed content". Addresses, ports and system error texts only go to the log.
+
+To reach private targets anyway, list them in `FETCH_ALLOWED_HOSTS`, separated by commas:
+
+| Entry | Allows |
+|---|---|
+| `ollama` | the host `ollama` on any port |
+| `ollama:11434` | the host `ollama` on port 11434 only |
+| `192.168.1.0/24` or `10.0.0.5` | addresses in that range, on ports 80 and 443 |
+
+```bash
+# A local Ollama and the feeds on your home network
+FETCH_ALLOWED_HOSTS=ollama:11434,192.168.1.0/24
+
+# Limits (defaults shown)
+FETCH_MAX_FEED_BYTES=5000000
+FETCH_MAX_PAGE_BYTES=1000000
+FETCH_MAX_IMAGE_BYTES=1000000
+FETCH_MAX_ITEMS=200
+```
+
+Allowlisted requests still follow the pinning, redirect, size and time rules, and a redirect from an allowlisted host to a private address that isn't listed is refused.
+
+If the container uses an HTTP proxy (`HTTP_PROXY`/`HTTPS_PROXY`), the proxy makes the final connection and has to enforce these rules itself.
+
+### Network egress policy
+
+These checks are the application layer. As a second layer, block private ranges and the metadata address at the network level, so a future bug can't reach them either. On Kubernetes:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rss-egress
+spec:
+  podSelector:
+    matchLabels:
+      app: rss
+  policyTypes:
+    - Egress
+  egress:
+    # DNS
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Everything public, nothing private or link-local
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32
+```
+
+On OpenShift with OVN-Kubernetes, an `EgressFirewall` does the same for the whole namespace:
+
+```yaml
+apiVersion: k8s.ovn.org/v1
+kind: EgressFirewall
+metadata:
+  name: default
+spec:
+  egress:
+    - type: Deny
+      to:
+        cidrSelector: 10.0.0.0/8
+    - type: Deny
+      to:
+        cidrSelector: 172.16.0.0/12
+    - type: Deny
+      to:
+        cidrSelector: 192.168.0.0/16
+    - type: Deny
+      to:
+        cidrSelector: 169.254.169.254/32
+    - type: Allow
+      to:
+        cidrSelector: 0.0.0.0/0
+```
+
+If you allowlist a private target in `FETCH_ALLOWED_HOSTS`, add a matching exception to the policy as well.
 
 ## Usage Behind a Reverse Proxy
 
@@ -457,6 +640,66 @@ CSP_EXTRA="; frame-ancestors https://dashboard.example.com"
 **HTTPS** is detected through the `X-Forwarded-Proto` header of a trusted proxy. Responses to HTTPS requests get `Strict-Transport-Security: max-age=31536000` (set `HSTS_MAX_AGE` to change it, `0` to switch it off), and the session and XSRF cookies get the `Secure` flag. Over plain HTTP, e.g. on your LAN, neither happens. `SESSION_SECURE_COOKIE=true` or `false` forces the cookie flag either way.
 
 **`TRUSTED_PROXIES`** lists the proxies whose `X-Forwarded-*` headers are trusted, as comma-separated IPs or CIDR ranges. It defaults to the private ranges, which fits a container behind Traefik, nginx or an OpenShift router. Headers from other addresses are ignored, so clients can't fake their IP or scheme. Behind a public load balancer or CDN, set its ranges explicitly. `*` trusts every address and lets anyone who can reach the container directly fake these headers, so avoid it.
+
+## Limits
+
+Each user is limited in how much of the server they can use. The defaults are generous for a household and can be tightened for a hosted service with environment variables. `0` means unlimited.
+
+| Variable | Default | Limits |
+|---|---|---|
+| `LIMIT_FEEDS_PER_USER` | 300 | Feeds in a user's list |
+| `LIMIT_STARRED_PER_USER` | 5000 | Starred posts |
+| `LIMIT_SHARED_PER_USER` | 500 | Share list entries |
+| `LIMIT_AI_GENERATIONS_PER_DAY` | 100 | AI generations and retries per user within 24 hours |
+| `RATE_LIMIT_READ` | 300 | Page and read requests per minute and user |
+| `RATE_LIMIT_WRITE` | 60 | Changing requests (POST, PUT, DELETE) per minute and user |
+| `RATE_LIMIT_FEED` | 60 | `/favorites` requests per minute per feed token and IP |
+| `APP_PRUNE_POSTS_AFTER_DAYS` | 90 | Age in days after which posts and their thumbnails are deleted, `false` to keep them |
+
+- **Quotas:** an action that would go over a quota is refused with a message naming the limit, for example "You can follow at most 300 feeds." Lowering a limit never deletes anything: a user over the new limit keeps their data and can save at most as many feeds as the limit allows. Settings → Feeds shows "42 of 300 feeds". When an old browser's stars are imported, as many as fit are added.
+- **AI generations:** a post added to the share list beyond the daily limit appears as failed with "You have used today's 100 AI generations. Try again later." and a Retry button. The share list shows how many generations are left and, once none are, when the next one is available. The queue's own retries after a temporary provider error don't count.
+- **Rate limits:** requests without a session (the login page, single sign-on) are limited by client IP, which needs correct forwarded headers behind a proxy (see [Security Headers](#security-headers)). Over a limit the server answers 429 with `Retry-After`, and the app shows "Too many requests, try again in a moment."
+- **Cleanup:** posts older than `APP_PRUNE_POSTS_AFTER_DAYS` are deleted daily with their thumbnails. Starred posts and share list entries are copies and stay. A feed nobody follows any more is deleted 7 days after the last user removed it, with its posts, thumbnails and favicon; adding it again within those 7 days keeps it.
+
+The AI generation count and the rate limits are kept in the application cache. Clearing the cache resets them.
+
+Recommended values for a hosted service:
+
+```shell
+LIMIT_FEEDS_PER_USER=100
+LIMIT_STARRED_PER_USER=1000
+LIMIT_SHARED_PER_USER=100
+LIMIT_AI_GENERATIONS_PER_DAY=20
+# The file cache gets slow under many requests; keep the limits in the database instead
+CACHE_DRIVER=database
+```
+
+## Secrets and Backups
+
+The AI API keys saved under Settings → Social Media are stored encrypted with the application key (`APP_KEY`). Other settings, feeds, stars and the share list are stored as plain data. Keys saved by an earlier version are encrypted automatically when the container starts the new version.
+
+What a copy of your data reveals:
+
+| Situation | Keys readable? |
+|---|---|
+| Copy of `database.sqlite` only (backup, dump, snapshot of the DB file) | No |
+| Copy of the whole `/app/storage` volume, with `APP_KEY` in `app.key` | Yes |
+| Copy of the volume, with `APP_KEY` from a secret (env) | No |
+| Access to the running container | Yes |
+
+For hosted use, supply `APP_KEY` from a Kubernetes or OpenShift Secret, or a Podman secret, instead of letting the container write `/app/storage/app.key`. When `APP_KEY` is set, no `app.key` file is written, so the key isn't on the volume. Create a key with `docker run --rm quay.io/michard/rss-feed:latest php85 artisan key:generate --show`.
+
+Back up `app.key` (or the secret) separately from the database. Without it the saved API keys can't be decrypted: the Social Media menu then shows "Your saved API key can't be read any more. Enter it again.", and share texts fail with the same hint until each user enters their key again. Sessions and "Stay signed in" cookies also end, so everyone signs in again.
+
+To rotate the application key:
+
+1. Create a new key (see above).
+2. Set the new key and keep the old one for decryption:
+   - With the `app.key` file: write the new key into `/app/storage/app.key` and set `APP_PREVIOUS_KEYS` to the old key.
+   - With the environment variable: set `APP_KEY` to the new key and `APP_PREVIOUS_KEYS` to the old one.
+3. Restart the container. Saved keys are read with the old key until they are encrypted again.
+4. Run `docker exec <container> php85 artisan rss:reencrypt-secrets`. It reports how many keys it encrypted again, and the user IDs of any it couldn't read (without the values). Those users have to enter their key again.
+5. Remove `APP_PREVIOUS_KEYS` and restart.
 
 ## Manual Install
 

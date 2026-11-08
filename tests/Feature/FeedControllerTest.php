@@ -16,6 +16,7 @@ final class FeedControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->actingAsUser();
         $this->generateStableTestData();
     }
 

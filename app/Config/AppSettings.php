@@ -3,11 +3,16 @@
 namespace App\Config;
 
 use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Settings that can be changed on the settings page.
  * Each value resolves as: saved setting, then the environment config, then the built-in default.
+ * Secrets (ENCRYPTED_KEYS) are stored encrypted with APP_KEY.
  */
 class AppSettings
 {
@@ -76,6 +81,20 @@ class AppSettings
         Article URL: [ARTICLE URL]
         PROMPT;
 
+    // Settings stored encrypted, so a copy of the database alone doesn't reveal them
+    public const array ENCRYPTED_KEYS = ['ai_api_key'];
+
+    /**
+     * Decrypted secrets, so a value that can't be decrypted is logged once per instance.
+     * @var array<string, string|null>
+     */
+    protected array $secrets = [];
+
+    public function __construct(
+        protected User $user,
+    ) {
+    }
+
     public function theme(): string
     {
         return self::normalizeTheme($this->saved('theme'))
@@ -127,7 +146,16 @@ class AppSettings
      */
     public function aiEndpoint(): string
     {
-        return self::AI_ENDPOINTS[$this->aiProvider()] ?? (string) $this->saved('ai_endpoint');
+        return self::effectiveEndpoint($this->aiProvider(), $this->saved('ai_endpoint'));
+    }
+
+    /**
+     * Where a provider's requests go: its fixed URL, or the entered endpoint without a trailing slash.
+     * The saved API key is bound to this value.
+     */
+    public static function effectiveEndpoint(string $provider, ?string $endpoint): string
+    {
+        return self::AI_ENDPOINTS[$provider] ?? rtrim((string) $endpoint, '/');
     }
 
     public function savedAiEndpoint(): string
@@ -142,7 +170,15 @@ class AppSettings
 
     public function aiApiKey(): string
     {
-        return (string) $this->saved('ai_api_key');
+        return (string) $this->secret('ai_api_key');
+    }
+
+    /**
+     * A key is saved but can't be decrypted, e.g. after APP_KEY was replaced.
+     */
+    public function hasUnreadableAiApiKey(): bool
+    {
+        return $this->saved('ai_api_key') !== null && $this->secret('ai_api_key') === null;
     }
 
     public function hasAiApiKey(): bool
@@ -162,10 +198,21 @@ class AppSettings
     public function save(array $values): void
     {
         foreach ($values as $key => $value) {
+            unset($this->secrets[$key]);
             if ($value === null) {
-                Setting::query()->whereKey($key)->delete();
+                $this->user->settings()->where('key', $key)->delete();
             } else {
-                Setting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+                if (in_array($key, self::ENCRYPTED_KEYS, true)) {
+                    $value = Crypt::encryptString($value);
+                }
+                $now = now();
+                Setting::query()->upsert([[
+                    'user_id' => $this->user->id,
+                    'key' => $key,
+                    'value' => $value,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]], ['user_id', 'key'], ['value', 'updated_at']);
             }
         }
     }
@@ -182,10 +229,29 @@ class AppSettings
         return preg_match('/^#?([0-9a-f]{3}(?:[0-9a-f]{3})?)$/', $color, $match) ? '#' . $match[1] : null;
     }
 
+    /**
+     * The decrypted value of an encrypted setting, or null when there is none or it can't be decrypted.
+     */
+    public function secret(string $key): ?string
+    {
+        if (!array_key_exists($key, $this->secrets)) {
+            $value = $this->saved($key);
+            try {
+                $this->secrets[$key] = $value === null ? null : Crypt::decryptString($value);
+            } catch (DecryptException) {
+                // Never log the value itself
+                Log::warning('Stored secret could not be decrypted', ['user_id' => $this->user->id, 'key' => $key]);
+                $this->secrets[$key] = null;
+            }
+        }
+
+        return $this->secrets[$key];
+    }
+
     protected function saved(string $key): ?string
     {
         try {
-            return Setting::query()->whereKey($key)->value('value');
+            return $this->user->settings()->where('key', $key)->value('value');
         } catch (QueryException) {
             // No settings table yet, e.g. before the migrations ran
             return null;

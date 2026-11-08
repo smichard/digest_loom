@@ -28,7 +28,7 @@ END),
         ]);
         $post = Post::factory()->create(['url' => 'http://example.com/cats']);
 
-        $fetcher = new PostThumbnailFetcher();
+        $fetcher = app(PostThumbnailFetcher::class);
         $result = $fetcher->fetchAndStoreForPost($post);
 
         $this->assertTrue($result);
@@ -51,7 +51,7 @@ END),
         ]);
         $post = Post::factory()->create(['url' => 'http://example.com/cats']);
 
-        $result = (new PostThumbnailFetcher())->fetchAndStoreForPost($post);
+        $result = app(PostThumbnailFetcher::class)->fetchAndStoreForPost($post);
 
         $this->assertFalse($result);
         $this->assertEquals('', $post->refresh()->thumbnail);
@@ -63,10 +63,24 @@ END),
         Http::fake();
         $post = Post::factory()->create(['url' => 'http://192.168.1.10/cats']);
 
-        $result = (new PostThumbnailFetcher())->fetchAndStoreForPost($post);
+        $result = app(PostThumbnailFetcher::class)->fetchAndStoreForPost($post);
 
         $this->assertFalse($result);
         Http::assertNothingSent();
+    }
+
+    public function test_opengraph_image_on_private_address_is_not_requested(): void
+    {
+        Http::fake([
+            'example.com/*' => Http::response('<meta property="og:image" content="http://169.254.169.254/latest/meta-data/">'),
+        ]);
+        $post = Post::factory()->create(['url' => 'http://example.com/cats']);
+
+        $result = app(PostThumbnailFetcher::class)->fetchAndStoreForPost($post);
+
+        $this->assertFalse($result);
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '169.254.169.254'));
     }
 
     public function test_redirect_to_private_address_is_not_followed(): void
@@ -79,7 +93,7 @@ END),
         ]);
         $post = Post::factory()->create(['url' => 'http://example.com/cats']);
 
-        $result = (new PostThumbnailFetcher())->fetchAndStoreForPost($post);
+        $result = app(PostThumbnailFetcher::class)->fetchAndStoreForPost($post);
 
         $this->assertFalse($result);
         Http::assertNotSent(fn ($request) => str_contains($request->url(), '10.0.0.5'));
@@ -95,7 +109,7 @@ END),
         ]);
         $post = Post::factory()->create(['url' => 'http://example.com/cats']);
 
-        $result = (new PostThumbnailFetcher())->fetchAndStoreForPost($post);
+        $result = app(PostThumbnailFetcher::class)->fetchAndStoreForPost($post);
 
         $this->assertTrue($result);
         unlink(storage_path("app/public/thumbs/{$post->feed_id}/{$post->id}.png"));
@@ -117,7 +131,7 @@ END),
         ]);
         $post = Post::factory()->create(['url' => 'http://example.com/cats']);
 
-        $fetcher = new PostThumbnailFetcher();
+        $fetcher = app(PostThumbnailFetcher::class);
         $result = $fetcher->fetchAndStoreForPost($post);
         $this->assertTrue($result);
 

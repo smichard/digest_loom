@@ -39,7 +39,7 @@ class RssParser
         $items = [];
         if (is_iterable($rssXml->channel->item ?? null)) {
             $items = iterator_to_array($rssXml->channel->item, false);
-        } else if  (is_iterable($rssXml->item ?? null)) {
+        } elseif (is_iterable($rssXml->item ?? null)) {
             $items = iterator_to_array($rssXml->item, false);
         }
 
@@ -48,6 +48,9 @@ class RssParser
             $items = is_iterable($rssXml->entry ?? null) ? iterator_to_array($rssXml->entry, false) : [];
             $isAtom = true;
         }
+
+        // Feeds list newest first; the limit keeps memory and inserts bounded for feeds with thousands of entries
+        $items = array_slice($items, 0, (int) config('fetch.max_items'));
 
         $posts = [];
 
