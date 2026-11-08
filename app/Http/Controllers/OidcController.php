@@ -89,7 +89,9 @@ class OidcController extends Controller
 
         $groups = $claims[$config['groups_claim']] ?? [];
         $groups = is_array($groups) ? $groups : [$groups];
-        $email = mb_strtolower((string) ($this->stringClaim($claims, 'email') ?? ''));
+        // Only a verified email counts: providers may let users set any address. Some send the flag as a string
+        $verified = in_array($claims['email_verified'] ?? null, [true, 'true'], true);
+        $email = $verified ? mb_strtolower((string) ($this->stringClaim($claims, 'email') ?? '')) : '';
 
         $allowed = array_intersect($allowedGroups, array_map('strval', $groups)) !== []
             || ($email !== '' && in_array($email, $allowedEmails, true));

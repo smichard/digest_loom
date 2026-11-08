@@ -371,6 +371,7 @@ OIDC_ALLOWED_GROUPS=rss
 ```
 
 - Without `OIDC_ALLOWED_GROUPS`, `OIDC_ALLOWED_EMAILS` or `OIDC_ALLOW_ALL=true`, every OIDC sign-in is refused.
+- `OIDC_ALLOWED_EMAILS` only admits an email the provider marks as verified (`email_verified` claim in the ID token or userinfo response). Otherwise anyone who can set their own email at the provider could claim an allowed address.
 - The allowlist is checked on every sign-in, so removing someone from the group blocks their next one. A "Stay signed in" cookie of an OIDC user is honoured for `OIDC_SESSION_DAYS` after their last sign-in through the provider.
 - An account is created on the first allowed sign-in. A local account and an OIDC account are always separate users.
 - Set `OIDC_REDIRECT_URI` if the callback URL the app detects behind your proxy is wrong.

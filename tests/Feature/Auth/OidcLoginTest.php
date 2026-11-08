@@ -24,6 +24,9 @@ final class OidcLoginTest extends TestCase
     /** @var array<string, mixed> Claims the fake provider puts into the next ID token */
     protected array $tokenClaims = [];
 
+    /** @var array<string, mixed> What the fake provider's userinfo endpoint returns */
+    protected array $userinfo = ['sub' => 'user-1'];
+
     /** The nonce of the current sign-in, as the provider received it in the authorization request */
     protected ?string $nonce = null;
 
@@ -62,7 +65,7 @@ final class OidcLoginTest extends TestCase
             ]),
             self::ISSUER . '/certs' => fn () => Http::response(['keys' => [self::$jwk]]),
             self::ISSUER . '/token' => fn () => Http::response(['access_token' => 'access', 'id_token' => $this->idToken(), 'token_type' => 'Bearer']),
-            self::ISSUER . '/userinfo' => Http::response(['sub' => 'user-1']),
+            self::ISSUER . '/userinfo' => fn () => Http::response($this->userinfo),
         ]);
     }
 
@@ -141,8 +144,30 @@ final class OidcLoginTest extends TestCase
     {
         config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allowed_emails' => 'Alice@Example.com']);
 
-        $this->signInThroughProvider(['groups' => []])->assertRedirect(url('/'));
+        $this->signInThroughProvider(['groups' => [], 'email_verified' => true])->assertRedirect(url('/'));
         $this->assertAuthenticated();
+    }
+
+    public function test_allowed_by_email_verified_in_the_userinfo_response(): void
+    {
+        config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allowed_emails' => 'alice@example.com']);
+        $this->userinfo = ['sub' => 'user-1', 'email' => 'alice@example.com', 'email_verified' => 'true'];
+
+        $this->signInThroughProvider(['groups' => null, 'email' => null])->assertRedirect(url('/'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_unverified_email_is_not_allowed_by_email(): void
+    {
+        config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allowed_emails' => 'alice@example.com']);
+
+        foreach ([[], ['email_verified' => false], ['email_verified' => 'false'], ['email_verified' => 1]] as $claims) {
+            $this->signInThroughProvider(['groups' => []] + $claims)
+                ->assertRedirect(url('login'))
+                ->assertSessionHas('login_error', 'Your account is not allowed to use this site.');
+            $this->assertGuest();
+        }
+        $this->assertEquals(0, User::query()->count());
     }
 
     public function test_not_in_the_allowlist(): void
