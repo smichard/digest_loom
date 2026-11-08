@@ -348,7 +348,7 @@ Create the hash with the image itself:
 docker run --rm -it quay.io/michard/rss-feed:latest php85 artisan rss:hash-password
 ```
 
-After 5 failed attempts within a minute for the same username and IP, further attempts are refused for a minute. Changing the password, renaming `AUTH_USERNAME` or removing the local account signs out every browser signed in as it, including those that used "Stay signed in". Its feeds, stars and settings are kept and come back when the same username is configured again.
+After 5 failed attempts within a minute for the same username and IP, further attempts are refused for a minute. After 20 failed attempts within 15 minutes for the same username from any address, it is refused for 15 minutes, which also locks out the real user for that time. Changing the password, renaming `AUTH_USERNAME` or removing the local account signs out every browser signed in as it, including those that used "Stay signed in". Its feeds, stars and settings are kept and come back when the same username is configured again.
 
 ### Single sign-on (OIDC)
 
@@ -642,7 +642,7 @@ CSP_EXTRA="; frame-ancestors https://dashboard.example.com"
 
 **HTTPS** is detected through the `X-Forwarded-Proto` header of a trusted proxy. Responses to HTTPS requests get `Strict-Transport-Security: max-age=31536000` (set `HSTS_MAX_AGE` to change it, `0` to switch it off), and the session and XSRF cookies get the `Secure` flag. Over plain HTTP, e.g. on your LAN, neither happens. `SESSION_SECURE_COOKIE=true` or `false` forces the cookie flag either way.
 
-**`TRUSTED_PROXIES`** lists the proxies whose `X-Forwarded-*` headers are trusted, as comma-separated IPs or CIDR ranges. It defaults to the private ranges, which fits a container behind Traefik, nginx or an OpenShift router. Headers from other addresses are ignored, so clients can't fake their IP or scheme. Behind a public load balancer or CDN, set its ranges explicitly. `*` trusts every address and lets anyone who can reach the container directly fake these headers, so avoid it.
+**`TRUSTED_PROXIES`** lists the proxies whose `X-Forwarded-*` headers are trusted, as comma-separated IPs or CIDR ranges. It defaults to the private ranges, which fits a container behind Traefik, nginx or an OpenShift router. Headers from other addresses are ignored, so clients outside these ranges can't fake their IP or scheme. Clients inside them can: if the container port is reachable directly on your LAN, every LAN host (and every other container on the same network) counts as a trusted proxy and can set `X-Forwarded-For` freely, e.g. to dodge the per-IP login limit. In that case set `TRUSTED_PROXIES` to the address of your actual proxy, e.g. `TRUSTED_PROXIES=192.168.1.10`. Behind a public load balancer or CDN, set its ranges explicitly. `*` trusts every address and lets anyone who can reach the container directly fake these headers, so avoid it.
 
 ## Limits
 

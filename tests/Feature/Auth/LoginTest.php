@@ -76,6 +76,21 @@ final class LoginTest extends TestCase
         $this->signIn('secret')->assertOk();
     }
 
+    public function test_rotating_forwarded_for_from_a_trusted_proxy_still_hits_the_account_limit(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $this->withHeader('X-Forwarded-For', "192.168.1.{$i}");
+            $this->signIn('wrong')->assertUnprocessable();
+        }
+
+        $this->withHeader('X-Forwarded-For', '192.168.1.100');
+        $this->signIn('secret')->assertStatus(429)->assertJsonFragment(['message' => 'Too many attempts. Try again in 900 seconds.']);
+        $this->assertGuest();
+
+        $this->travel(901)->seconds();
+        $this->signIn('secret')->assertOk();
+    }
+
     /**
      * The decrypted remember cookie a response set, as name and value.
      * @return array{string, string}

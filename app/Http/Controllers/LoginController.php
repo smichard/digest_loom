@@ -20,6 +20,8 @@ class LoginController extends Controller
 {
     protected const int MAX_ATTEMPTS = 5;
     protected const int DECAY_SECONDS = 60;
+    protected const int MAX_ACCOUNT_ATTEMPTS = 20;
+    protected const int ACCOUNT_DECAY_SECONDS = 900;
 
     public function show(Request $request)
     {
@@ -43,19 +45,31 @@ class LoginController extends Controller
             'remember' => ['nullable', 'boolean'],
         ]);
 
-        // Per username and IP, so one client can't lock out the account for everyone
-        $throttleKey = 'login:' . mb_strtolower($data['username']) . '|' . $request->ip();
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-            return response()->json(['message' => "Too many attempts. Try again in {$seconds} seconds."], 429);
+        // Per username and IP, so one client can't lock out the account for everyone.
+        // The looser per-username limit still holds when a trusted proxy range lets clients
+        // rotate X-Forwarded-For; the trade-off is that a flood can lock out the account for a while.
+        $username = mb_strtolower($data['username']);
+        $throttles = [
+            'login:' . $username . '|' . $request->ip() => [self::MAX_ATTEMPTS, self::DECAY_SECONDS],
+            'login-account:' . $username => [self::MAX_ACCOUNT_ATTEMPTS, self::ACCOUNT_DECAY_SECONDS],
+        ];
+        foreach ($throttles as $key => [$maxAttempts]) {
+            if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+                $seconds = RateLimiter::availableIn($key);
+                return response()->json(['message' => "Too many attempts. Try again in {$seconds} seconds."], 429);
+            }
         }
 
         if (!LoginMethods::localEnabled() || !$this->credentialsMatch($data['username'], $data['password'])) {
-            RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+            foreach ($throttles as $key => [, $decaySeconds]) {
+                RateLimiter::hit($key, $decaySeconds);
+            }
             throw ValidationException::withMessages(['username' => 'Wrong username or password.']);
         }
 
-        RateLimiter::clear($throttleKey);
+        foreach (array_keys($throttles) as $key) {
+            RateLimiter::clear($key);
+        }
         $user = User::query()->firstOrCreate(
             ['auth_provider' => User::LOCAL, 'auth_subject' => config('rss_auth.username')],
             ['name' => config('rss_auth.username')],
