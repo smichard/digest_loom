@@ -97,15 +97,17 @@ class PostViewController extends Controller
     {
         $page = max(intval($request->input('page')), 1);
         $query = $request->get('query', '');
+        $query = is_string($query) ? $query : '';
         $since = $request->get('since', '');
         $since = is_string($since) && isset(self::SINCE_PERIODS[$since]) ? $since : '';
-        $escapedQuery = str_replace(['%', '_', '\\'], ['\\%', '\\_', '\\\\'], $query);
+        $escapedQuery = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query);
 
         $subFilter = function (Builder $where) use ($query, $escapedQuery, $since) {
             if ($query) {
                 $where->where(function (Builder $where) use ($escapedQuery) {
-                    $where->where('title', 'like', '%' . $escapedQuery . '%')
-                        ->orWhere('description', 'like', '%' . $escapedQuery . '%');
+                    // SQLite's LIKE only honours the backslash escapes with an explicit ESCAPE clause
+                    $where->whereRaw("title LIKE ? ESCAPE '\\'", ['%' . $escapedQuery . '%'])
+                        ->orWhereRaw("description LIKE ? ESCAPE '\\'", ['%' . $escapedQuery . '%']);
                 });
             }
 

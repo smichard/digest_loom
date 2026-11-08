@@ -174,6 +174,39 @@ final class PostViewControllerTest extends TestCase
         $this->get('/t/Animals?since=7d&query=partnership')->assertInertia(fn (Assert $page) => $page->has('posts', 0));
     }
 
+    public function test_search_matches_like_wildcards_literally(): void
+    {
+        $feedA = Feed::query()->where('url', 'http://example.com/a.xml')->first();
+        Post::factory()->create(['feed_id' => $feedA->id, 'title' => 'Save 100% now', 'description' => '']);
+        Post::factory()->create(['feed_id' => $feedA->id, 'title' => 'Save 100 now', 'description' => '']);
+        Post::factory()->create(['feed_id' => $feedA->id, 'title' => 'snake_case tips', 'description' => '']);
+        Post::factory()->create(['feed_id' => $feedA->id, 'title' => 'snakeXcase tips', 'description' => '']);
+        Post::factory()->create(['feed_id' => $feedA->id, 'title' => 'Paths', 'description' => 'Open C:\\temp first']);
+
+        $this->get('/?query=' . urlencode('100%'))->assertInertia(function (Assert $page) {
+            $page->has('posts', 1);
+            $page->where('posts.0.title', 'Save 100% now');
+        });
+        $this->get('/?query=snake_case')->assertInertia(function (Assert $page) {
+            $page->has('posts', 1);
+            $page->where('posts.0.title', 'snake_case tips');
+        });
+        $this->get('/?query=' . urlencode('C:\\temp'))->assertInertia(function (Assert $page) {
+            $page->has('posts', 1);
+            $page->where('posts.0.title', 'Paths');
+        });
+    }
+
+    public function test_non_string_query_is_treated_as_empty_search(): void
+    {
+        $resp = $this->get('/?query[]=x');
+        $resp->assertOk();
+        $resp->assertInertia(function (Assert $page) {
+            $page->where('search', '');
+            $page->has('posts', 100);
+        });
+    }
+
     public function test_has_more_and_collapsed_feeds_in_page_data(): void
     {
         $feedA = Feed::query()->where('url', 'http://example.com/a.xml')->first();
