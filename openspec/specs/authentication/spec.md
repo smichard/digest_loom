@@ -1,0 +1,140 @@
+# authentication Specification
+
+## Purpose
+Only people with a local account or an allowed OIDC identity can use the application. Kiosk displays and feed consumers keep working.
+
+## Requirements
+
+### Requirement: Every page requires a login
+Every page and endpoint SHALL require a signed-in user. The only exceptions SHALL be the login page and login request, the OIDC redirect and callback, the health check `/up` and `/favorites` with a valid token. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
+
+#### Scenario: Redirect and return
+- **WHEN** a visitor without a session opens `/t/customer?autoplay=30`
+- **THEN** they are redirected to `/login`, and after signing in they land on `/t/customer?autoplay=30`
+
+#### Scenario: JSON request
+- **WHEN** a request without a session sends `PUT /settings`
+- **THEN** it gets a 401 and nothing is changed
+
+#### Scenario: Health check
+- **WHEN** `/up` is requested without a session
+- **THEN** it returns 200
+
+### Requirement: Local login from environment variables
+When `AUTH_USERNAME` and either `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH` are set, the login page SHALL offer a username and password form. `AUTH_PASSWORD_HASH` SHALL take precedence over `AUTH_PASSWORD`. The password SHALL NOT be stored in the database. On success the local account SHALL be created if it doesn't exist.
+
+#### Scenario: Correct credentials
+- **WHEN** `AUTH_USERNAME=admin` and `AUTH_PASSWORD=secret` are set and a visitor signs in with `admin` / `secret`
+- **THEN** they are signed in, and the `users` table holds a `local` account `admin` without any password column value
+
+#### Scenario: Wrong credentials
+- **WHEN** a visitor signs in with a wrong password
+- **THEN** the login page shows "Wrong username or password." and no session is created
+
+#### Scenario: Hash wins
+- **WHEN** both `AUTH_PASSWORD=old` and `AUTH_PASSWORD_HASH` (bcrypt of `new`) are set
+- **THEN** `new` signs in and `old` does not
+
+#### Scenario: Password changed
+- **WHEN** a browser holds a remember cookie for the local account and `AUTH_PASSWORD` is changed and the container restarted
+- **THEN** that browser is asked to sign in again
+
+### Requirement: Changed local account signs out its browsers
+When the local account's username or password changes, or the local account is no longer configured, every browser signed in as a local account SHALL be signed out on its next request, whether it has an open session or a remember cookie. Pages SHALL redirect to the login page and JSON requests SHALL get a 401. The account's data SHALL be kept. OIDC users SHALL NOT be affected.
+
+#### Scenario: Local account removed
+- **WHEN** a browser is signed in as the local account `admin`, and `AUTH_USERNAME` and `AUTH_PASSWORD` are removed and the container restarted
+- **THEN** its next page request redirects to the login page, a JSON request gets a 401, and `admin`'s starred posts are still in the database
+
+#### Scenario: Username removed, password kept
+- **WHEN** a browser holds a remember cookie for the local account and only `AUTH_USERNAME` is removed
+- **THEN** that browser is asked to sign in again
+
+#### Scenario: Username renamed
+- **WHEN** a browser is signed in as the local account `admin` and `AUTH_USERNAME` is changed to `barry`
+- **THEN** that browser is asked to sign in again
+
+#### Scenario: OIDC users unaffected
+- **WHEN** an OIDC user is signed in and the local account is removed
+- **THEN** they stay signed in
+
+### Requirement: Login attempts are throttled
+After 5 failed local login attempts within a minute for the same username and IP, further attempts SHALL be refused with a "Too many attempts" message until the minute has passed.
+
+#### Scenario: Sixth attempt
+- **WHEN** a visitor fails 5 times in a minute and tries again with the correct password
+- **THEN** the attempt is refused with the throttle message
+
+### Requirement: OIDC login button and flow
+When `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` are set, the login page SHALL show a button labelled with `OIDC_BUTTON_LABEL` (default "Sign in with SSO"). The flow SHALL use discovery, the authorization code flow with PKCE, `state` and `nonce`, and SHALL validate the ID token.
+
+#### Scenario: SSO button shown
+- **WHEN** `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` are set and `OIDC_BUTTON_LABEL` is not
+- **THEN** the login page shows a "Sign in with SSO" button that starts the OIDC flow
+
+#### Scenario: Invalid state
+- **WHEN** the callback is called with a `state` that doesn't match the session
+- **THEN** the login is refused and no session is created
+
+### Requirement: OIDC login with an allowlist
+A user SHALL be admitted through OIDC only if one of their groups is in `OIDC_ALLOWED_GROUPS`, or their email is in `OIDC_ALLOWED_EMAILS`, or `OIDC_ALLOW_ALL=true`. The allowlist SHALL be checked on every OIDC login. An account SHALL be created on the first admitted login. Refused logins SHALL NOT create an account.
+
+#### Scenario: Allowed by group
+- **WHEN** `OIDC_ALLOWED_GROUPS=rss` and Authelia returns a user in group `rss`
+- **THEN** the user is signed in, and an `oidc` account keyed by issuer and `sub` exists
+
+#### Scenario: Not in the allowlist
+- **WHEN** Authelia returns a user who is in neither the allowed groups nor the allowed emails
+- **THEN** the login page shows "Your account is not allowed to use this site." and no account is created
+
+#### Scenario: No allowlist configured
+- **WHEN** OIDC is configured without `OIDC_ALLOWED_GROUPS`, `OIDC_ALLOWED_EMAILS` or `OIDC_ALLOW_ALL`
+- **THEN** every OIDC login is refused with a message naming these variables
+
+#### Scenario: Removed from the group
+- **WHEN** an existing OIDC user is removed from group `rss` and signs in again through the provider
+- **THEN** the login is refused
+
+### Requirement: Stay signed in
+The login page SHALL offer "Stay signed in". When the local login form is shown, the checkbox SHALL sit below the password field and directly above the "Sign in" button. When only OIDC is configured, it SHALL sit directly above the OIDC button. When ticked, a remember cookie SHALL keep the browser signed in across browser restarts, for both ways of signing in. For OIDC users it SHALL be honoured for at most `OIDC_SESSION_DAYS` (default 30) after their last OIDC login.
+
+#### Scenario: Position with a local account
+- **WHEN** a local account is configured and a visitor opens `/login`
+- **THEN** the order is the username field, the password field, "Stay signed in", then the "Sign in" button
+
+#### Scenario: Position with OIDC only
+- **WHEN** only OIDC is configured and a visitor opens `/login`
+- **THEN** "Stay signed in" is shown directly above the OIDC button
+
+#### Scenario: Kiosk restart
+- **WHEN** a kiosk browser signed in with "Stay signed in" is restarted and opens `/t/News?autoplay=30`
+- **THEN** the page opens without a login prompt
+
+#### Scenario: Image update
+- **WHEN** the container is recreated from a newer image with the same storage volume
+- **THEN** a browser with a remember cookie is still signed in
+
+### Requirement: Sign out
+The Account menu SHALL offer "Sign out". It SHALL end the session in this application and remove the remember cookie. The posts sidebar and the flip view drawer SHALL NOT show "Sign out" or the name of the signed-in user.
+
+#### Scenario: Sign out
+- **WHEN** a signed-in user chooses "Sign out" in the Account menu
+- **THEN** they are on the login page, and opening `/` redirects to `/login` again
+
+#### Scenario: Sidebar without account details
+- **WHEN** a signed-in user opens `/` in the list layout, or opens the drawer in flip view
+- **THEN** neither "Signed in as …" nor "Sign out" is shown, and the "Settings" link is still there
+
+### Requirement: Fail closed without a login method
+When neither a local user nor OIDC is configured, the login page SHALL explain which environment variables to set, and no other page SHALL be reachable.
+
+#### Scenario: Nothing configured
+- **WHEN** the container starts without `AUTH_*` and `OIDC_*` variables and a visitor opens `/`
+- **THEN** they see the login page with the setup notice and no posts
+
+### Requirement: Account menu
+The settings page SHALL have an `Account` menu. It SHALL show the signed-in user's name, the sign-in method, the personal `/favorites` URL with a copy button, a "Regenerate feed URL" button and "Sign out".
+
+#### Scenario: Account menu
+- **WHEN** a signed-in user opens `/settings/account`
+- **THEN** the menu shows their name, "Local account" or the OIDC button label, and their `/favorites?token=…` URL

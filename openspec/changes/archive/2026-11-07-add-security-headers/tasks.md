@@ -27,7 +27,7 @@
 
 ## 3. Browser check
 
-- [ ] 3.1 With the production build in the container, open with the console open:
+- [x] 3.1 With the production build in the container, open with the console open:
   - Card, list, compact, grid and flip views, with and without a dark background.
   - The starred, share and settings views (every menu).
   - Login, local and OIDC (`add-authentication`), and "Share on LinkedIn".
