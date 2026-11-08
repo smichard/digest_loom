@@ -2,13 +2,20 @@
 
 namespace App\Net;
 
+use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OverflowException;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * The only way the application sends requests to URLs that users control.
@@ -65,21 +72,29 @@ class SafeHttp
             // Pin the connection to the checked address; TLS still verifies the certificate for the host name
             $resolveHost = trim($host, '[]');
             $resolveIp = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+            $head = null;
+            $body = Utils::streamFor(Utils::tryFopen('php://temp', 'w+'));
             $request = Http::withUserAgent(self::USER_AGENT)
                 ->withHeaders($headers)
                 ->withOptions([
                     'allow_redirects' => false,
                     'curl' => [CURLOPT_RESOLVE => ["{$resolveHost}:{$port}:{$resolveIp}"]],
-                    'stream' => true,
                     'connect_timeout' => self::CONNECT_TIMEOUT_SECONDS,
                     'timeout' => $timeout,
-                ]);
+                ])
+                ->setHandler($this->transport($maxBytes, $truncate, $body, $head));
 
             try {
                 $response = $method === 'POST' ? $request->post($url, $json ?? []) : $request->get($url);
             } catch (ConnectionException $exception) {
-                $failure = preg_match('/cURL error 28|timed out/i', $exception->getMessage()) ? FetchFailure::Timeout : FetchFailure::ConnectFailed;
-                throw $this->fail($failure, $url, $ip, $exception->getMessage(), $exception);
+                if ($head !== null && $this->cutOff($head, $body, $maxBytes, $truncate)) {
+                    // Stopped at the limit: buffered() refuses or truncates it like any oversized response
+                    $body->rewind();
+                    $response = new Response($head->withBody($body));
+                } else {
+                    $failure = preg_match('/cURL error 28|timed out/i', $exception->getMessage()) ? FetchFailure::Timeout : FetchFailure::ConnectFailed;
+                    throw $this->fail($failure, $url, $ip, $exception->getMessage(), $exception);
+                }
             }
 
             $location = $response->header('Location');
@@ -95,6 +110,41 @@ class SafeHttp
         }
 
         throw $this->fail(FetchFailure::TooManyRedirects, $url, '', 'More than ' . self::MAX_REDIRECTS . ' redirects');
+    }
+
+    /**
+     * Send through curl, the only Guzzle handler that honours CURLOPT_RESOLVE; Guzzle's default sends streamed
+     * requests through PHP streams, which resolve the name again. The body goes to the sink, which takes at most
+     * one byte over the limit, so curl stops a larger body instead of downloading it. A declared length over the
+     * limit stops the transfer after the headers, unless the response is to be truncated.
+     */
+    protected function transport(int $maxBytes, bool $truncate, StreamInterface $body, ?ResponseInterface &$head): callable
+    {
+        return function (RequestInterface $request, array $options) use ($maxBytes, $truncate, $body, &$head) {
+            $sink = FnStream::decorate($body, [
+                // Accepting less than offered makes curl abort the transfer
+                'write' => fn (string $data): int => $body->write(substr($data, 0, max(0, $maxBytes + 1 - (int) $body->getSize()))),
+            ]);
+
+            return (new CurlHandler())($request, [
+                ...$options,
+                'sink' => $sink,
+                'on_headers' => function (ResponseInterface $response) use ($maxBytes, $truncate, $body, &$head) {
+                    $head = $response;
+                    if ($this->cutOff($response, $body, $maxBytes, $truncate)) {
+                        throw new OverflowException('Content-Length exceeds the limit');
+                    }
+                },
+            ]);
+        };
+    }
+
+    /**
+     * Whether the transfer was stopped because the response is over the limit.
+     */
+    protected function cutOff(ResponseInterface $head, StreamInterface $body, int $maxBytes, bool $truncate): bool
+    {
+        return $body->getSize() > $maxBytes || (!$truncate && (int) $head->getHeaderLine('Content-Length') > $maxBytes);
     }
 
     /**
