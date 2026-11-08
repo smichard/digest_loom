@@ -1,6 +1,7 @@
 import {reactive} from 'vue';
 import {router} from '@inertiajs/vue3';
-import {requestJson} from './http.js';
+import {outcome, requestJson} from './http.js';
+import {notice} from './notice.js';
 
 // Where stars were kept before they moved to the server; read once to import them
 const LEGACY_STORAGE_KEY = 'starred-posts';
@@ -25,30 +26,22 @@ export function snapshotPost(post) {
 }
 
 /**
- * Send a JSON request to the app. Resolves to true for a 2xx response, false otherwise.
- * @param {String} method
- * @param {String} path
- * @param {Object} body
- */
-async function sendRequest(method, path, body) {
-    return (await requestJson(method, path, body)).ok;
-}
-
-/**
  * Create a starred-posts store. Stars live on the server; the store holds the starred URLs
  * for the current page and sends star and unstar requests.
  * @param {Object} options
- * @param {Function} options.request (method, path, body) => Promise<Boolean>
+ * @param {Function} options.request (method, path, body) => Promise resolving to a requestJson result or a Boolean
  * @param {Storage|null} options.storage Browser storage holding stars from before they moved to the server
+ * @param {Function} options.notify Shows why a star or unstar was refused
  */
-export function createStarredStore({request = sendRequest, storage = null} = {}) {
+export function createStarredStore({request = requestJson, storage = null, notify = message => notice.show(message)} = {}) {
     const state = reactive({urls: []});
 
+    /** Resolves to {ok, message}. */
     async function send(method, path, body) {
         try {
-            return await request(method, path, body);
+            return outcome(await request(method, path, body));
         } catch {
-            return false;
+            return outcome(false);
         }
     }
 
@@ -71,18 +64,19 @@ export function createStarredStore({request = sendRequest, storage = null} = {})
         },
         /**
          * Star the post if it is not starred, otherwise unstar it. The button changes at once
-         * and goes back if the server does not accept the change. Resolves to the new starred state.
+         * and goes back, with a notice why, if the server does not accept the change. Resolves to the new starred state.
          */
         async toggle(post) {
             const wasStarred = state.urls.includes(post.url);
             setStarred(post.url, !wasStarred);
 
-            const ok = wasStarred
+            const {ok, message} = wasStarred
                 ? await send('DELETE', 'starred', {url: post.url})
                 : await send('POST', 'starred', snapshotPost(post));
 
             if (!ok) {
                 setStarred(post.url, wasStarred);
+                notify(message);
                 return wasStarred;
             }
             return !wasStarred;
@@ -104,7 +98,7 @@ export function createStarredStore({request = sendRequest, storage = null} = {})
                 return false;
             }
 
-            if (!await send('POST', 'starred/import', {posts})) {
+            if (!(await send('POST', 'starred/import', {posts})).ok) {
                 return false;
             }
 

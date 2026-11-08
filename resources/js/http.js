@@ -1,4 +1,5 @@
 export const TOO_MANY_REQUESTS = 'Too many requests, try again in a moment.';
+export const NOT_SAVED = "Couldn't save the change. Try again.";
 
 function readCookie(name) {
     const match = document.cookie.split('; ').find(cookie => cookie.startsWith(name + '='));
@@ -42,3 +43,12 @@ export async function requestJson(method, path, body) {
     return {ok: response.ok, status: response.status, data};
 }
 
+/**
+ * Reduce what a request function returned, the result of requestJson or a plain Boolean, to {ok, message}.
+ * A failure without a message from the server gets a generic one.
+ * @param {Object|Boolean} result
+ */
+export function outcome(result) {
+    const ok = typeof result === 'boolean' ? result : Boolean(result?.ok);
+    return {ok, message: ok ? '' : (result?.data?.message || NOT_SAVED)};
+}

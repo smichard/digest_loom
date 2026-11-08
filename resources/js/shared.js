@@ -1,13 +1,15 @@
 import {reactive} from 'vue';
-import {requestJson} from './http.js';
+import {outcome, requestJson} from './http.js';
+import {notice} from './notice.js';
 
 /**
  * Create a share-list store. The list lives on the server; the store holds the shared URLs
  * for the current page and sends add and remove requests.
  * @param {Object} options
- * @param {Function} options.request (method, path, body) => Promise<Boolean>
+ * @param {Function} options.request (method, path, body) => Promise resolving to a requestJson result or a Boolean
+ * @param {Function} options.notify Shows why adding or removing was refused
  */
-export function createSharedStore({request = async (method, path, body) => (await requestJson(method, path, body)).ok} = {}) {
+export function createSharedStore({request = requestJson, notify = message => notice.show(message)} = {}) {
     const state = reactive({urls: []});
 
     function setShared(url, isShared) {
@@ -29,23 +31,24 @@ export function createSharedStore({request = async (method, path, body) => (awai
         },
         /**
          * Add the post to the share list if it is not listed, otherwise remove it (with its text).
-         * The button changes at once and goes back if the server does not accept the change.
+         * The button changes at once and goes back, with a notice why, if the server does not accept the change.
          * Resolves to whether the post is in the list afterwards.
          */
         async toggle(post) {
             const wasShared = state.urls.includes(post.url);
             setShared(post.url, !wasShared);
 
-            let ok;
+            let result;
             try {
-                ok = wasShared
+                result = outcome(wasShared
                     ? await request('DELETE', 'share', {url: post.url})
-                    : await request('POST', 'share', {url: post.url});
+                    : await request('POST', 'share', {url: post.url}));
             } catch {
-                ok = false;
+                result = outcome(false);
             }
-            if (!ok) {
+            if (!result.ok) {
                 setShared(post.url, wasShared);
+                notify(result.message);
                 return wasShared;
             }
             return !wasShared;

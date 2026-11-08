@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, test, vi} from 'vitest';
 import {createStarredStore, snapshotPost} from '../../resources/js/starred.js';
+import {NOT_SAVED} from '../../resources/js/http.js';
 
 function memoryStorage() {
     const data = {};
@@ -163,6 +164,30 @@ describe('import of browser stars', () => {
 describe('default request', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
+    });
+
+    test('a refused star tells why: the server message, or a generic one', async () => {
+        const messages = [];
+        const notify = message => messages.push(message);
+        const limit = {ok: false, status: 422, data: {message: 'You can star at most 1 posts. Unstar some to add more.'}};
+        const store = createStarredStore({request: recordingRequest(limit).request, notify});
+
+        expect(await store.toggle(makePost(1))).toBe(false);
+        expect(store.isStarred('https://example.com/1')).toBe(false);
+
+        const offline = createStarredStore({request: recordingRequest(new Error('offline')).request, notify});
+        await offline.toggle(makePost(1));
+
+        expect(messages).toEqual(['You can star at most 1 posts. Unstar some to add more.', NOT_SAVED]);
+    });
+
+    test('an accepted star shows no notice', async () => {
+        const notify = vi.fn();
+        const store = createStarredStore({request: recordingRequest({ok: true, status: 204, data: null}).request, notify});
+
+        expect(await store.toggle(makePost(1))).toBe(true);
+        expect(await store.toggle(makePost(1))).toBe(false);
+        expect(notify).not.toHaveBeenCalled();
     });
 
     test('sends the decoded XSRF-TOKEN cookie and reports failures', async () => {

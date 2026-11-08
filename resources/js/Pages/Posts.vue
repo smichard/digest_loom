@@ -1,5 +1,6 @@
 <template>
     <div class="md:flex h-full min-h-0">
+        <Notice/>
         <FlipView v-if="postFormat === 'flip'" :posts="shownPosts" :has-more="hasMore" :page="page" :feeds="feeds" :tag="tag" :feed="feed" :search="search" :since="since" :starred="starred" :autoplay-seconds="autoplaySeconds" :saved-autoplay-seconds="autoplay"
                   :empty-text="starred ? 'No starred posts' : 'No posts'">
             <template v-if="noFeeds" #empty>
@@ -140,13 +141,14 @@
     import Tag from "../Parts/Tag.vue";
     import FormatSelector from "../Parts/FormatSelector.vue";
     import FlipView from "../Parts/FlipView.vue";
+    import Notice from "../Parts/Notice.vue";
     import {SINCE_OPTIONS, listingData, sinceLabel} from "../listing";
     import {starred as starredStore} from "../starred";
     import {shared as sharedStore} from "../shared";
     import {parseAutoplayParam} from "../flip/autoplay";
 
     export default {
-        components: {FlipView, FormatSelector, Tag, Feed, Post},
+        components: {FlipView, FormatSelector, Tag, Feed, Post, Notice},
         props: {
             page: Number,
             feeds: Array,

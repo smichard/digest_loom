@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'vitest';
 import {createSharedStore} from '../../resources/js/shared.js';
+import {NOT_SAVED, TOO_MANY_REQUESTS} from '../../resources/js/http.js';
 
 function recordingRequest(result = true) {
     const calls = [];
@@ -42,9 +43,22 @@ describe('shared store', () => {
         ]);
     });
 
+    test('a refused toggle tells why: the server message, or a generic one', async () => {
+        const messages = [];
+        const notify = message => messages.push(message);
+        const limited = {ok: false, status: 429, data: {message: TOO_MANY_REQUESTS}};
+
+        for (const result of [limited, {ok: false, status: 500, data: null}, new Error('offline')]) {
+            const store = createSharedStore({request: recordingRequest(result).request, notify});
+            expect(await store.toggle({url: 'https://example.com/1'})).toBe(false);
+        }
+
+        expect(messages).toEqual([TOO_MANY_REQUESTS, NOT_SAVED, NOT_SAVED]);
+    });
+
     test('failed toggle is reverted', async () => {
         for (const result of [false, new Error('offline')]) {
-            const store = createSharedStore({request: recordingRequest(result).request});
+            const store = createSharedStore({request: recordingRequest(result).request, notify: () => {}});
 
             expect(await store.toggle({url: 'https://example.com/1'})).toBe(false);
             expect(store.isShared('https://example.com/1')).toBe(false);
