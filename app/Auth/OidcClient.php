@@ -98,9 +98,9 @@ class OidcClient
 
         $claims = $this->validateIdToken($tokens['id_token'], $pending['nonce'], $discovery);
 
-        // Some providers only put profile, email and groups into the userinfo response
+        // Some providers only put profile, email, its verification and groups into the userinfo response
         $groupsClaim = config('rss_auth.oidc.groups_claim');
-        if ((!isset($claims['email']) || !isset($claims[$groupsClaim])) && isset($discovery['userinfo_endpoint'], $tokens['access_token'])) {
+        if ((!isset($claims['email'], $claims['email_verified'], $claims[$groupsClaim])) && isset($discovery['userinfo_endpoint'], $tokens['access_token'])) {
             $userinfo = $this->send(fn () => Http::acceptJson()->timeout(self::TIMEOUT_SECONDS)->withToken($tokens['access_token'])
                 ->get($discovery['userinfo_endpoint']), 'userinfo request')->json();
             if (is_array($userinfo) && ($userinfo['sub'] ?? null) === $claims['sub']) {

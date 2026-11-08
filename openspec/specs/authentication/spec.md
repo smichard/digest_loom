@@ -77,11 +77,15 @@ When `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` are set, the login
 - **THEN** the login is refused and no session is created
 
 ### Requirement: OIDC login with an allowlist
-A user SHALL be admitted through OIDC only if one of their groups is in `OIDC_ALLOWED_GROUPS`, or their email is in `OIDC_ALLOWED_EMAILS`, or `OIDC_ALLOW_ALL=true`. The allowlist SHALL be checked on every OIDC login. An account SHALL be created on the first admitted login. Refused logins SHALL NOT create an account.
+A user SHALL be admitted through OIDC only if one of their groups is in `OIDC_ALLOWED_GROUPS`, or their email is in `OIDC_ALLOWED_EMAILS` and the provider marks it as verified (`email_verified` in the ID token or the userinfo response), or `OIDC_ALLOW_ALL=true`. The allowlist SHALL be checked on every OIDC login. An account SHALL be created on the first admitted login. Refused logins SHALL NOT create an account.
 
 #### Scenario: Allowed by group
 - **WHEN** `OIDC_ALLOWED_GROUPS=rss` and Authelia returns a user in group `rss`
 - **THEN** the user is signed in, and an `oidc` account keyed by issuer and `sub` exists
+
+#### Scenario: Unverified email
+- **WHEN** `OIDC_ALLOWED_EMAILS=alice@example.com` and the provider returns that email without `email_verified` set to true
+- **THEN** the login is refused and no account is created
 
 #### Scenario: Not in the allowlist
 - **WHEN** Authelia returns a user who is in neither the allowed groups nor the allowed emails

@@ -157,6 +157,15 @@ final class OidcLoginTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_userinfo_is_asked_when_only_the_email_verification_is_missing(): void
+    {
+        config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allowed_emails' => 'alice@example.com']);
+        $this->userinfo = ['sub' => 'user-1', 'email_verified' => true];
+
+        $this->signInThroughProvider(['groups' => []])->assertRedirect(url('/'));
+        $this->assertAuthenticated();
+    }
+
     public function test_unverified_email_is_not_allowed_by_email(): void
     {
         config(['rss_auth.oidc.allowed_groups' => '', 'rss_auth.oidc.allowed_emails' => 'alice@example.com']);
