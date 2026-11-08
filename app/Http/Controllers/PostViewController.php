@@ -5,11 +5,9 @@ namespace App\Http\Controllers;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedList;
 use App\Config\ConfiguredFeedProvider;
-use App\Models\User;
 use App\Rss\PostProvider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class PostViewController extends Controller
@@ -76,18 +74,7 @@ class PostViewController extends Controller
             'starredUrls' => $this->starredUrls(),
             'sharedUrls' => $this->sharedUrls(),
             'autoplay' => $settings->autoplaySeconds(),
-            'user' => $this->userProps(),
         ]);
-    }
-
-    /**
-     * The signed-in user, for the sidebar.
-     * @return array{name: string|null}
-     */
-    protected function userProps(): array
-    {
-        $user = Auth::user();
-        return ['name' => $user instanceof User ? $user->name : null];
     }
 
     /**
@@ -146,7 +133,6 @@ class PostViewController extends Controller
             'starredUrls' => $this->starredUrls(),
             'sharedUrls' => $this->sharedUrls(),
             'autoplay' => $settings->autoplaySeconds(),
-            'user' => $this->userProps(),
         ];
 
         return Inertia::render('Posts', array_merge($coreData, $additionalData));

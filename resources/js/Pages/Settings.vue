@@ -56,7 +56,7 @@
 
                 <fieldset>
                     <legend class="font-bold mb-2 dark:text-gray-400">Auto-advance</legend>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-3">Turns the pages of the flip view automatically, on every device. A <code>?autoplay</code> URL parameter still overrides it.</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-3">Turns the pages of the flip view automatically, on every device.</p>
                     <label class="flex items-center justify-between gap-3 max-w-xs text-gray-900 dark:text-gray-400 cursor-pointer mb-4">
                         <span>Advance pages automatically</span>
                         <input type="checkbox" class="peer sr-only" v-model="form.autoplayEnabled">

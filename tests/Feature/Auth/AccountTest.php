@@ -44,11 +44,12 @@ final class AccountTest extends TestCase
         $this->get('/favorites?token=' . $new)->assertOk();
     }
 
-    public function test_sidebar_shows_the_signed_in_user(): void
+    public function test_posts_pages_do_not_carry_the_signed_in_user(): void
     {
         $this->actingAsUser(User::factory()->create(['name' => 'Alice Reader']));
 
-        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('user.name', 'Alice Reader'));
-        $this->get('/starred')->assertInertia(fn (Assert $page) => $page->where('user.name', 'Alice Reader'));
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->missing('user'));
+        $this->get('/starred')->assertInertia(fn (Assert $page) => $page->missing('user'));
+        $this->get('/settings/account')->assertInertia(fn (Assert $page) => $page->where('account.name', 'Alice Reader'));
     }
 }

@@ -68,7 +68,6 @@
                         </svg>
                         Share List - {{ sharedCount }}
                     </Link>
-                    <p v-if="user.name" class="mt-4 text-sm text-gray-600 dark:text-gray-500 truncate" :title="user.name">Signed in as <span class="font-bold">{{ user.name }}</span></p>
                     <Link href="settings"
                           class="mt-2 flex w-fit items-center gap-1.5 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
@@ -76,14 +75,6 @@
                         </svg>
                         Settings
                     </Link>
-                    <button type="button" @click="signOut"
-                            class="mt-2 flex w-fit items-center gap-1.5 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"/>
-                            <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"/>
-                        </svg>
-                        Sign out
-                    </button>
                 </div>
 
                 <div v-if="tags.length > 0" class="mb-8">
@@ -153,7 +144,6 @@
     import {starred as starredStore} from "../starred";
     import {shared as sharedStore} from "../shared";
     import {parseAutoplayParam} from "../flip/autoplay";
-    import {signOut} from "../account";
 
     export default {
         components: {FlipView, FormatSelector, Tag, Feed, Post},
@@ -194,11 +184,6 @@
             autoplay: {
                 type: Number,
                 default: null,
-            },
-            // The signed-in user
-            user: {
-                type: Object,
-                default: () => ({name: null}),
             },
         },
         computed: {
@@ -254,7 +239,6 @@
             sharedStore.load(this.sharedUrls);
         },
         methods: {
-            signOut,
             listingData,
             sinceLabel,
             pageData(page) {

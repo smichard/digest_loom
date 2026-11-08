@@ -11,11 +11,6 @@
 
             <p v-if="error || message" class="mb-4 text-sm text-red-600 dark:text-red-400" role="alert">{{ error || message }}</p>
 
-            <!-- Applies to both ways of signing in -->
-            <label v-if="local || oidc" class="mb-4 flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
-                <input type="checkbox" v-model="form.remember"> Stay signed in
-            </label>
-
             <form v-if="local" class="space-y-4" novalidate @submit.prevent="submit">
                 <label class="block">
                     <span class="block font-bold mb-1 dark:text-gray-400">Username</span>
@@ -27,6 +22,10 @@
                     <input type="password" v-model="form.password" autocomplete="current-password" required
                            class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
                 </label>
+                <!-- Applies to both ways of signing in -->
+                <label class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                    <input type="checkbox" v-model="form.remember"> Stay signed in
+                </label>
                 <button type="submit" :disabled="busy"
                         class="w-full rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
                     Sign in
@@ -36,6 +35,11 @@
             <div v-if="local && oidc" class="my-6 flex items-center gap-3 text-sm text-gray-500" aria-hidden="true">
                 <span class="flex-1 border-t border-gray-300 dark:border-dark-line"></span>or<span class="flex-1 border-t border-gray-300 dark:border-dark-line"></span>
             </div>
+
+            <!-- Without a local form the checkbox sits above the provider button -->
+            <label v-if="oidc && !local" class="mb-4 flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                <input type="checkbox" v-model="form.remember"> Stay signed in
+            </label>
 
             <!-- A link, not a form: the provider redirect must work with the CSP form-action 'self' -->
             <a v-if="oidc" :href="form.remember ? 'auth/oidc/redirect?remember=1' : 'auth/oidc/redirect'"
