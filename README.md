@@ -127,6 +127,8 @@ Port 8080 is exposed by default for application access. This application does no
 
 > **Upgrading: old posts are now pruned by default.** Posts older than 90 days, and their thumbnails, are deleted daily unless `APP_PRUNE_POSTS_AFTER_DAYS` says otherwise. Set `APP_PRUNE_POSTS_AFTER_DAYS=false` to keep all posts as before. Starred posts and share list entries are copies and stay. Feeds nobody follows any more are deleted 7 days after the last user removed them. Per-user quotas and rate limits now apply, with defaults a single household won't notice, see [Limits](#limits).
 
+> **Upgrading: browsers that used "Stay signed in" with the local account are asked to sign in once more.** The check that signs out browsers after the local account changes now also covers the username, so existing remember cookies of the local account no longer match.
+
 > **Upgrading from an image that listened on port 80:** change the container side of your port mapping from `80` to `8080` (for example `"8080:80"` becomes `"8080:8080"`), or set `SERVER_PORT=80` to keep the old port.
 
 #### Docker Run Command Example
@@ -346,7 +348,7 @@ Create the hash with the image itself:
 docker run --rm -it quay.io/michard/rss-feed:latest php85 artisan rss:hash-password
 ```
 
-After 5 failed attempts within a minute for the same username and IP, further attempts are refused for a minute. Changing the password signs out browsers that used "Stay signed in".
+After 5 failed attempts within a minute for the same username and IP, further attempts are refused for a minute. Changing the password, renaming `AUTH_USERNAME` or removing the local account signs out every browser signed in as it, including those that used "Stay signed in". Its feeds, stars and settings are kept and come back when the same username is configured again.
 
 ### Single sign-on (OIDC)
 

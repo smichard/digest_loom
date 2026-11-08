@@ -11,21 +11,24 @@ final class UserTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_local_fingerprint_follows_the_configured_password(): void
+    public function test_local_fingerprint_follows_the_configured_username_and_password(): void
     {
         $user = User::factory()->create();
 
-        config(['rss_auth.password' => 'secret', 'rss_auth.password_hash' => '']);
+        config(['rss_auth.username' => 'admin', 'rss_auth.password' => 'secret', 'rss_auth.password_hash' => '']);
         $first = $user->getAuthPassword();
-        $this->assertEquals(hash('sha256', 'secret'), $first);
+        $this->assertEquals(hash('sha256', "admin\0secret"), $first);
         $this->assertStringNotContainsString('secret', $first);
 
         config(['rss_auth.password' => 'changed']);
         $this->assertNotEquals($first, $user->getAuthPassword());
 
+        config(['rss_auth.username' => 'barry', 'rss_auth.password' => 'secret']);
+        $this->assertNotEquals($first, $user->getAuthPassword());
+
         $hash = Hash::make('new');
-        config(['rss_auth.password_hash' => $hash]);
-        $this->assertEquals(hash('sha256', $hash), $user->getAuthPassword());
+        config(['rss_auth.username' => 'admin', 'rss_auth.password_hash' => $hash]);
+        $this->assertEquals(hash('sha256', "admin\0" . $hash), $user->getAuthPassword());
     }
 
     public function test_oidc_users_have_no_password_fingerprint(): void

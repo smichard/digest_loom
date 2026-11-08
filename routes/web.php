@@ -25,7 +25,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 
 Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');
 
 // Everything else needs a signed-in user: pages redirect to /login and come back afterwards, JSON gets a 401
-Route::middleware(['auth', LimitOidcRememberedSessions::class])->group(function () {
+Route::middleware(['auth', 'auth.session', LimitOidcRememberedSessions::class])->group(function () {
     Route::middleware('throttle:read')->group(function () {
         Route::get('/', [PostViewController::class, 'home']);
         Route::get('/t/{tag}', [PostViewController::class, 'tag']);

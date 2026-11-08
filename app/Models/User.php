@@ -94,8 +94,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Laravel puts a hash of this into the remember cookie. For the local account it is a fingerprint of the
-     * configured password, so changing AUTH_PASSWORD or AUTH_PASSWORD_HASH signs out remembered browsers.
+     * Laravel puts a hash of this into the remember cookie and, through auth.session, into the session. For the
+     * local account it is a fingerprint of the configured username and password, so removing or renaming the
+     * account or changing its password signs out its browsers.
      */
     public function getAuthPassword(): string
     {
@@ -103,6 +104,6 @@ class User extends Authenticatable
             return '';
         }
 
-        return hash('sha256', (string) (config('rss_auth.password_hash') ?: config('rss_auth.password')));
+        return hash('sha256', config('rss_auth.username') . "\0" . (config('rss_auth.password_hash') ?: config('rss_auth.password')));
     }
 }
