@@ -74,4 +74,31 @@ _Add a brief overview of your project architecture_
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+### Commit messages: Conventional Commits
+
+Write every commit message in the [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) format:
+
+```
+<type>[optional scope]: <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+- **Type**, lower case:
+  - `feat`: a new feature
+  - `fix`: a bug fix
+  - `docs`: documentation and OpenSpec artifacts only
+  - `refactor`: a code change that neither fixes a bug nor adds a feature
+  - `test`: adding or correcting tests only
+  - `perf`: a performance improvement
+  - `build`: dependencies, Dockerfile, image or build tooling
+  - `ci`: CI configuration
+  - `chore`: other maintenance, such as `.gitignore` or config housekeeping
+  - `style`: code formatting only, with no change in behaviour. A visible UI or design change is `feat` or `fix`, not `style`.
+- **Scope:** optional, in parentheses, naming the area. Use the existing scopes where they fit: `feeds`, `share`, `auth`, `oidc`, `net`, `settings`, `openspec`, `deps`, `docker`.
+- **Description:** imperative mood, lower case start, no full stop at the end, at most about 72 characters for the whole first line.
+- **Body:** separated from the description by a blank line. Explain what changed and why, wrapped at about 72 characters.
+- **Breaking changes:** mark them with `!` after the type or scope (`feat(auth)!: …`), and add a `BREAKING CHANGE: <what breaks and how to migrate>` footer.
+- **Footers:** go after the body, one per line, in `Token: value` form, for example `Refs: rss-5wo.1`. Keep the attribution footer (`Co-Authored-By: …`) last.
