@@ -13,8 +13,8 @@
 
 ## 3. Webhooks
 
-- [ ] 3.1 Add the `paddle_events` table and `POST /billing/paddle/webhook` (public, CSRF-exempt, throttled) with signature and timestamp verification over the raw body, accepting any `h1` (design §5). Verify the "Forged webhook" scenario plus tests for an expired timestamp and a rotated secret
-- [ ] 3.2 Process `subscription.*` events: idempotent by `event_id`, ordered by `occurred_at`, user from `custom_data.user_id` or the customer ID, unknown users acknowledged. Verify the "Duplicate delivery", "Out of order", "Payment failed" and "Ended" scenarios with payload fixtures for both paid plans
+- [x] 3.1 Add the `paddle_events` table and `POST /billing/paddle/webhook` (public, CSRF-exempt, throttled) with signature and timestamp verification over the raw body, accepting any `h1` (design §5). Verify the "Forged webhook" scenario plus tests for an expired timestamp and a rotated secret
+- [x] 3.2 Process `subscription.*` events: idempotent by `event_id`, ordered by `occurred_at`, user from `custom_data.user_id` or the customer ID, unknown users acknowledged. Verify the "Duplicate delivery", "Out of order", "Payment failed" and "Ended" scenarios with payload fixtures for both paid plans
 
 ## 4. Checkout
 

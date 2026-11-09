@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountEmailController;
+use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\DigestUnsubscribeController;
 use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
@@ -34,6 +35,10 @@ Route::middleware('throttle:read')->group(function () {
     Route::get('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'show'])->whereNumber('user')->name('digest.unsubscribe');
     Route::post('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'unsubscribe'])->whereNumber('user')->withoutMiddleware(PreventRequestForgery::class);
 });
+
+// Paddle's webhook checks its own signature over the raw body, so it works without a session or CSRF token. It is
+// 404 unless billing is active
+Route::post('/billing/paddle/webhook', BillingWebhookController::class)->middleware('throttle:read')->withoutMiddleware(PreventRequestForgery::class);
 
 // The starred feed checks its own token, so feed readers work without a session
 Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');
