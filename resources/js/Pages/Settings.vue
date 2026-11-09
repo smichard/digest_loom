@@ -293,6 +293,13 @@
                     </div>
                 </div>
 
+                <div>
+                    <h3 class="font-bold mb-1 dark:text-gray-400">Your data</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">A JSON file with your account, feeds, starred posts, share list and settings. Your AI API key and other secrets are left out.</p>
+                    <!-- A plain link, so the browser downloads the file -->
+                    <a href="settings/account/export" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised">Download my data</a>
+                </div>
+
                 <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="signOut">Sign out</button>
             </div>
         </div>

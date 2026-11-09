@@ -38,6 +38,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::get('/share', [SharePostController::class, 'index']);
         Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
         Route::get('/settings/account/email/{token}', [AccountEmailController::class, 'show']);
+        Route::get('/settings/account/export', [AccountController::class, 'export']);
         Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);

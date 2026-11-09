@@ -38,9 +38,9 @@
 
 ## 5. Data export
 
-- [ ] 5.1 Add `GET /settings/account/export` (authenticated, `throttle:read`) that returns the JSON from design §9 as an attachment named `<slug(app.name)>-export-<date>.json`. Verify feature tests for the "Download", "Only own data", "Not signed in", "Feeds and stars" and "Share text" scenarios
-- [ ] 5.2 Add a test that saves an AI API key and a feed token and asserts that neither appears anywhere in the export body, and that no image data is included
-- [ ] 5.3 Add "Download my data" to the Account section of `Settings.vue` as a plain download link, and document the export and its format version in README. Verify with `npm test` and a feature test of the Account props
+- [x] 5.1 Add `GET /settings/account/export` (authenticated, `throttle:read`) that returns the JSON from design §9 as an attachment named `<slug(app.name)>-export-<date>.json`. Verify feature tests for the "Download", "Only own data", "Not signed in", "Feeds and stars" and "Share text" scenarios (times are ISO 8601 in UTC; `account.sign_in_method` is the provider value `local`, `oidc` or `email`; settings are the saved rows by key, through `AppSettings::exportable()`, which drops `ENCRYPTED_KEYS`; posts carry their feed's name but no thumbnail path, since the path names a stored image)
+- [x] 5.2 Add a test that saves an AI API key and a feed token and asserts that neither appears anywhere in the export body, and that no image data is included
+- [x] 5.3 Add "Download my data" to the Account section of `Settings.vue` as a plain download link, and document the export and its format version in README. Verify with `npm test` and a feature test of the Account props
 
 ## 6. Account deletion
 

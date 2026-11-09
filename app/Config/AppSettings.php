@@ -350,6 +350,17 @@ class AppSettings
         }
     }
 
+    /**
+     * The user's saved settings by key, for the data export. Secrets are left out.
+     * @return array<string, string>
+     */
+    public function exportable(): array
+    {
+        $saved = $this->user->settings()->orderBy('key')->pluck('value', 'key')->all();
+
+        return array_diff_key($saved, array_flip(self::ENCRYPTED_KEYS));
+    }
+
     public static function normalizeTheme(mixed $theme): ?string
     {
         $theme = strtolower(trim((string) $theme));
