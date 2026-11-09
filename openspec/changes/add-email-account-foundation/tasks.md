@@ -52,9 +52,9 @@
 
 ## 7. Spec and integration checks
 
-- [ ] 7.1 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-email-account-foundation --strict`, and verify all pass
-- [ ] 7.2 Browser check against a scratch server with `MAIL_MAILER=log` and `AUTH_EMAIL_ALLOW_ALL=true`. Request a link, open it from the log in a second browser context, sign in, change the email, download the export, delete the account. Verify each step lands on the expected page and that a self-hosted configuration without `AUTH_EMAIL_*`/`MAIL_*` shows the unchanged login page
-- [ ] 7.3 Container check: build the image and run it with SMTP settings pointing at a local mail catcher. Verify that a sign-in mail is delivered by the queue worker and that its link uses `APP_URL`
+- [x] 7.1 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-email-account-foundation --strict`, and verify all pass
+- [x] 7.2 Browser check against a scratch server with `MAIL_MAILER=log` and `AUTH_EMAIL_ALLOW_ALL=true`. Request a link, open it from the log in a second browser context, sign in, change the email, download the export, delete the account. Verify each step lands on the expected page and that a self-hosted configuration without `AUTH_EMAIL_*`/`MAIL_*` shows the unchanged login page
+- [x] 7.3 Container check: build the image and run it with SMTP settings pointing at a local mail catcher. Verify that a sign-in mail is delivered by the queue worker and that its link uses `APP_URL`
 
 ## Workflow follow-up
 
