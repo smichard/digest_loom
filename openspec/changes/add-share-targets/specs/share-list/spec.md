@@ -1,0 +1,122 @@
+## MODIFIED Requirements
+
+### Requirement: Share view at /share
+The application SHALL serve the share view at `/share`, using the same two-pane layout as the posts views. Each entry SHALL be shown as the list view shows a post, with the most recently added first. Next to it (below it on narrow screens) SHALL be one tab per selected network, in alphabetical order, each holding that network's text in an editable text box. The left pane SHALL hold a `« Back` link that returns to the starred view when the share view was opened from there, and to the home page otherwise. The view SHALL work under a proxy sub-path.
+
+#### Scenario: Open the share view
+- **WHEN** a reader opens `/share` with two posts in the share list
+- **THEN** both posts are shown in list view style, each with its network tabs and text box, the most recently added first
+
+#### Scenario: One tab per selected network
+- **WHEN** Bluesky, LinkedIn and Threads are selected and a reader opens `/share`
+- **THEN** each entry shows the tabs `Bluesky`, `LinkedIn` and `Threads` in that order, the first tab is open, and choosing another tab shows that network's text
+
+#### Scenario: Deselected network
+- **WHEN** an entry has a Threads text and the reader deselects Threads
+- **THEN** the entry shows no Threads tab, and the Threads text is shown again once Threads is selected again
+
+#### Scenario: Back to the starred view
+- **WHEN** a reader opens the share view from the starred view's sidebar and clicks `« Back`
+- **THEN** the starred view opens
+
+#### Scenario: Back to the home page
+- **WHEN** a reader opens the share view from the home page's sidebar, or directly at `/share`, and clicks `« Back`
+- **THEN** the home page opens
+
+#### Scenario: Empty share list
+- **WHEN** a reader opens `/share` and the share list is empty
+- **THEN** a message explains that posts are added with the share button on starred posts
+
+### Requirement: Post text is generated once by AI
+Adding a post SHALL start generating one text in the background for each network selected at that moment, with the configured AI provider and that network's instructions. Each text SHALL be a separate request and count as one AI generation. The request SHALL include the post's title, feed name, description and URL. A successful text SHALL be stored and SHALL NOT be generated again. While a text is being generated its tab SHALL show that, and SHALL show the text once ready without a manual reload.
+
+#### Scenario: Text appears
+- **WHEN** LinkedIn and Bluesky are selected, a post is added and the AI provider returns texts
+- **THEN** the share view shows the LinkedIn text in the LinkedIn tab and the Bluesky text in the Bluesky tab
+
+#### Scenario: Only selected networks
+- **WHEN** only LinkedIn and Threads are selected and a post is added
+- **THEN** two requests are sent to the AI provider, one with the LinkedIn instructions and one with the Threads instructions, two generations are counted, and no Bluesky or Mastodon text is generated
+
+#### Scenario: No second generation
+- **WHEN** a post already has a generated text for a network and the share view is opened again or the post is added again
+- **THEN** no new request is sent to the AI provider for that network and the text is unchanged
+
+#### Scenario: In progress
+- **WHEN** the share view is open while a post's Threads text is still being generated
+- **THEN** the Threads tab shows that the text is being generated and its text box is filled once generation finishes
+
+#### Scenario: Limit reached part way
+- **WHEN** a user has one generation left today, three networks are selected and a post is added
+- **THEN** the first network's text is generated, and the other two tabs show the limit message with `Retry`
+
+### Requirement: Failed generation can be retried
+When generating a network's text fails, for example because no AI provider is set up, the key is rejected or the provider cannot be reached, that network's tab SHALL show a short reason and a `Retry` button. Retry SHALL start generating that network's text again and count as one generation. Retry SHALL NOT be offered for a text that was generated successfully. A failure of one network's text SHALL NOT affect the other texts of the entry.
+
+#### Scenario: Provider not set up
+- **WHEN** a post is added and no API key is saved
+- **THEN** each selected network's tab shows that the AI provider must be set up in Settings → Social Media, and offers `Retry`
+
+#### Scenario: Retry after fixing the key
+- **WHEN** a reader saves a working API key and clicks `Retry` in a failed tab
+- **THEN** that network's text is generated and shown
+
+#### Scenario: One network fails
+- **WHEN** the Mastodon text fails and the LinkedIn text was generated
+- **THEN** the LinkedIn tab shows its text and `Share on LinkedIn` is enabled, and the Mastodon tab shows the reason and `Retry`
+
+#### Scenario: Retry is refused for a generated text
+- **WHEN** a retry is requested for a network whose text was already generated
+- **THEN** the request is rejected and the text is unchanged
+
+### Requirement: Post text can be edited
+The reader SHALL be able to change the text in each network's text box. Changes SHALL be saved on the server for that network only, so they are still shown after a reload and on other devices. A save failure SHALL be shown next to the text box.
+
+#### Scenario: Edit and reload
+- **WHEN** a reader changes a post's Bluesky text, waits for it to be saved and reloads the share view
+- **THEN** the changed Bluesky text is shown and the post's other texts are unchanged
+
+### Requirement: Generation uses the owner's AI settings
+The background generation of a share text SHALL use the provider, endpoint, model and API key of the user who owns the share list entry, and that user's instructions for the text's network.
+
+#### Scenario: Two keys
+- **WHEN** user A has an OpenAI key and user B an Anthropic key, and both add a post
+- **THEN** user A's texts are requested from OpenAI with user A's key, and user B's from Anthropic with user B's key
+
+#### Scenario: Owner without a key
+- **WHEN** user B has no AI settings and adds a post, while user A has a saved key
+- **THEN** user B's texts fail with "Set up an AI provider in Settings → Social Media." and user A's key is not used
+
+#### Scenario: Network instructions
+- **WHEN** a user has saved custom Threads instructions and adds a post with Threads selected
+- **THEN** the Threads request carries the custom Threads instructions as its system prompt, and the other networks' requests carry their own instructions
+
+## ADDED Requirements
+
+### Requirement: Texts for networks selected later are generated on request
+When a network is selected after an entry was added, the entry's tab for that network SHALL show a `Generate` button instead of a text. Selecting a network SHALL NOT start any generation by itself. `Generate` SHALL start generating that network's text and count as one generation, as for a new entry.
+
+#### Scenario: Network added later
+- **WHEN** an entry was added with only LinkedIn selected, the reader then selects Bluesky and opens `/share`
+- **THEN** the entry's Bluesky tab shows `Generate`, `Share on Bluesky` is disabled, and no request has been sent to the AI provider
+
+#### Scenario: Generate
+- **WHEN** the reader clicks `Generate` in that Bluesky tab
+- **THEN** the tab shows that the text is being generated, and then shows the Bluesky text
+
+#### Scenario: Generate for a network that isn't selected
+- **WHEN** a generate request names a network that the user hasn't selected
+- **THEN** it is rejected and no request is sent to the AI provider
+
+### Requirement: Existing texts are kept on upgrade
+Upgrading SHALL keep every existing share text, including its edits and failure state, as the entry's LinkedIn text.
+
+#### Scenario: Upgrade
+- **WHEN** an installation with share list entries is upgraded and the migrations run
+- **THEN** each entry shows its previous text, status and failure reason in the LinkedIn tab, and no request is sent to the AI provider
+
+## REMOVED Requirements
+
+### Requirement: Text can be handed to LinkedIn
+**Reason**: Replaced by "Texts can be handed to the selected networks" in `share-targets`, which covers LinkedIn together with Bluesky, Mastodon and Threads.
+**Migration**: None. LinkedIn stays selected by default and its `Share on LinkedIn` button works as before.
