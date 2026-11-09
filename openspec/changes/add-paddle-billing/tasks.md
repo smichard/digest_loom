@@ -9,7 +9,7 @@
 
 ## 2. Paddle API client
 
-- [ ] 2.1 Add `PaddleClient` (environment base URL, bearer key, 10-second timeout, `BillingException`) with `ensureCustomer`, `createTransaction`, `changePrice`, `portalSession`, `cancelNow` and `price` (design §3). Verify `Http::fake()` tests for each call, including the "customer already exists" lookup and error mapping
+- [x] 2.1 Add `PaddleClient` (environment base URL, bearer key, 10-second timeout, `BillingException`) with `ensureCustomer`, `createTransaction`, `changePrice`, `portalSession`, `cancelNow` and `price` (design §3). Verify `Http::fake()` tests for each call, including the "customer already exists" lookup and error mapping
 
 ## 3. Webhooks
 
