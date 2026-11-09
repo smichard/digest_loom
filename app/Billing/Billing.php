@@ -98,6 +98,22 @@ final class Billing
     }
 
     /**
+     * The interval ("monthly" or "yearly") of a configured price, or null.
+     */
+    public static function intervalOfPrice(?string $priceId): ?string
+    {
+        foreach (self::PAID_PLANS as $plan) {
+            foreach (self::INTERVALS as $interval) {
+                if ($priceId !== null && $priceId !== '' && self::priceId($plan, $interval) === $priceId) {
+                    return $interval;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The display name of a plan, e.g. "Pro".
      */
     public static function planLabel(string $plan): string

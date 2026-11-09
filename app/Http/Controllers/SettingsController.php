@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Billing;
+use App\Billing\Entitlements;
+use App\Billing\PaddleClient;
 use App\Config\AppSettings;
 use App\Digest\Digests;
 use App\Limits\Quota;
@@ -33,6 +36,7 @@ class SettingsController extends Controller
     public function show(AppSettings $settings, string $section = 'general')
     {
         abort_if($section === 'digest' && !Digests::available(), 404);
+        abort_if($section === 'plan' && !Billing::active(), 404);
 
         return Inertia::render('Settings', [
             'section' => $section,
@@ -66,6 +70,9 @@ class SettingsController extends Controller
             ],
             // Null when the installation has no digests, then the menu is not shown
             'digest' => Digests::available() ? $this->digest($settings) : null,
+            // Whether the Plan menu is shown; its values (with Paddle's prices) only on the Plan menu itself
+            'billing' => Billing::active(),
+            'plan' => $section === 'plan' ? $this->plan() : null,
         ]);
     }
 
@@ -395,6 +402,54 @@ class SettingsController extends Controller
             'email_editable' => (bool) config('mail.configured') && AccountEmailController::editable($user),
             'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
             'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
+        ];
+    }
+
+    /**
+     * The Plan menu's values: the current plan and its usage, the subscription's dates, and the three plans.
+     * @return array<string, mixed>
+     */
+    protected function plan(): array
+    {
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            abort(401);
+        }
+
+        $plan = Entitlements::for($user);
+        $subscription = $user->subscription()->first();
+        $entitling = $subscription?->isEntitling() ?? false;
+        $paddle = app(PaddleClient::class);
+        $plans = [['key' => 'free', 'label' => Billing::planLabel('free'), 'feeds' => Entitlements::plan('free')->limit('feeds'), 'prices' => null]];
+        foreach (Billing::PAID_PLANS as $paid) {
+            $prices = [];
+            foreach (Billing::INTERVALS as $interval) {
+                $price = $paddle->price(Billing::priceId($paid, $interval));
+                $prices[$interval] = $price === null ? null : $price['amount'] . ' ' . $price['currency'];
+            }
+            $plans[] = ['key' => $paid, 'label' => Billing::planLabel($paid), 'feeds' => Entitlements::plan($paid)->limit('feeds'), 'prices' => $prices];
+        }
+
+        return [
+            'current' => $plan->name,
+            'label' => $plan->label(),
+            'paid' => $plan->isPaid(),
+            'usage' => [
+                'feeds' => ['used' => $user->feeds()->count(), 'limit' => $plan->limit('feeds')],
+                'starred' => ['used' => $user->starredPosts()->count(), 'limit' => $plan->limit('starred')],
+                'shared' => ['used' => $user->sharedPosts()->count(), 'limit' => $plan->limit('shared')],
+            ],
+            // Only while it entitles a plan; dates as YYYY-MM-DD in UTC
+            'subscription' => $entitling ? [
+                'status' => $subscription->status,
+                'interval' => Billing::intervalOfPrice($subscription->price_id),
+                'renews_on' => $subscription->scheduled_cancel_at === null ? $subscription->current_period_ends_at?->format('Y-m-d') : null,
+                'ends_on' => $subscription->scheduled_cancel_at?->format('Y-m-d'),
+            ] : null,
+            'plans' => $plans,
+            'email_verified' => $user->email !== null && $user->email_verified_at !== null,
+            // The portal also shows the invoices of an ended subscription
+            'can_manage' => $user->paddle_customer_id !== null && $subscription !== null,
         ];
     }
 

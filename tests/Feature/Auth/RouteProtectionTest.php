@@ -55,6 +55,9 @@ final class RouteProtectionTest extends TestCase
             'feed reload' => ['GET', '/feed'],
             'checkout' => ['GET', '/billing/checkout'],
             'checkout page' => ['GET', '/billing/pay'],
+            'customer portal' => ['GET', '/billing/portal'],
+            'change plan' => ['POST', '/billing/change'],
+            'plan menu' => ['GET', '/settings/plan'],
             'logout' => ['POST', '/logout'],
         ];
     }

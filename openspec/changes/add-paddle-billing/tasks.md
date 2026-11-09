@@ -24,9 +24,9 @@
 
 ## 5. Plan menu and customer portal
 
-- [ ] 5.1 Add the `Plan` settings menu (the three plans with feed limits and prices, current plan, usage against limits, renewal or end date, Upgrade to Pro or Premium with monthly/yearly prices, "Manage subscription", the "activating…" state with bounded polling). Verify Inertia prop tests for the "Free account" and "Cancelled but still paid" scenarios, `npm test`, and that the menu is absent when billing is inactive
-- [ ] 5.2 Add `GET /billing/portal` (authenticated) that creates a portal session and redirects. Verify the "Open portal" scenario with a faked client
-- [ ] 5.3 Add `POST /billing/change` (authenticated) that changes the subscription's price between Pro and Premium (design §9), and the switch in the Plan menu with polling until the webhook confirms. Verify the "Upgrade to Premium", "Down to Pro with many feeds" and "Paddle refuses the change" scenarios with `Http::fake()`
+- [x] 5.1 Add the `Plan` settings menu (the three plans with feed limits and prices, current plan, usage against limits, renewal or end date, Upgrade to Pro or Premium with monthly/yearly prices, "Manage subscription", the "activating…" state with bounded polling). Verify Inertia prop tests for the "Free account" and "Cancelled but still paid" scenarios, `npm test`, and that the menu is absent when billing is inactive
+- [x] 5.2 Add `GET /billing/portal` (authenticated) that creates a portal session and redirects. Verify the "Open portal" scenario with a faked client
+- [x] 5.3 Add `POST /billing/change` (authenticated) that changes the subscription's price between Pro and Premium (design §9), and the switch in the Plan menu with polling until the webhook confirms. Verify the "Upgrade to Premium", "Down to Pro with many feeds" and "Paddle refuses the change" scenarios with `Http::fake()`
 
 ## 6. Feature gating
 

@@ -342,6 +342,46 @@
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
                 </div>
             </form>
+            <div v-if="section === 'plan' && plan" class="max-w-3xl space-y-8 pb-8">
+                <div>
+                    <p class="font-bold text-gray-900 dark:text-gray-300">{{ currentPlanText(plan) }}</p>
+                    <ul class="mt-1 text-sm text-gray-600 dark:text-gray-500">
+                        <li>{{ usageText(plan.usage.feeds.used, plan.usage.feeds.limit, 'feeds') }}</li>
+                        <li>{{ usageText(plan.usage.starred.used, plan.usage.starred.limit, 'starred posts') }}</li>
+                        <li>{{ usageText(plan.usage.shared.used, plan.usage.shared.limit, 'share list entries') }}</li>
+                    </ul>
+                    <p v-if="planNotice.message" class="mt-2 text-sm" :class="planNotice.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ planNotice.message }}</p>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <section v-for="option in plan.plans" :key="option.key" :aria-labelledby="`plan-${option.key}`"
+                             class="rounded-sm border p-4" :class="option.key === plan.current ? 'border-gray-800 dark:border-gray-300' : 'border-gray-300 dark:border-dark-line'">
+                        <h3 :id="`plan-${option.key}`" class="font-bold dark:text-gray-300">{{ option.label }}</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-500">{{ feedLimitText(option.feeds) }}</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-500">{{ option.key === 'free' ? 'No AI share texts or digest' : 'AI share texts and the digest' }}</p>
+                        <p v-if="option.key === plan.current" class="mt-3 text-sm font-bold text-gray-900 dark:text-gray-300">Current plan</p>
+                        <div v-else-if="option.prices && !plan.paid && plan.email_verified" class="mt-3 space-y-2">
+                            <!-- Plain links: the browser goes to Paddle's checkout -->
+                            <a v-for="interval in planIntervals" :key="interval" :href="`billing/checkout?plan=${option.key}&interval=${interval}`"
+                               class="block text-center rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">Upgrade, {{ priceText(option.prices[interval], interval) }}</a>
+                        </div>
+                        <div v-else-if="option.prices && plan.paid" class="mt-3 space-y-2">
+                            <button v-for="interval in planIntervals" :key="interval" type="button" :disabled="planChange.busy"
+                                    class="block w-full rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="changePlan(option, interval)">Switch, {{ priceText(option.prices[interval], interval) }}</button>
+                        </div>
+                    </section>
+                </div>
+
+                <p v-if="!plan.paid && !plan.email_verified" class="text-sm text-gray-600 dark:text-gray-500">
+                    Confirm an email address in <Link href="settings/account" class="font-bold underline">Account</Link> first to upgrade.
+                </p>
+                <p v-if="planChange.message" class="text-sm" :class="planChange.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ planChange.message }}</p>
+
+                <div v-if="plan.can_manage">
+                    <a href="billing/portal" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">Manage subscription</a>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-500">Cancel, change your payment details or download invoices at Paddle. Payments, taxes and invoices are handled by Paddle, our reseller.</p>
+                </div>
+            </div>
             <div v-if="section === 'account' && account" class="max-w-2xl space-y-8 pb-8">
                 <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
                     <dt class="font-bold dark:text-gray-400">Name</dt>
@@ -417,12 +457,14 @@
     import {deleteAccount, signOut} from "../account";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
     import {browserTimeZone, digestFormFrom, digestPayload, hourLabel, WEEKDAYS} from "../digest";
+    import {currentPlanText, feedLimitText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
 
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
         {section: 'feeds', label: 'Feeds', href: 'settings/feeds'},
         {section: 'ai', label: 'Social Media', href: 'settings/ai'},
         {section: 'digest', label: 'Digest', href: 'settings/digest'},
+        {section: 'plan', label: 'Plan', href: 'settings/plan'},
         {section: 'account', label: 'Account', href: 'settings/account'},
     ];
 
@@ -498,6 +540,15 @@
                 type: Object,
                 default: null,
             },
+            // Whether the installation sells plans; the Plan menu's values only on that menu
+            billing: {
+                type: Boolean,
+                default: false,
+            },
+            plan: {
+                type: Object,
+                default: null,
+            },
         },
         data() {
             return {
@@ -510,6 +561,9 @@
                 feedUrl: this.account?.feed_url || '',
                 emailForm: {email: '', message: '', error: '', busy: false},
                 deleteForm: {confirm: '', error: '', busy: false},
+                planIntervals: ['monthly', 'yearly'],
+                planNotice: this.plan ? returnNotice(window.location.search, this.plan) : {message: '', error: false, poll: false},
+                planChange: {message: '', error: false, busy: false},
                 themeOptions: [
                     {value: 'system', label: 'System'},
                     {value: 'light', label: 'Light'},
@@ -530,7 +584,7 @@
         },
         computed: {
             menu() {
-                return MENU.filter(item => item.section !== 'digest' || this.digest);
+                return MENU.filter(item => (item.section !== 'digest' || this.digest) && (item.section !== 'plan' || this.billing));
             },
             // An unverified email can't turn the digest on, but a digest that is on can still be turned off
             digestSwitchLocked() {
@@ -582,7 +636,38 @@
                 }
             },
         },
+        mounted() {
+            // Back from a paid checkout: wait for Paddle's webhook to activate the plan
+            if (this.planNotice.poll) {
+                this.waitForPlan(() => this.plan.paid).then(done => {
+                    this.planNotice = {message: done ? '' : STILL_ACTIVATING, error: false, poll: false};
+                });
+            }
+        },
         methods: {
+            currentPlanText,
+            feedLimitText,
+            priceText,
+            usageText,
+            waitForPlan(done) {
+                return pollUntil(() => new Promise(resolve => router.reload({only: ['plan'], onFinish: resolve})), done);
+            },
+            // Switch between the paid plans; the plan changes once Paddle's webhook confirms the new price
+            async changePlan(option, interval) {
+                this.planChange = {message: '', error: false, busy: true};
+                const result = await requestJson('POST', 'billing/change', {plan: option.key, interval});
+                if (!result.ok) {
+                    this.planChange = {message: result.data?.errors?.plan?.[0] || result.data?.message || 'Your plan could not be changed. Try again in a moment.', error: true, busy: false};
+                    return;
+                }
+                this.planChange = {message: `Changing to ${option.label}…`, error: false, busy: true};
+                const done = await this.waitForPlan(() => this.plan.current === option.key);
+                this.planChange = {
+                    message: done ? `You are now on ${option.label}.` : 'The change is still being confirmed. Reload this page in a few minutes.',
+                    error: false,
+                    busy: false,
+                };
+            },
             intervalLabel(seconds) {
                 return seconds < 60 ? `${seconds} s` : `${seconds / 60} min`;
             },

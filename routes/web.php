@@ -54,12 +54,13 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
         Route::get('/settings/account/email/{token}', [AccountEmailController::class, 'show']);
         Route::get('/settings/account/export', [AccountController::class, 'export']);
-        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'digest', 'account']);
+        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'digest', 'plan', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);
         // 404 unless billing is active
         Route::get('/billing/checkout', [BillingController::class, 'checkout']);
         Route::get('/billing/pay', [BillingController::class, 'pay']);
+        Route::get('/billing/portal', [BillingController::class, 'portal']);
     });
 
     Route::middleware('throttle:write')->group(function () {
@@ -78,5 +79,6 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);
         Route::put('/settings/ai', [SettingsController::class, 'updateAi']);
         Route::put('/settings/digest', [SettingsController::class, 'updateDigest']);
+        Route::post('/billing/change', [BillingController::class, 'change']);
     });
 });

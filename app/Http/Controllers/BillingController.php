@@ -6,16 +6,22 @@ use App\Billing\Billing;
 use App\Billing\BillingException;
 use App\Billing\Entitlements;
 use App\Billing\PaddleClient;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Contracts\View\View;
 
 /**
- * Checkout through Paddle: the Upgrade links of the Plan menu, and the page Paddle's checkout opens on.
+ * The Plan menu's actions at Paddle: checkout and the page it opens on, switching between the paid plans, and the
+ * customer portal.
  */
 class BillingController extends Controller
 {
+    public const string CHANGE_FAILED = 'Your plan could not be changed. Try again in a moment.';
+
     /**
      * Create a Paddle transaction for the chosen plan and interval and send the browser to its checkout, the
      * /billing/pay page with ?_ptxn=. A plain GET link, so no form-action rule blocks the cross-origin redirect.
@@ -63,5 +69,58 @@ class BillingController extends Controller
             'successUrl' => url('settings/plan') . '?checkout=success',
             'cancelUrl' => url('settings/plan'),
         ]);
+    }
+
+    /**
+     * Switch an entitling subscription between Pro and Premium by changing its price at Paddle, prorated. The plan
+     * changes once Paddle's subscription.updated webhook arrives; the menu waits for it.
+     */
+    public function change(Request $request, PaddleClient $paddle): JsonResponse
+    {
+        abort_unless(Billing::active(), 404);
+
+        $data = $request->validate([
+            'plan' => ['required', 'string', Rule::in(Billing::PAID_PLANS)],
+            'interval' => ['required', 'string', Rule::in(Billing::INTERVALS)],
+        ]);
+        $user = $this->currentUser();
+        $subscription = $user->subscription()->first();
+        $current = Entitlements::for($user);
+        if ($subscription === null || !$current->isPaid()) {
+            throw ValidationException::withMessages(['plan' => 'Choose Upgrade to start a subscription.']);
+        }
+        if ($current->name === $data['plan']) {
+            throw ValidationException::withMessages(['plan' => 'You are already on ' . $current->label() . '.']);
+        }
+
+        try {
+            $paddle->changePrice($subscription->paddle_subscription_id, Billing::priceId($data['plan'], $data['interval']));
+        } catch (BillingException $exception) {
+            Log::warning('Plan could not be changed', ['user_id' => $user->id, 'error' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['plan' => self::CHANGE_FAILED]);
+        }
+
+        return response()->json(['plan' => $data['plan']]);
+    }
+
+    /**
+     * Open Paddle's customer portal for the account's customer, where it cancels, updates payment details and
+     * downloads invoices.
+     */
+    public function portal(PaddleClient $paddle): RedirectResponse
+    {
+        abort_unless(Billing::active(), 404);
+
+        $user = $this->currentUser();
+        if ($user->paddle_customer_id === null) {
+            return redirect('settings/plan');
+        }
+
+        try {
+            return redirect()->away($paddle->portalSession($user->paddle_customer_id));
+        } catch (BillingException $exception) {
+            Log::warning('Customer portal could not be opened', ['user_id' => $user->id, 'error' => $exception->getMessage()]);
+            return redirect('settings/plan?portal=failed');
+        }
     }
 }
