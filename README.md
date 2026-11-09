@@ -715,6 +715,88 @@ To rotate the application key:
 4. Run `docker exec <container> php85 artisan rss:reencrypt-secrets`. It reports how many keys it encrypted again, and the user IDs of any it couldn't read (without the values). Those users have to enter their key again.
 5. Remove `APP_PREVIOUS_KEYS` and restart.
 
+## Offsite Backups
+
+The container can make encrypted backups to S3-compatible object storage, such as Hetzner Object Storage, Backblaze B2, AWS S3 or a self-hosted S3 service. Backups are off until you set the bucket, its access key and secret, and a passphrase.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BACKUP_S3_ENDPOINT` | empty (AWS) | Endpoint of the storage, for example `https://fsn1.your-objectstorage.com` |
+| `BACKUP_S3_REGION` | `us-east-1` | Region of the bucket, for example `fsn1` for Hetzner |
+| `BACKUP_S3_BUCKET` | | Bucket for the backups. Create it first; the app doesn't create buckets |
+| `BACKUP_S3_KEY`, `BACKUP_S3_SECRET` | | Access key with read, write, list and delete rights on the bucket |
+| `BACKUP_S3_PREFIX` | empty | Folder inside the bucket, for example `rss-prod` |
+| `BACKUP_PASSPHRASE` | | Passphrase the backups are encrypted with |
+| `BACKUP_TIME` | `03:30` | Time of the daily backup, in the container's time zone |
+| `BACKUP_KEEP_DAILY` | `7` | Newest backups kept |
+| `BACKUP_KEEP_WEEKLY` | `8` | Weeks for which the newest backup is kept |
+| `BACKUP_KEEP_MONTHLY` | `6` | Months for which the newest backup is kept |
+
+With only some of the four required settings, the daily backup fails and its record names what is missing.
+
+**The passphrase.** Store it in a password manager, away from the server and away from the bucket. Without it no backup can be read, and nobody can recover it. A backup contains `app.key` when the container generated its key, so the passphrase protects the saved AI keys as well. Use a long passphrase, for example five or more random words.
+
+**What a backup contains:**
+
+- a consistent copy of the database, taken while the app keeps running
+- the stored thumbnails, thumbnail copies and favicons
+- `app.key`, when there is one
+- a manifest with the size and SHA-256 of every file
+
+Sessions, caches and logs are not included. The archive is encrypted (Argon2id key from the passphrase, XChaCha20-Poly1305) before it leaves the container, so the storage provider can't read it. Each backup is one object named `<prefix>/rss-backup-<YYYYMMDD-HHMMSS>.tar.gz.enc`, with the time in UTC.
+
+**When:** every day at `BACKUP_TIME`. Every Sunday, an hour after the backup, the newest backup is downloaded, decrypted and checked against its manifest, without touching the live data. After each backup, older backups are deleted by the keep settings. Other objects in the bucket are never touched.
+
+**Commands:**
+
+| Command | What it does |
+|---|---|
+| `rss:backup` | Make a backup now |
+| `rss:backup:list` | List the stored backups, newest first, with size and time |
+| `rss:backup:verify [name\|latest]` | Check a backup, `latest` by default |
+| `rss:backup:restore <name\|latest> [--force]` | Restore a backup, see below |
+
+Run them as the `www` user, for example `docker exec -u www <container> php85 artisan rss:backup:list`. Every backup, verification and restore is recorded with its outcome in the `backup_runs` table, and failures are also logged.
+
+**Restoring.** `rss:backup:restore` asks for confirmation unless `--force` is given. It takes these steps:
+
+1. It downloads, decrypts and checks the backup completely before changing anything. A wrong passphrase or a damaged backup stops it here, with the live data unchanged.
+2. It switches on maintenance mode, so visitors see "Service Unavailable".
+3. It moves the current database, stored images and `app.key` into `/app/storage/pre-restore-<time>/`, and the backup's ones into place.
+4. It runs pending migrations, so a backup from an older version works.
+5. It switches maintenance mode off.
+
+If a step after the switch fails, everything is moved back. Delete the `pre-restore-…` folder once everything works.
+
+The backup's `app.key` replaces the volume's `app.key`. Restart the container afterwards so the app uses it; the command reminds you. If you set `APP_KEY` yourself, the key file is not restored but kept as `pre-restore-…/app.key.from-backup`, and saved AI keys are only readable if your `APP_KEY` is the same key.
+
+### Restore drill
+
+Try a restore before you need one. This drill restores the newest backup into a separate container with an empty volume, and leaves the running installation alone:
+
+1. Start a drill container with an empty volume, the same `BACKUP_*` settings and the same login settings as the real one. Add your `APP_KEY` too, if you set one:
+
+   ```shell
+   docker run -d --name rss-restore-drill -p 8099:8080 \
+       -v rss-restore-drill:/app/storage \
+       -e AUTH_USERNAME=barry -e AUTH_PASSWORD_HASH='$2y$12$...' \
+       -e BACKUP_S3_ENDPOINT=https://fsn1.your-objectstorage.com -e BACKUP_S3_REGION=fsn1 \
+       -e BACKUP_S3_BUCKET=my-rss-backups -e BACKUP_S3_KEY=... -e BACKUP_S3_SECRET=... \
+       -e BACKUP_S3_PREFIX=rss-prod -e BACKUP_PASSPHRASE='...' \
+       quay.io/michard/rss-feed:latest
+   ```
+2. List the backups and restore the newest one:
+
+   ```shell
+   docker exec -u www rss-restore-drill php85 artisan rss:backup:list
+   docker exec -u www rss-restore-drill php85 artisan rss:backup:restore latest --force
+   ```
+3. Restart the drill container, so it uses the restored key: `docker restart rss-restore-drill`.
+4. Open http://localhost:8099 and sign in. Check that your feeds, stars, share list and settings are there, and that Settings → Social Media says a key is saved.
+5. Remove the drill container and its volume on the same day: `docker rm -f rss-restore-drill && docker volume rm rss-restore-drill`. A drill container left running would make its own daily backups into the same bucket.
+
+To restore the real installation, run step 2 in its own container and restart it.
+
 ## Manual Install
 
 Manually installing the application is not recommended unless you are performing development work on the project.

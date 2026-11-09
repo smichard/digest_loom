@@ -25,9 +25,9 @@
 
 ## 5. Documentation and checks
 
-- [ ] 5.1 Document the configuration, the passphrase storage advice, retention, the commands and a step-by-step restore drill on a scratch volume in README. Verify the drill by following it once against the built image
-- [ ] 5.2 Container check: run the built image with the S3 service, trigger `rss:backup`, restore into a second container with an empty volume, and verify that a signed-in user sees the same feeds and stars
-- [ ] 5.3 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G` and `openspec validate add-offsite-backups --strict`, and verify all pass
+- [x] 5.1 Document the configuration, the passphrase storage advice, retention, the commands and a step-by-step restore drill on a scratch volume in README. Verify the drill by following it once against the built image
+- [x] 5.2 Container check: run the built image with the S3 service, trigger `rss:backup`, restore into a second container with an empty volume, and verify that a signed-in user sees the same feeds and stars
+- [x] 5.3 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G` and `openspec validate add-offsite-backups --strict`, and verify all pass
 
 ## Workflow follow-up
 
