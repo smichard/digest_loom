@@ -44,6 +44,13 @@ The token is 32 random bytes, base64url-encoded, and sits in the URL path (`/aut
 
 A new link request deletes the address's unused `sign_in` rows. A daily scheduled command deletes rows that expired or were used more than a day ago.
 
+*Implemented as* `App\Models\AccountToken` with:
+- `issue($purpose, $email, ?User $user = null): string`, which returns the plain token. The lifetime comes from the purpose: 15 minutes for `SIGN_IN`, 24 hours for `EMAIL_CHANGE`.
+- `findUsable($purpose, $token): ?AccountToken`, for the GET page. It checks without consuming.
+- `consume($purpose, $token): ?AccountToken`, the conditional `UPDATE`.
+
+An index on `(purpose, email)` serves the deletion of older links. The daily command is `rss:prune-account-tokens`; it deletes expired rows at once and used rows after a day. Callers normalize the address before `issue()`.
+
 ### 2. Email accounts reuse the users table
 - `auth_provider = 'email'`, `auth_subject = email = normalized address` (trimmed, lowercased; no provider-specific rules such as Gmail dots).
 - A new nullable `users.email_verified_at` column records verification for every provider.

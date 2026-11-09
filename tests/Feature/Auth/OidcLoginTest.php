@@ -130,6 +130,50 @@ final class OidcLoginTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->url() === self::ISSUER . '/token' && $request['code_verifier'] !== null && $request['code'] === 'the-code');
     }
 
+    public function test_email_verified_by_the_provider_is_stored_as_verified(): void
+    {
+        $this->signInThroughProvider(['email' => 'frank@example.com', 'email_verified' => true])->assertRedirect(url('/'));
+
+        $user = User::query()->sole();
+        $this->assertEquals('frank@example.com', $user->email);
+        $this->assertEquals(now()->getTimestamp(), $user->email_verified_at?->getTimestamp());
+    }
+
+    public function test_email_follows_the_provider_and_keeps_its_verification_time(): void
+    {
+        $this->signInThroughProvider(['email' => 'frank@example.com', 'email_verified' => true]);
+        $verifiedAt = User::query()->sole()->email_verified_at;
+        $this->post('/logout');
+        Auth::forgetGuards();
+
+        // The same verified address on a later sign-in keeps the time it was first verified
+        $this->travel(2)->days();
+        $this->signInThroughProvider(['email' => 'frank@example.com', 'email_verified' => 'true'])->assertRedirect(url('/'));
+        $this->assertEquals($verifiedAt, User::query()->sole()->email_verified_at);
+        $this->post('/logout');
+        Auth::forgetGuards();
+
+        // A new address without email_verified is stored, but not verified
+        $this->signInThroughProvider(['email' => 'frank@new.example'])->assertRedirect(url('/'));
+        $user = User::query()->sole();
+        $this->assertEquals('frank@new.example', $user->email);
+        $this->assertNull($user->email_verified_at);
+        $this->post('/logout');
+        Auth::forgetGuards();
+
+        // Verified later, it counts from that sign-in
+        $this->travel(1)->days();
+        $this->signInThroughProvider(['email' => 'frank@new.example', 'email_verified' => true])->assertRedirect(url('/'));
+        $this->assertEquals(now()->getTimestamp(), User::query()->sole()->email_verified_at?->getTimestamp());
+        $this->post('/logout');
+        Auth::forgetGuards();
+
+        // Without any email from the provider, nothing is verified
+        $this->signInThroughProvider(['email' => null, 'email_verified' => true])->assertRedirect(url('/'));
+        $user = User::query()->sole();
+        $this->assertEquals([null, null], [$user->email, $user->email_verified_at]);
+    }
+
     public function test_token_request_sends_the_client_credentials_unchanged(): void
     {
         config(['rss_auth.oidc.client_id' => 'rss+app@1', 'rss_auth.oidc.client_secret' => 'a+b/c%d=e f:g']);

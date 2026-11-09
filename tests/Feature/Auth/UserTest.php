@@ -37,6 +37,16 @@ final class UserTest extends TestCase
         $this->assertSame('', User::factory()->oidc()->create()->getAuthPassword());
     }
 
+    public function test_email_accounts_have_no_password_fingerprint(): void
+    {
+        config(['rss_auth.password' => 'secret']);
+        $user = User::factory()->email()->create();
+
+        $this->assertSame('', $user->getAuthPassword());
+        $this->assertEquals([User::EMAIL, $user->email], [$user->auth_provider, $user->auth_subject]);
+        $this->assertNotNull($user->email_verified_at);
+    }
+
     public function test_feed_token_is_set_on_create_and_unique(): void
     {
         $users = User::factory()->count(20)->create();

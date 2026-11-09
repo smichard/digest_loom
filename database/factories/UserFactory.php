@@ -34,4 +34,16 @@ class UserFactory extends Factory
             'auth_subject' => 'https://idp.example|' . fake()->uuid(),
         ]);
     }
+
+    /**
+     * An account that signs in by email link, with its verified address.
+     */
+    public function email(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'auth_provider' => User::EMAIL,
+            'auth_subject' => $attributes['email'],
+            'email_verified_at' => now(),
+        ]);
+    }
 }

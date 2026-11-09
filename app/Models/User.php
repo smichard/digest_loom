@@ -10,11 +10,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * A person who can sign in: the local account from the environment, or an OIDC account.
+ * A person who can sign in: the local account from the environment, an OIDC account, or an email account that signs
+ * in by link. An email account's auth_subject is its normalized address.
  *
  * @property int $id
  * @property string $name
  * @property string|null $email
+ * @property Carbon|null $email_verified_at
  * @property string $auth_provider
  * @property string $auth_subject
  * @property string $feed_token
@@ -30,13 +32,15 @@ class User extends Authenticatable
 
     public const string LOCAL = 'local';
     public const string OIDC = 'oidc';
+    public const string EMAIL = 'email';
 
-    protected $fillable = ['name', 'email', 'auth_provider', 'auth_subject', 'feed_token', 'last_login_at'];
+    protected $fillable = ['name', 'email', 'email_verified_at', 'auth_provider', 'auth_subject', 'feed_token', 'last_login_at'];
     protected $hidden = ['remember_token', 'feed_token'];
 
     protected function casts(): array
     {
         return [
+            'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
     }
@@ -96,7 +100,7 @@ class User extends Authenticatable
     /**
      * Laravel puts a hash of this into the remember cookie and, through auth.session, into the session. For the
      * local account it is a fingerprint of the configured username and password, so removing or renaming the
-     * account or changing its password signs out its browsers.
+     * account or changing its password signs out its browsers. OIDC and email accounts have no password, so it is ''.
      */
     public function getAuthPassword(): string
     {

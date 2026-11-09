@@ -10,12 +10,12 @@
 
 ## 2. Account data model
 
-- [ ] 2.1 Add a migration for nullable `users.email_verified_at` and verify `php artisan migrate` and `migrate:rollback` both succeed on a copy of a current database
-- [ ] 2.2 Add the `account_tokens` table (purpose, email, nullable `user_id` with cascade, unique `token_hash`, `expires_at`, `used_at`, timestamps; design §1) and verify the migration round-trips
-- [ ] 2.3 Add an `AccountToken` model with `issue()` (random 32 bytes, base64url, stores SHA-256) and an atomic `consume()` (conditional UPDATE on unused and unexpired). Verify unit tests cover expiry, reuse and two concurrent consumes where only one succeeds
-- [ ] 2.4 Add the `email` provider constant to `User`, cast `email_verified_at`, and keep `getAuthPassword()` returning `''` for email accounts. Verify the existing `AuthenticationTest`/`LoginTest` suites still pass
-- [ ] 2.5 In the OIDC callback, store `email_verified_at` per design §2 (kept, set, or cleared). Verify the `account-email` "Provider verified" and "Provider changes the address" scenarios with feature tests in `OidcLoginTest`
-- [ ] 2.6 Add a daily scheduled command that deletes expired tokens and tokens used more than a day ago. Verify with a test, and that `php artisan schedule:list` shows it
+- [x] 2.1 Add a migration for nullable `users.email_verified_at` and verify `php artisan migrate` and `migrate:rollback` both succeed on a copy of a current database
+- [x] 2.2 Add the `account_tokens` table (purpose, email, nullable `user_id` with cascade, unique `token_hash`, `expires_at`, `used_at`, timestamps; design §1) and verify the migration round-trips
+- [x] 2.3 Add an `AccountToken` model with `issue()` (random 32 bytes, base64url, stores SHA-256) and an atomic `consume()` (conditional UPDATE on unused and unexpired). Verify unit tests cover expiry, reuse and two concurrent consumes where only one succeeds (they need the database, so they are in `tests/Feature/Auth/AccountTokenTest.php`; `findUsable()` was added for the GET pages, see design §1)
+- [x] 2.4 Add the `email` provider constant to `User`, cast `email_verified_at`, and keep `getAuthPassword()` returning `''` for email accounts. Verify the existing `AuthenticationTest`/`LoginTest` suites still pass
+- [x] 2.5 In the OIDC callback, store `email_verified_at` per design §2 (kept, set, or cleared). Verify the `account-email` "Provider verified" and "Provider changes the address" scenarios with feature tests in `OidcLoginTest`
+- [x] 2.6 Add a daily scheduled command that deletes expired tokens and tokens used more than a day ago. Verify with a test, and that `php artisan schedule:list` shows it
 
 ## 3. Email sign-in
 

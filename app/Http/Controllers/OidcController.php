@@ -6,6 +6,7 @@ use App\Auth\LoginMethods;
 use App\Auth\OidcClient;
 use App\Auth\OidcException;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -53,14 +54,16 @@ class OidcController extends Controller
             return $this->refuse($refusal);
         }
 
-        // Created on the first admitted login; name and email follow the provider on every login
+        // Created on the first admitted login; name, email and its verification follow the provider on every login
         $user = User::query()->firstOrNew([
             'auth_provider' => User::OIDC,
             'auth_subject' => $claims['iss'] . '|' . $claims['sub'],
         ]);
+        $email = $this->stringClaim($claims, 'email');
         $user->fill([
-            'name' => $this->stringClaim($claims, 'name') ?? $this->stringClaim($claims, 'preferred_username') ?? $this->stringClaim($claims, 'email') ?? $claims['sub'],
-            'email' => $this->stringClaim($claims, 'email'),
+            'name' => $this->stringClaim($claims, 'name') ?? $this->stringClaim($claims, 'preferred_username') ?? $email ?? $claims['sub'],
+            'email' => $email,
+            'email_verified_at' => $this->emailVerifiedAt($user, $email, $claims),
             'last_login_at' => now(),
         ])->save();
 
@@ -89,14 +92,35 @@ class OidcController extends Controller
 
         $groups = $claims[$config['groups_claim']] ?? [];
         $groups = is_array($groups) ? $groups : [$groups];
-        // Only a verified email counts: providers may let users set any address. Some send the flag as a string
-        $verified = in_array($claims['email_verified'] ?? null, [true, 'true'], true);
-        $email = $verified ? mb_strtolower((string) ($this->stringClaim($claims, 'email') ?? '')) : '';
+        // Only a verified email counts: providers may let users set any address
+        $email = $this->emailVerified($claims) ? mb_strtolower((string) ($this->stringClaim($claims, 'email') ?? '')) : '';
 
         $allowed = array_intersect($allowedGroups, array_map('strval', $groups)) !== []
             || ($email !== '' && in_array($email, $allowedEmails, true));
 
         return $allowed ? null : 'Your account is not allowed to use this site.';
+    }
+
+    /**
+     * Whether the provider marks the email as verified. Some send the flag as a string.
+     * @param array<string, mixed> $claims
+     */
+    protected function emailVerified(array $claims): bool
+    {
+        return in_array($claims['email_verified'] ?? null, [true, 'true'], true);
+    }
+
+    /**
+     * The earlier time for an address that stays verified, now for a newly verified one, otherwise null.
+     * @param array<string, mixed> $claims
+     */
+    protected function emailVerifiedAt(User $user, ?string $email, array $claims): ?CarbonInterface
+    {
+        if ($email === null || !$this->emailVerified($claims)) {
+            return null;
+        }
+
+        return $user->email === $email && $user->email_verified_at !== null ? $user->email_verified_at : now();
     }
 
     protected function refuse(string $message): RedirectResponse
