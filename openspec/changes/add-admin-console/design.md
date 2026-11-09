@@ -77,11 +77,22 @@ An Inertia `Admin.vue` page with two tabs, Accounts and Audit log, server-pagina
 - Actions are JSON endpoints under `/admin/users/{user}/…` in the `throttle:write` group, guarded by `EnsureAdmin`, refusing `$target->is($admin)` for suspend and delete.
 - Confirmation is inline, with no browser `confirm()`.
 
+### 7. Backups page
+The `Backups` tab exists only when `Backups::configured()` (from `add-offsite-backups`). Its endpoints sit behind `EnsureAdmin` and return 404 otherwise.
+- `GET /admin/backups` returns the newest 50 `backup_runs` (`latest('started_at')`) and whether a backup is requested or running.
+- `GET /admin/backups/stored` returns `BackupReader::list()`, with storage errors caught and returned as a message. It is a separate request made when the tab opens, so an S3 call doesn't slow every visit to the console.
+- `POST /admin/backups` (`throttle:write`) refuses while a backup is requested, a `backup_runs` row is `running` or the `BackupCreator::LOCK` is held. Otherwise it sets the cache flag `backup:requested` and writes the `backup_requested` audit entry in one transaction. The audit entry has no target, so `target_user_id`, `target_name` and `target_email` are null for it.
+- `routes/console.php` schedules `rss:backup` every minute `->when(fn () => Cache::pull('backup:requested'))`, `->withoutOverlapping()` and `->runInBackground()`, only when backups are configured.
+- *Alternative: a queued job.* Rejected. The database queue releases a job again after `retry_after` (90 s), and the worker stops it after its timeout, while a backup can take far longer. That would produce duplicate or killed runs. The scheduler runs commands from cron without these limits, and the backup lock still stops overlap with a running backup or restore.
+
+The tab polls `GET /admin/backups` while a backup is requested or running. It shows the restore command and links README's restore drill instead of a restore action.
+
 ## Risks / Trade-offs
 
 - **[Risk]** A compromised admin session can delete accounts. → Deletion needs the typed name, every action is audited with the IP, and admin status for OIDC is bounded by session days. Re-authentication for destructive admin actions can be added with the later security work.
 - **[Risk]** The local account is always an admin, which may surprise SaaS operators who also keep `AUTH_USERNAME`. → README states it. SaaS installations are expected to run without a local account or with a strong one.
 - **[Trade-off]** OIDC admin rights are revoked only at the next OIDC sign-in. → Bounded by `OIDC_SESSION_DAYS`. For immediate removal the operator suspends the account.
+- **[Risk]** Without cron, `Back up now` never starts. → The image always runs cron, and the tab shows "requested" until the run appears.
 - **[Risk]** The audit log grows without bound. → Rows are small. A retention command can come later, without spec changes to the actions.
 
 ## Migration Plan

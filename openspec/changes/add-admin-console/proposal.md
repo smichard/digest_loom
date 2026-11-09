@@ -23,6 +23,7 @@ Every such action on someone else's account must be traceable, both for the oper
   - override that account's feed, star, share list and daily AI limits
   - delete the account, with the same effects as self-deletion, including cancelling its subscription
 - **Suspension:** a suspended account can't sign in by any method, and its open sessions and remember cookies end. Its `/favorites` feed and digest stop. Its data is kept until it is unsuspended or deleted.
+- **Backups page:** when backups are configured, a `Backups` tab shows the recent backup, verification and restore runs and the stored backups. Its `Back up now` button starts a backup within about a minute. Restoring stays on the command line, because it replaces the whole installation and needs a container restart.
 - **Audit log:** every admin action is recorded with the admin, the target account, what changed and when, and can be viewed in the console. Entries outlive the deletion of the target account.
 
 ## Capabilities
@@ -43,5 +44,6 @@ Every such action on someone else's account must be traceable, both for the oper
   - Columns on `users`: `suspended_at`, `suspension_reason`, `comp_plan`, `oidc_admin`, and limit overrides.
   - An `admin_audit_log` table, an `Admin` gate and middleware, and a suspension check in every sign-in path plus a middleware for existing sessions.
   - `AdminController` and an `Admin.vue` page.
+  - The backup endpoints and a scheduler entry that starts a requested backup, using `add-offsite-backups` (already implemented).
 - **Configuration:** `ADMIN_EMAILS` and `OIDC_ADMIN_GROUPS`.
 - **Privacy:** the console deliberately shows only account metadata and counts.

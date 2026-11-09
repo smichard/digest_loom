@@ -29,13 +29,18 @@
 - [ ] 5.1 Add `GET /admin` with the paginated, searchable account list (metadata and counts only) and the audit log tab. Verify the "Search" and "No content" scenarios by asserting the Inertia props contain no feed names, star titles or share texts
 - [ ] 5.2 Build `Admin.vue` (accounts table, entry panel with actions and inline confirmations, plan column and comp action only when billing is active, audit log tab). Verify with `npm test` and a browser check of each action
 
-## 6. Documentation and checks
+## 6. Backups page
 
-- [ ] 6.1 Document the admin configuration (including that the local account is always admin), the console, suspension effects and the audit log's personal data in README. Verify the variables match the config
-- [ ] 6.2 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-admin-console --strict`, and verify all pass
+- [ ] 6.1 Add `GET /admin/backups`, `GET /admin/backups/stored` and `POST /admin/backups` behind `EnsureAdmin` and `Backups::configured()`, the `backup:requested` flag with its scheduler entry, and the `backup_requested` audit entry without a target (design §7). Verify feature tests for the "Configured", "Not configured", "Storage unreachable", "Already running" and "Audit" scenarios, and that `php artisan schedule:list` shows the entry only when backups are configured
+- [ ] 6.2 Add the `Backups` tab to `Admin.vue` (runs table, stored backups, `Back up now` with polling, the restore command and the README link). Verify with `npm test`, and with a browser check of the "Request" and "No restore" scenarios plus a real backup against the S3 service of docker-compose.testing.yml
+
+## 7. Documentation and checks
+
+- [ ] 7.1 Document the admin configuration (including that the local account is always admin), the console, suspension effects and the audit log's personal data in README. Document the Backups page too. Verify the variables match the config
+- [ ] 7.2 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-admin-console --strict`, and verify all pass
 
 ## Workflow follow-up
 
-- Implement after `add-email-account-foundation` and `add-paddle-billing` are applied.
+- Implement after `add-email-account-foundation` and `add-paddle-billing` are applied. `add-offsite-backups` is already implemented.
 - Track the work in beads (`bd`), one bead per task group.
 - Archive with `/opsx:archive` after review and verify the new `admin-console` and `account-suspension` main specs.

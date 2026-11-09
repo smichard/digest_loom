@@ -101,3 +101,40 @@ Every admin action SHALL be recorded with the time, the administrator's name and
 #### Scenario: After deletion
 - **WHEN** an admin deletes an account
 - **THEN** the log keeps the deletion entry with the deleted account's name and email
+
+### Requirement: Backups page when backups are configured
+When backups are configured, the console SHALL have a `Backups` tab with the newest 50 backup, verification and restore runs (kind, status, start, duration, size, backup name, error) and the stored backups (name, size, creation time), newest first. When the storage can't be reached, the tab SHALL show the storage error instead of the stored backups and still list the runs. It SHALL NOT show the passphrase or the storage credentials.
+
+#### Scenario: Configured
+- **WHEN** backups are configured and an admin opens the `Backups` tab
+- **THEN** the recent runs and the stored backups are listed, newest first
+
+#### Scenario: Not configured
+- **WHEN** backups are not configured
+- **THEN** the console has no `Backups` tab and the backup endpoints return 404
+
+#### Scenario: Storage unreachable
+- **WHEN** the storage rejects the credentials or can't be reached
+- **THEN** the tab shows the storage error in place of the stored backups, and the recent runs are still listed
+
+### Requirement: Back up now
+The `Backups` tab SHALL have a `Back up now` button that requests a backup, which starts within about a minute. While a backup is requested or running, the button SHALL be disabled and further requests SHALL be refused. Each request SHALL be recorded in the audit log as `backup_requested`, without a target account.
+
+#### Scenario: Request
+- **WHEN** an admin clicks `Back up now`
+- **THEN** the tab says the backup will start within a minute, and the run appears with its outcome without a reload
+
+#### Scenario: Already running
+- **WHEN** a backup is requested or running and another request arrives
+- **THEN** it is refused and no second backup starts
+
+#### Scenario: Audit
+- **WHEN** admin `ops@example.com` requests a backup
+- **THEN** the audit log shows "backup_requested" with the time and the admin, and no target account
+
+### Requirement: Restore stays on the command line
+The console SHALL NOT offer to restore a backup. The `Backups` tab SHALL show the `rss:backup:restore` command and refer to the restore drill in README.
+
+#### Scenario: No restore
+- **WHEN** an admin opens the `Backups` tab
+- **THEN** there is no restore action, and the tab names the restore command
