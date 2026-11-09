@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Billing;
+use App\Billing\BillingException;
 use App\Config\AppSettings;
 use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
@@ -10,6 +12,7 @@ use App\Models\Feed;
 use App\Models\SharedPost;
 use App\Models\ShareText;
 use App\Models\StarredPost;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserFeed;
 use Illuminate\Auth\SessionGuard;
@@ -18,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,6 +32,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AccountController extends Controller
 {
+    public const string CANCEL_FAILED = 'Your subscription could not be cancelled. Try again in a moment.';
+
     /**
      * Replace the feed token; the old /favorites URL stops working at once.
      */
@@ -41,8 +47,8 @@ class AccountController extends Controller
     }
 
     /**
-     * Download a copy of the signed-in user's data as JSON, including the digest settings and the history of sent
-     * digests. Secrets (the AI API key, the feed token, sign-in and
+     * Download a copy of the signed-in user's data as JSON, including the digest settings, the history of sent
+     * digests and the subscription. Secrets (the AI API key, the feed token, sign-in and
      * session tokens) and image files are not part of it. The quotas keep it small enough to build in memory.
      */
     public function export(Request $request, AppSettings $settings): JsonResponse
@@ -91,6 +97,7 @@ class AccountController extends Controller
                 'summary_included' => $delivery->summary_included,
                 'sent_at' => $delivery->sent_at?->toIso8601String(),
             ])->all(),
+            'subscription' => $this->subscription($user->subscription()->first()),
         ];
 
         $name = Str::slug((string) config('app.name')) . '-export-' . now()->format('Y-m-d') . '.json';
@@ -101,7 +108,8 @@ class AccountController extends Controller
     }
 
     /**
-     * Delete the signed-in account and everything it owns, once the account name was typed to confirm. The foreign
+     * Delete the signed-in account and everything it owns, once the account name was typed to confirm. A Paddle
+     * subscription is cancelled first, with immediate effect; if that fails nothing is deleted. The foreign
      * keys remove its feeds list, stars, share list, settings and links; feeds nobody follows any more are left to
      * rss:prune-unfollowed-feeds as when their last follower removes them. Other browsers of the account find no
      * user on their next request and are signed out.
@@ -112,6 +120,13 @@ class AccountController extends Controller
         $user = $request->user();
         if ($request->input('confirm') !== $user->name) {
             throw ValidationException::withMessages(['confirm' => 'Type your account name to confirm.']);
+        }
+        // Before anything is deleted: when Paddle can't cancel, the account stays
+        try {
+            Billing::beforeAccountDeletion($user);
+        } catch (BillingException $exception) {
+            Log::warning('Account not deleted: its subscription could not be cancelled', ['user_id' => $user->id, 'error' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['subscription' => self::CANCEL_FAILED]);
         }
 
         $feedIds = $user->feeds()->pluck('feed_id')->all();
@@ -145,6 +160,26 @@ class AccountController extends Controller
         $request->session()->regenerateToken();
 
         return response()->json(['redirect' => url('login')]);
+    }
+
+    /**
+     * The subscription's plan, status and dates, without Paddle's IDs, or null.
+     * @return array<string, string|null>|null
+     */
+    protected function subscription(?Subscription $subscription): ?array
+    {
+        if ($subscription === null) {
+            return null;
+        }
+
+        return [
+            'plan' => Billing::planLabel(Billing::planOfPrice($subscription->price_id) ?? 'pro'),
+            'interval' => Billing::intervalOfPrice($subscription->price_id),
+            'status' => $subscription->status,
+            'current_period_ends_at' => $subscription->current_period_ends_at?->toIso8601String(),
+            'scheduled_cancel_at' => $subscription->scheduled_cancel_at?->toIso8601String(),
+            'created_at' => $subscription->created_at->toIso8601String(),
+        ];
     }
 
     /**

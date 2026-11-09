@@ -35,8 +35,8 @@
 
 ## 7. Account deletion
 
-- [ ] 7.1 Call `Billing::beforeAccountDeletion()` from the account deletion action, cancelling immediately and aborting on `BillingException` (design §8). Verify the "Delete subscribed account" and "Paddle unreachable" scenarios, and that nothing is deleted in the failure case
-- [ ] 7.2 Add the subscription (plan, status, dates, no Paddle IDs) to the data export. Verify the data-export "Subscription" scenario
+- [x] 7.1 Call `Billing::beforeAccountDeletion()` from the account deletion action, cancelling immediately and aborting on `BillingException` (design §8). Verify the "Delete subscribed account" and "Paddle unreachable" scenarios, and that nothing is deleted in the failure case
+- [x] 7.2 Add the subscription (plan, status, dates, no Paddle IDs) to the data export. Verify the data-export "Subscription" scenario
 
 ## 8. Documentation and integration checks
 

@@ -441,7 +441,7 @@
                 <!-- Confirmed by typing the name in the form itself, not with a browser dialog -->
                 <form class="border-t border-gray-200 dark:border-dark-raised pt-8" novalidate @submit.prevent="removeAccount">
                     <h3 class="font-bold mb-1 dark:text-gray-400">Delete account</h3>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Permanently deletes your account with its feeds list, starred posts, share list and settings. This can't be undone. Download your data first if you want to keep a copy.</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Permanently deletes your account with its feeds list, starred posts, share list and settings. This can't be undone. Download your data first if you want to keep a copy.<template v-if="billing"> A subscription is cancelled immediately.</template></p>
                     <label for="delete-confirm" class="block text-sm text-gray-900 dark:text-gray-400 mb-1">Type your account name <strong class="break-all">{{ account.name }}</strong> to confirm</label>
                     <div class="flex gap-2">
                         <input id="delete-confirm" type="text" v-model="deleteForm.confirm" autocomplete="off" spellcheck="false" :aria-invalid="deleteForm.error ? 'true' : null"

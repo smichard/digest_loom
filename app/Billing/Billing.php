@@ -2,6 +2,8 @@
 
 namespace App\Billing;
 
+use App\Models\Subscription;
+use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -131,6 +133,27 @@ final class Billing
     public static function planName(): string
     {
         return trim((string) config('billing.plan_name')) ?: 'Pro';
+    }
+
+    /**
+     * Cancel the account's subscription at Paddle with immediate effect, before the account is deleted, so a deleted
+     * account is never charged again. Also a paused subscription, which could resume, and also when billing was
+     * turned off since, as long as the API key is there. Throws when Paddle refuses or can't be reached; the
+     * deletion must then stop.
+     * @throws BillingException
+     */
+    public static function beforeAccountDeletion(User $user): void
+    {
+        $subscription = $user->subscription()->first();
+        if ($subscription === null || $subscription->status === Subscription::CANCELED) {
+            return;
+        }
+        if (trim((string) config('billing.paddle.api_key')) === '') {
+            Log::warning('Account with a Paddle subscription deleted without cancelling it: PADDLE_API_KEY is not set', ['user_id' => $user->id, 'subscription_id' => $subscription->paddle_subscription_id]);
+            return;
+        }
+
+        app(PaddleClient::class)->cancelNow($subscription->paddle_subscription_id);
     }
 
     /**
