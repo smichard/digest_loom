@@ -305,6 +305,9 @@ HSTS_MAX_AGE=31536000
 # MAIL_MAILER=smtp
 # MAIL_FROM_ADDRESS=rss@example.com
 
+# Email digests of new posts, see the Email Digest section.
+# DIGEST_ENABLED=true
+
 # Force the Secure flag on the session and XSRF cookies on (true) or off (false).
 # When unset, cookies are Secure for HTTPS requests and not for plain HTTP.
 # SESSION_SECURE_COOKIE=true
@@ -475,6 +478,21 @@ MAIL_PASSWORD=...
 - A delivery that fails is tried 3 times. After that the log notes "Account email could not be sent" with the type of email, the recipient and the error, without the content or its link. Queued and failed emails are stored encrypted with the application key in the `jobs` and `failed_jobs` tables, so a copy of the database alone doesn't reveal a sign-in link.
 - To try it without a mail server, set `MAIL_MAILER=log` (with `MAIL_FROM_ADDRESS` and `APP_URL`): every email is written to the application log instead of being sent.
 
+## Email Digest
+
+Each user can get a regular email of the new posts from their feeds, optionally with a short AI-written overview at the top. Digests are off until you turn them on for the installation and [email](#email) is configured:
+
+```bash
+DIGEST_ENABLED=true
+```
+
+- Users then find a **Digest** menu in the settings and turn their own digest on. Nobody gets a digest until they do, and only while their account email is verified.
+- The scheduler checks every 15 minutes which digests are due, so a digest arrives within 15 minutes after the chosen hour. The queue worker sends it (see [Email](#email)). Each user gets at most one digest per day or week, also when the scheduler or the worker runs twice or restarts. A digest missed because the server was down for longer than a whole period is skipped, and the next one covers its posts.
+- A digest lists up to 30 posts first seen since the previous digest, newest first and with duplicates collapsed as in the app. Nothing is sent when there is nothing new.
+- The AI summary uses the user's own provider and key from the Social Media menu and counts as one of their [daily AI generations](#limits). When the provider fails or no generation is left, the digest goes out without it.
+- Every digest has an unsubscribe link that works without signing in, and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail clients can offer one-click unsubscribing.
+- Deliverability: send through a proper mail provider (Postmark, SES, Mailgun or your provider's SMTP) with SPF, DKIM and DMARC set up for the `MAIL_FROM_ADDRESS` domain. Bounces and complaints are left to the mail provider's suppression list.
+
 ## Settings
 
 Open `/settings`, for example `https://rss.example.com/settings`, or use the "Settings" link in the sidebar (also in the flip view menu).
@@ -492,6 +510,11 @@ The left pane lists the menus and the right side shows the selected one.
   - Model: the model name sent to the provider, for example `gpt-5-mini` or `claude-sonnet-5-5`.
   - API key: stored encrypted in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key". The key is bound to the endpoint it was saved for: changing the provider or endpoint removes the saved key unless a new one is entered in the same save, and the menu warns about this before saving. Requests to the provider don't follow redirects, so an endpoint can't pass the key on to another host; a redirect shows up as a provider error.
   - Instructions: one tab per ticked network with the instructions (system prompt) for that network's posts. The LinkedIn default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The Bluesky, Mastodon and Threads defaults follow the same rules with that network's length limit, link included: 300 characters for Bluesky, 500 for Mastodon and Threads. The post details are sent with the labels of the "Input" section. "Use default" goes back to the tab's default. Instructions saved before there were several networks are the LinkedIn instructions, and the instructions of an unticked network are kept.
+- **Digest**: shown when the installation offers [email digests](#email-digest).
+  - Send me a digest: turns your digest on or off. It can only be turned on with a verified email; until then the menu says "Add and confirm an email address in Account to receive digests."
+  - When: daily or weekly (with a weekday), the hour and the time zone. The time zone starts at your browser's until you save. The digest arrives within 15 minutes after this time; a digest turned on after today's hour starts with the next one.
+  - Posts from: "All feeds on my home page" (hidden feeds are left out) or the feeds with the chosen tags.
+  - Include an AI summary: a short overview of the listed posts, written by your AI provider from their titles, feeds and descriptions. Only available once an AI provider is set up in Social Media. It costs one AI generation per digest on your own key.
 - **Account**: your name, how you signed in ("Local account", "Email link" or the OIDC button label), your contact email and the [starred posts feed](#starred-posts-rss-feed) URL.
   - Email: the account's contact email, marked "verified" or "not verified". Account email other than confirmations only goes to a verified address. OIDC accounts show the address from the provider with "Managed by" and the OIDC button label; it is verified when the provider says so and changes with the provider. The local account and email accounts can enter an address under "Add email" or "Change email" when [email](#email) is configured: "Send confirmation link" mails a link to the new address that is valid for 24 hours and works once. The email changes only when that link is opened and confirmed while signed in as the same account; entering another address makes the earlier link invalid. For an email account the confirmed address is also the one it signs in with, so an address another email account uses is refused. When a verified address is replaced, the old address is told which address replaced it.
   - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, and your saved settings. Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the feed token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.

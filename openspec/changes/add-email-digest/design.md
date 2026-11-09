@@ -94,3 +94,14 @@ The headers `List-Unsubscribe: <https://…>` and `List-Unsubscribe-Post: List-U
 1. Migration: the `digest_deliveries` table. There are no changes to existing tables.
 2. Deploy: nothing is sent until `DIGEST_ENABLED=true`, mail is configured, and users turn digests on.
 3. Rollback: disable `DIGEST_ENABLED`, then roll back the migration. Settings keys left behind are ignored.
+
+## Implementation Notes
+
+Deviations from the plan above, found while implementing it on the current code.
+
+### Digest settings (group 1)
+- `DIGEST_ENABLED` lives in a new `config/digest.php` (`digest.enabled`), and the check is `App\Digest\Digests::available()`. `phpunit.xml` pins `DIGEST_ENABLED=false` so a local `.env` can't leak into the tests.
+- "The AI provider is set up" is `AppSettings::hasAiProvider()`: an endpoint, a model and a readable key, or no key for `openai_compatible`. This is the same condition `ShareTextGenerator` refuses on.
+- `PUT /settings/digest` accepts only tags that the user's feeds have. The menu leaves out saved tags that no feed has any more, so the next save doesn't fail on them.
+- The Digest menu sits between Social Media and Account. The JS tests cover modules, not components, so the form logic (browser time zone default, the tag scope, the summary only with a provider) is in `resources/js/digest.js` with its own tests. When the browser's time zone isn't one PHP knows, the menu suggests UTC.
+- The switch can't be turned on without a verified email, but a digest that is already on can still be turned off.

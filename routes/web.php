@@ -39,7 +39,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
         Route::get('/settings/account/email/{token}', [AccountEmailController::class, 'show']);
         Route::get('/settings/account/export', [AccountController::class, 'export']);
-        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'account']);
+        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'digest', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);
     });
@@ -59,5 +59,6 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::put('/settings', [SettingsController::class, 'update']);
         Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);
         Route::put('/settings/ai', [SettingsController::class, 'updateAi']);
+        Route::put('/settings/digest', [SettingsController::class, 'updateDigest']);
     });
 });

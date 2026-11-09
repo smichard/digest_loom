@@ -252,6 +252,96 @@
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
                 </div>
             </form>
+            <form v-if="section === 'digest' && digest" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveDigest">
+                <p class="text-sm text-gray-600 dark:text-gray-500">A regular email of the new posts from your feeds, sent to your account email. Nothing is sent when there is nothing new.</p>
+
+                <div>
+                    <label class="flex items-center justify-between gap-3 max-w-xs text-gray-900 dark:text-gray-400"
+                           :class="digestSwitchLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'">
+                        <span class="font-bold">Send me a digest</span>
+                        <input type="checkbox" class="peer sr-only" v-model="digestForm.enabled" :disabled="digestSwitchLocked">
+                        <span class="relative inline-block w-9 h-5 shrink-0 rounded-full bg-gray-300 dark:bg-dark-line transition peer-checked:bg-gray-800 dark:peer-checked:bg-gray-300 peer-focus-visible:ring-2 peer-focus-visible:ring-gray-500
+                                     after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white dark:after:bg-dark-page after:transition peer-checked:after:translate-x-4"
+                              aria-hidden="true"></span>
+                    </label>
+                    <p v-if="!digest.email_verified" class="mt-2 text-sm text-gray-600 dark:text-gray-500">
+                        Add and confirm an email address in <Link href="settings/account" class="font-bold underline">Account</Link> to receive digests.
+                    </p>
+                    <p v-if="errors.enabled" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.enabled }}</p>
+                </div>
+
+                <fieldset>
+                    <legend class="font-bold mb-2 dark:text-gray-400">When</legend>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label class="block">
+                            <span class="block text-sm text-gray-600 dark:text-gray-500 mb-1">Frequency</span>
+                            <select v-model="digestForm.frequency" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                            </select>
+                        </label>
+                        <label v-if="digestForm.frequency === 'weekly'" class="block">
+                            <span class="block text-sm text-gray-600 dark:text-gray-500 mb-1">Weekday</span>
+                            <select v-model.number="digestForm.weekday" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                <option v-for="day in weekdays" :key="day.value" :value="day.value">{{ day.label }}</option>
+                            </select>
+                        </label>
+                        <label class="block">
+                            <span class="block text-sm text-gray-600 dark:text-gray-500 mb-1">Hour</span>
+                            <select v-model.number="digestForm.hour" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                <option v-for="hour in 24" :key="hour - 1" :value="hour - 1">{{ hourLabel(hour - 1) }}</option>
+                            </select>
+                        </label>
+                        <label class="block">
+                            <span class="block text-sm text-gray-600 dark:text-gray-500 mb-1">Time zone</span>
+                            <select v-model="digestForm.timezone" class="w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
+                                    :class="errors.timezone ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                                <option v-for="zone in digest.timezones" :key="zone" :value="zone">{{ zone }}</option>
+                            </select>
+                            <span v-if="errors.timezone" class="mt-1 block text-sm text-red-600 dark:text-red-400">{{ errors.timezone }}</span>
+                        </label>
+                    </div>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-500">The digest arrives within 15 minutes after this time.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend class="font-bold mb-2 dark:text-gray-400">Posts from</legend>
+                    <div class="space-y-1">
+                        <label class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                            <input type="radio" value="home" v-model="digestForm.scope"> All feeds on my home page
+                        </label>
+                        <label class="flex items-center gap-2 text-gray-900 dark:text-gray-400" :class="digest.available_tags.length ? 'cursor-pointer' : 'opacity-50'">
+                            <input type="radio" value="tags" v-model="digestForm.scope" :disabled="!digest.available_tags.length"> Feeds with these tags
+                        </label>
+                    </div>
+                    <div v-if="digestForm.scope === 'tags'" class="mt-2 ml-6 flex flex-wrap gap-x-4 gap-y-1">
+                        <label v-for="tag in digest.available_tags" :key="tag" class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                            <input type="checkbox" :value="tag" v-model="digestForm.tags"> #{{ tag }}
+                        </label>
+                    </div>
+                    <p v-if="errors.tags || errors['tags.0']" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.tags || errors['tags.0'] }}</p>
+                </fieldset>
+
+                <div>
+                    <label class="flex items-center gap-2 text-gray-900 dark:text-gray-400" :class="digest.ai_ready ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'">
+                        <input type="checkbox" v-model="digestForm.aiSummary" :disabled="!digest.ai_ready"> Include an AI summary
+                    </label>
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-500">
+                        A short overview of the listed posts at the top, written with your own AI provider and key from
+                        <Link href="settings/ai" class="font-bold underline">Social Media</Link>. Each digest uses one of your daily AI generations.
+                        <template v-if="!digest.ai_ready">Set up an AI provider there first.</template>
+                    </p>
+                    <p v-if="errors.ai_summary" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.ai_summary }}</p>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <button type="submit" :disabled="saving"
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                        Save
+                    </button>
+                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                </div>
+            </form>
             <div v-if="section === 'account' && account" class="max-w-2xl space-y-8 pb-8">
                 <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
                     <dt class="font-bold dark:text-gray-400">Name</dt>
@@ -326,11 +416,13 @@
     import TagsHint from "../Parts/TagsHint.vue";
     import {deleteAccount, signOut} from "../account";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
+    import {browserTimeZone, digestFormFrom, digestPayload, hourLabel, WEEKDAYS} from "../digest";
 
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
         {section: 'feeds', label: 'Feeds', href: 'settings/feeds'},
         {section: 'ai', label: 'Social Media', href: 'settings/ai'},
+        {section: 'digest', label: 'Digest', href: 'settings/digest'},
         {section: 'account', label: 'Account', href: 'settings/account'},
     ];
 
@@ -401,10 +493,16 @@
                 type: Object,
                 default: null,
             },
+            // Null when the installation has no digests
+            digest: {
+                type: Object,
+                default: null,
+            },
         },
         data() {
             return {
-                menu: MENU,
+                weekdays: WEEKDAYS,
+                digestForm: this.digest ? digestFormFrom(this.digest, browserTimeZone()) : null,
                 feedFields: FEED_FIELDS,
                 feedRows: editableRows(this.rows),
                 providerOptions: PROVIDER_OPTIONS,
@@ -431,6 +529,13 @@
             };
         },
         computed: {
+            menu() {
+                return MENU.filter(item => item.section !== 'digest' || this.digest);
+            },
+            // An unverified email can't turn the digest on, but a digest that is on can still be turned off
+            digestSwitchLocked() {
+                return !this.digest.email_verified && !this.digestForm.enabled;
+            },
             currentLabel() {
                 return MENU.find(item => item.section === this.section)?.label || '';
             },
@@ -459,6 +564,9 @@
         watch: {
             rows(rows) {
                 this.feedRows = editableRows(rows);
+            },
+            digest(digest) {
+                this.digestForm = digest ? digestFormFrom(digest, browserTimeZone()) : null;
             },
             ai(ai) {
                 const promptTab = this.aiForm.promptTab;
@@ -574,6 +682,23 @@
                 this.showResult(result, 'Saved.');
                 if (result.ok) {
                     router.reload({only: ['ai']});
+                }
+            },
+            hourLabel,
+            async saveDigest() {
+                const {body, error} = digestPayload(this.digestForm, this.digest);
+                if (!body) {
+                    this.errors = {tags: error};
+                    this.message = 'Please correct the marked fields.';
+                    this.messageIsError = true;
+                    return;
+                }
+                this.saving = true;
+                const result = await requestJson('PUT', 'settings/digest', body);
+                this.saving = false;
+                this.showResult(result, 'Saved.');
+                if (result.ok) {
+                    router.reload({only: ['digest']});
                 }
             },
             signOut,

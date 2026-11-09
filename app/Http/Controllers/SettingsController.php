@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Config\AppSettings;
+use App\Digest\Digests;
 use App\Limits\Quota;
 use App\Models\Feed;
 use App\Models\User;
 use App\Models\UserFeed;
 use App\Share\Network;
+use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -24,10 +26,14 @@ class SettingsController extends Controller
     // Namespace of the attributes that make an OPML export lossless for this application
     protected const string OPML_NAMESPACE = 'urn:rss-reader:opml:1';
 
+    public const string DIGEST_NEEDS_EMAIL = 'Add and confirm an email address in Account to receive digests.';
+
     private const CSS_NAMED_COLORS = ' aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato transparent turquoise violet wheat white whitesmoke yellow yellowgreen currentcolor ';
 
     public function show(AppSettings $settings, string $section = 'general')
     {
+        abort_if($section === 'digest' && !Digests::available(), 404);
+
         return Inertia::render('Settings', [
             'section' => $section,
             'general' => [
@@ -58,6 +64,8 @@ class SettingsController extends Controller
                 'fixed_endpoints' => AppSettings::AI_ENDPOINTS,
                 'default_models' => AppSettings::AI_DEFAULT_MODELS,
             ],
+            // Null when the installation has no digests, then the menu is not shown
+            'digest' => Digests::available() ? $this->digest($settings) : null,
         ]);
     }
 
@@ -146,6 +154,48 @@ class SettingsController extends Controller
         }
 
         $settings->save($values);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Save the digest settings. Turning the digest on needs a verified email, the summary a set up AI provider.
+     */
+    public function updateDigest(Request $request, AppSettings $settings): Response
+    {
+        abort_unless(Digests::available(), 404);
+
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'frequency' => ['required', 'string', Rule::in(AppSettings::DIGEST_FREQUENCIES)],
+            'weekday' => ['required', 'integer', 'between:1,7'],
+            'hour' => ['required', 'integer', 'between:0,23'],
+            'timezone' => ['required', 'string', Rule::in(DateTimeZone::listIdentifiers())],
+            'tags' => ['present', 'array', 'max:100'],
+            'tags.*' => ['string', Rule::in($this->userTags())],
+            'ai_summary' => ['required', 'boolean'],
+        ], [
+            'timezone.in' => 'Choose a time zone from the list.',
+            'tags.*.in' => 'Choose tags of your feeds.',
+        ]);
+
+        $user = $request->user();
+        if ($data['enabled'] && !($user instanceof User && $user->email !== null && $user->email_verified_at !== null)) {
+            throw ValidationException::withMessages(['enabled' => self::DIGEST_NEEDS_EMAIL]);
+        }
+        if ($data['ai_summary'] && !$settings->hasAiProvider()) {
+            throw ValidationException::withMessages(['ai_summary' => 'Set up an AI provider in Social Media to include a summary.']);
+        }
+
+        $settings->save([
+            'digest_enabled' => $data['enabled'] ? '1' : '0',
+            'digest_frequency' => $data['frequency'],
+            'digest_weekday' => (string) $data['weekday'],
+            'digest_hour' => (string) $data['hour'],
+            'digest_timezone' => $data['timezone'],
+            'digest_tags' => json_encode(array_values(array_unique($data['tags']))),
+            'digest_ai_summary' => $data['ai_summary'] ? '1' : '0',
+        ]);
 
         return response()->noContent();
     }
@@ -346,6 +396,44 @@ class SettingsController extends Controller
             'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
             'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
         ];
+    }
+
+    /**
+     * The Digest menu's values. The time zone is null until saved, so the menu suggests the browser's.
+     * @return array<string, mixed>
+     */
+    protected function digest(AppSettings $settings): array
+    {
+        $user = Auth::user();
+
+        return [
+            'enabled' => $settings->digestEnabled(),
+            'frequency' => $settings->digestFrequency(),
+            'weekday' => $settings->digestWeekday(),
+            'hour' => $settings->digestHour(),
+            'timezone' => $settings->savedDigestTimezone(),
+            'timezones' => DateTimeZone::listIdentifiers(),
+            // Tags no feed has any more are dropped, so the next save doesn't fail on them
+            'tags' => array_values(array_intersect($settings->digestTags(), $this->userTags())),
+            'available_tags' => $this->userTags(),
+            'ai_summary' => $settings->digestAiSummary(),
+            'ai_ready' => $settings->hasAiProvider(),
+            'email_verified' => $user instanceof User && $user->email !== null && $user->email_verified_at !== null,
+        ];
+    }
+
+    /**
+     * The distinct tags of the signed-in user's feeds, in feed order.
+     * @return string[]
+     */
+    protected function userTags(): array
+    {
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            return [];
+        }
+
+        return array_values(array_unique($user->feeds()->get()->flatMap(fn (UserFeed $userFeed) => $userFeed->tags)->all()));
     }
 
     protected function customPrompt(Network $network, ?string $prompt): ?string

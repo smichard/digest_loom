@@ -5,6 +5,7 @@ namespace App\Config;
 use App\Models\Setting;
 use App\Models\User;
 use App\Share\Network;
+use DateTimeZone;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
@@ -194,6 +195,9 @@ class AppSettings
         Article URL: [ARTICLE URL]
         PROMPT;
 
+    public const array DIGEST_FREQUENCIES = ['daily', 'weekly'];
+    public const int DEFAULT_DIGEST_HOUR = 7;
+
     // Settings stored encrypted, so a copy of the database alone doesn't reveal them
     public const array ENCRYPTED_KEYS = ['ai_api_key'];
 
@@ -322,6 +326,81 @@ class AppSettings
     public function mastodonInstance(): string
     {
         return self::normalizeMastodonInstance($this->saved('mastodon_instance')) ?? '';
+    }
+
+    /**
+     * Whether a provider, model and (except for a local OpenAI compatible server) a readable key are saved.
+     */
+    public function hasAiProvider(): bool
+    {
+        return $this->aiEndpoint() !== '' && $this->aiModel() !== ''
+            && ($this->hasAiApiKey() || ($this->aiProvider() === 'openai_compatible' && !$this->hasUnreadableAiApiKey()));
+    }
+
+    public function digestEnabled(): bool
+    {
+        return $this->saved('digest_enabled') === '1';
+    }
+
+    public function digestFrequency(): string
+    {
+        $frequency = $this->saved('digest_frequency');
+        return in_array($frequency, self::DIGEST_FREQUENCIES, true) ? $frequency : 'daily';
+    }
+
+    /**
+     * The ISO weekday of a weekly digest, 1 (Monday) to 7 (Sunday).
+     */
+    public function digestWeekday(): int
+    {
+        $weekday = (int) $this->saved('digest_weekday');
+        return $weekday >= 1 && $weekday <= 7 ? $weekday : 1;
+    }
+
+    public function digestHour(): int
+    {
+        $hour = $this->saved('digest_hour');
+        return is_numeric($hour) && (int) $hour >= 0 && (int) $hour <= 23 ? (int) $hour : self::DEFAULT_DIGEST_HOUR;
+    }
+
+    /**
+     * The saved IANA time zone, or UTC when none or an unknown one is saved.
+     */
+    public function digestTimezone(): string
+    {
+        return $this->savedDigestTimezone() ?? 'UTC';
+    }
+
+    /**
+     * The saved time zone, or null, so the menu can suggest the browser's.
+     */
+    public function savedDigestTimezone(): ?string
+    {
+        $timezone = $this->saved('digest_timezone');
+        return self::validTimezone($timezone) ? $timezone : null;
+    }
+
+    /**
+     * The tags whose feeds the digest lists, without "#". Empty means the home page feeds.
+     * @return string[]
+     */
+    public function digestTags(): array
+    {
+        $tags = json_decode((string) $this->saved('digest_tags'), true);
+        return is_array($tags) ? array_values(array_filter($tags, 'is_string')) : [];
+    }
+
+    public function digestAiSummary(): bool
+    {
+        return $this->saved('digest_ai_summary') === '1';
+    }
+
+    /**
+     * @phpstan-assert-if-true string $timezone
+     */
+    public static function validTimezone(mixed $timezone): bool
+    {
+        return is_string($timezone) && in_array($timezone, DateTimeZone::listIdentifiers(), true);
     }
 
     /**

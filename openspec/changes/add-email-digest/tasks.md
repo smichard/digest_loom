@@ -2,11 +2,11 @@
 
 ## 1. Digest settings
 
-- [ ] 1.1 Add `DIGEST_ENABLED` to config and a `Digests::available()` check (enabled and `mail.configured`). Verify with unit tests for each combination
-- [ ] 1.2 Add the digest keys to `AppSettings` with typed getters and defaults (design §1), validating the time zone against `DateTimeZone::listIdentifiers()`. Verify unit tests for defaults, invalid values and saved values
-- [ ] 1.3 Add `PUT /settings/digest` (authenticated, `throttle:write`) that validates and saves the settings, refuses turning on without a verified email, and only allows the AI summary when the AI provider is set up. Verify feature tests for the "Unverified email" and "AI not set up" scenarios and for valid saves
-- [ ] 1.4 Add the `Digest` menu to `Settings.vue` (shown only when available; browser time zone default via `Intl.DateTimeFormat().resolvedOptions().timeZone`; tag picker from the user's tags) and add `digest` to the settings section route. Verify Inertia prop tests, `npm test`, and that `/settings/digest` returns 404 when digests are unavailable
-- [ ] 1.5 Document `DIGEST_ENABLED`, the menu, the AI cost note and the deliverability advice in README. Verify the variables match the config
+- [x] 1.1 Add `DIGEST_ENABLED` to config and a `Digests::available()` check (enabled and `mail.configured`). Verify with unit tests for each combination
+- [x] 1.2 Add the digest keys to `AppSettings` with typed getters and defaults (design §1), validating the time zone against `DateTimeZone::listIdentifiers()`. Verify unit tests for defaults, invalid values and saved values
+- [x] 1.3 Add `PUT /settings/digest` (authenticated, `throttle:write`) that validates and saves the settings, refuses turning on without a verified email, and only allows the AI summary when the AI provider is set up. Verify feature tests for the "Unverified email" and "AI not set up" scenarios and for valid saves
+- [x] 1.4 Add the `Digest` menu to `Settings.vue` (shown only when available; browser time zone default via `Intl.DateTimeFormat().resolvedOptions().timeZone`; tag picker from the user's tags) and add `digest` to the settings section route. Verify Inertia prop tests, `npm test`, and that `/settings/digest` returns 404 when digests are unavailable
+- [x] 1.5 Document `DIGEST_ENABLED`, the menu, the AI cost note and the deliverability advice in README. Verify the variables match the config
 
 ## 2. Scheduling and exactly-once delivery
 

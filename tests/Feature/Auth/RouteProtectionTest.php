@@ -38,6 +38,8 @@ final class RouteProtectionTest extends TestCase
             'save general' => ['PUT', '/settings'],
             'save feeds' => ['PUT', '/settings/feeds'],
             'save ai' => ['PUT', '/settings/ai'],
+            'digest menu' => ['GET', '/settings/digest'],
+            'save digest' => ['PUT', '/settings/digest'],
             'account menu' => ['GET', '/settings/account'],
             'regenerate feed token' => ['POST', '/settings/account/feed-token'],
             'change email' => ['PUT', '/settings/account/email'],
