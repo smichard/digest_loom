@@ -1,0 +1,184 @@
+# newsletter Specification
+
+## Purpose
+Lets a reader curate posts from the share list into numbered newsletter editions with their own text and template, preview them, and send them to their confirmed recipients.
+
+## ADDED Requirements
+
+### Requirement: Newsletters are opt-in for the operator
+Newsletters SHALL be available only when `NEWSLETTER_ENABLED` is `true` and mail is configured. Otherwise the newsletter page, the Newsletter settings menu, the share list's `Add to newsletter` button and the sidebar link SHALL be absent, and the newsletter routes SHALL return 404. Turning newsletters off SHALL NOT delete any newsletter data.
+
+#### Scenario: Not enabled
+- **WHEN** `NEWSLETTER_ENABLED` is unset and a user opens `/newsletter`
+- **THEN** the response is 404 and the share list shows no `Add to newsletter` button
+
+#### Scenario: Mail not configured
+- **WHEN** `NEWSLETTER_ENABLED=true` but mail is not configured
+- **THEN** newsletters are unavailable as if they were not enabled
+
+### Requirement: Each user has one current edition
+Each user SHALL have exactly one current edition, numbered one higher than their last sent edition, starting at 1. Only the current edition SHALL be editable. The newsletter page at `/newsletter` SHALL show the current edition's number, subject, template choice, free text, link section, and the `Preview` and `Send` actions.
+
+#### Scenario: First visit
+- **WHEN** a user who never used the newsletter opens `/newsletter`
+- **THEN** edition 1 is shown with an empty link section, an empty free text and the subject "<newsletter title> #1"
+
+#### Scenario: After sending
+- **WHEN** a user sends edition 3 and opens `/newsletter`
+- **THEN** edition 4 is shown, empty, and edition 3 is listed under past editions
+
+### Requirement: Each link appears in at most one edition
+A post's URL SHALL be added to at most one of the user's editions, current or sent. Adding a URL that is in a sent edition SHALL be refused with "Already sent in edition <number>." Adding a URL that is already in the current edition SHALL leave it unchanged. Removing a link from the current edition SHALL make it addable again. The rule SHALL apply per user.
+
+#### Scenario: Sent before
+- **WHEN** a post was in the sent edition 2 and the user tries to add it to edition 3
+- **THEN** it is refused with "Already sent in edition 2." and edition 3 is unchanged
+
+#### Scenario: Removed again
+- **WHEN** a user adds a post to the current edition, removes it, and adds it again
+- **THEN** the post is in the current edition once
+
+#### Scenario: Other users
+- **WHEN** user A sent a link in their edition 1 and user B adds the same link
+- **THEN** it is added to user B's current edition
+
+### Requirement: The link section lists the edition's posts
+The link section SHALL list the current edition's posts in the order they were added, each with title, feed name, a description cut to 300 characters and its link. Each entry SHALL have a `Remove` button. An edition's posts SHALL be copies, so removing the post from the share list, unstarring it or pruning old posts SHALL NOT change any edition.
+
+#### Scenario: Order and content
+- **WHEN** a user adds post A and then post B to the current edition
+- **THEN** the link section shows A above B, each with title, feed name, description and link
+
+#### Scenario: Removed from the share list
+- **WHEN** a post in the current edition is removed from the share list
+- **THEN** it is still in the edition's link section
+
+### Requirement: The free text is optional and saved
+The current edition SHALL have a free text field of up to 5000 characters, shown above the link section in the sent mail. Changes SHALL be saved on the server automatically, so they are kept after a reload and on other devices. An empty free text SHALL be left out of the mail.
+
+#### Scenario: Edit and reload
+- **WHEN** a user writes a free text, waits for it to be saved and reloads `/newsletter`
+- **THEN** the text is shown
+
+#### Scenario: Empty text
+- **WHEN** an edition with an empty free text is previewed
+- **THEN** the preview has no free text block and shows the header text directly above the links
+
+### Requirement: The free text can be enhanced with AI
+Below the free text field an `Enhance with AI` button SHALL send the text and the titles of the edition's links to the user's AI provider, with built-in instructions to improve clarity and flow, keep the language, facts and meaning, and add no links. The answer SHALL replace the field's content and be saved. `Undo` SHALL restore the previous text until the text is edited again. Each use SHALL count as one AI generation.
+
+#### Scenario: Enhance
+- **WHEN** a user writes "hi all here are the links of the week" and clicks `Enhance with AI`
+- **THEN** the field shows the provider's improved text, it is saved, and one AI generation is counted
+
+#### Scenario: Undo
+- **WHEN** the user clicks `Undo` right after enhancing
+- **THEN** the field shows "hi all here are the links of the week" again and that text is saved
+
+#### Scenario: Empty text
+- **WHEN** the free text field is empty
+- **THEN** `Enhance with AI` is disabled
+
+#### Scenario: Provider fails or limit reached
+- **WHEN** the AI provider is not set up, fails, or the daily generation limit is used up
+- **THEN** the free text is unchanged and the reason is shown next to the button, as in the share list
+
+### Requirement: Templates shape the edition
+A user SHALL be able to keep up to four templates in the Newsletter settings menu, each with a name, a newsletter title, a header text, a footer text, an accent colour and a link layout of `List` or `Cards`. Until one is saved, a built-in `Default` template SHALL be used. The current edition SHALL use the chosen template, the first one by default. Saving a fifth template SHALL be refused.
+
+#### Scenario: Pick a template
+- **WHEN** a user has the templates "Weekly" (layout `List`) and "Deep dive" (layout `Cards`) and picks "Deep dive" for the current edition
+- **THEN** the preview shows the links as cards with pictures, in "Deep dive"'s accent colour, title, header and footer
+
+#### Scenario: Fifth template
+- **WHEN** a user with four templates tries to save another one
+- **THEN** it is refused with "You can keep at most 4 templates." and nothing is saved
+
+#### Scenario: Template deleted
+- **WHEN** the template chosen for the current edition is deleted
+- **THEN** the current edition uses the first remaining template, or `Default` when none is left
+
+#### Scenario: Unsafe input
+- **WHEN** a template's header text contains `<script>` or HTML markup
+- **THEN** it is shown as plain text in the mail and the preview, and no markup from it is rendered
+
+### Requirement: The preview shows the edition as sent
+`Preview` SHALL open the current edition in a new tab as the HTML that recipients will receive, with the chosen template, subject, free text and links. The unsubscribe link SHALL be shown as a placeholder that does nothing. A link to the plain-text version SHALL be offered. The preview SHALL be visible only to the edition's owner.
+
+#### Scenario: Preview
+- **WHEN** a user with two links and a free text clicks `Preview`
+- **THEN** a new tab shows the newsletter title, header, free text, both links in the template's layout and the footer
+
+#### Scenario: Another user
+- **WHEN** user B requests user A's preview URL
+- **THEN** the response is 404
+
+### Requirement: An edition is sent to the confirmed recipients
+`Send` SHALL ask for confirmation, naming the number of confirmed recipients. Sending SHALL require at least one link, at least one confirmed recipient and a verified email on the user's account. Otherwise `Send` SHALL be disabled with the missing item named. Once confirmed, the edition SHALL be frozen with its rendered content and sent date, and a new empty current edition SHALL start.
+
+#### Scenario: Send
+- **WHEN** a user with three confirmed recipients and two pending ones sends edition 1
+- **THEN** the dialog says it goes to 3 recipients, each of the three gets one mail, the pending ones get none, and edition 2 starts empty
+
+#### Scenario: Nothing to send
+- **WHEN** the current edition has no links, or the user has no confirmed recipient, or no verified email
+- **THEN** `Send` is disabled and the page says which of these is missing
+
+#### Scenario: Double click
+- **WHEN** a user submits `Send` twice in quick succession
+- **THEN** the edition is sent once and each recipient gets one mail
+
+### Requirement: Edition mails are personal and safe to receive
+Each recipient SHALL get a separate message, with no other recipient's address visible. The message SHALL have an HTML and a plain-text part, the edition's subject, the installation's sender address with the template's newsletter title as sender name, the user's verified email as reply address, a personal unsubscribe link, and `List-Unsubscribe` and `List-Unsubscribe-Post` headers. It SHALL load no remote resources other than the link pictures.
+
+#### Scenario: Headers
+- **WHEN** an edition is sent to `a@example.com` by a user whose verified email is `curator@example.org`
+- **THEN** the message to `a@example.com` has only that address in `To`, `Reply-To: curator@example.org`, and a `List-Unsubscribe` URL that unsubscribes only `a@example.com`
+
+#### Scenario: Plain-text part
+- **WHEN** the message is viewed in a plain-text mail client
+- **THEN** it shows the free text, each link's title and URL, the footer and the unsubscribe URL
+
+### Requirement: Delivery runs in the background once per recipient
+Sending SHALL be queued, with at most one delivery per edition and recipient, even when jobs are retried. The edition SHALL show how many messages are sent, pending and failed. A failed message SHALL be retried by the queue and then shown as failed, without being sent again by any later action. A recipient who unsubscribes before their message is sent SHALL NOT get it.
+
+#### Scenario: Progress
+- **WHEN** an edition to 100 recipients is being delivered and a user opens it
+- **THEN** it shows the counts of sent, pending and failed messages, updated without a manual reload
+
+#### Scenario: Retried job
+- **WHEN** a delivery job is run twice for the same recipient
+- **THEN** the recipient gets one message
+
+### Requirement: Past editions are read-only
+The newsletter page SHALL list the sent editions, newest first, with number, subject, sent date and recipient count. Opening one SHALL show its frozen content as it was sent, together with its delivery counts. Past editions, their links and their content SHALL NOT be changeable by any request. Later changes to templates SHALL NOT change past editions.
+
+#### Scenario: View a past edition
+- **WHEN** a user opens edition 2 from the list of past editions
+- **THEN** the content sent in edition 2 is shown, with no edit, remove, enhance or send controls
+
+#### Scenario: Change attempt
+- **WHEN** a request tries to change the free text of, or remove a link from, a sent edition
+- **THEN** it is rejected and the edition is unchanged
+
+#### Scenario: Template edited later
+- **WHEN** the template used by edition 2 gets a new accent colour
+- **THEN** edition 2 still shows the colour it was sent with
+
+### Requirement: The newsletter is per user
+Editions, templates, recipients and deliveries SHALL belong to one user. Every newsletter page and request SHALL apply to the signed-in user's newsletter only.
+
+#### Scenario: Other user's edition
+- **WHEN** user B requests user A's past edition or tries to remove a link from it
+- **THEN** the response is 404 and nothing changes
+
+### Requirement: The newsletter is part of the account export and deletion
+The account export SHALL include the user's templates, every edition with its subject, free text, links, template and sent date, and the recipients with their status and confirmation and unsubscribe times. Deleting an account SHALL delete all of the user's newsletter data, including queued deliveries that were not sent yet.
+
+#### Scenario: Export
+- **WHEN** a user with one sent edition and two recipients downloads their data
+- **THEN** the file contains the edition with its links and the two recipients with their status
+
+#### Scenario: Deletion during delivery
+- **WHEN** a user deletes their account while an edition is still being delivered
+- **THEN** no further messages of that edition are sent
