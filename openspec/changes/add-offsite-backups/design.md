@@ -45,7 +45,7 @@ The tar output is piped through gzip and then into PHP. PHP encrypts with libsod
 - The file header is `RSSBK1`, then the salt, the pwhash parameters and the secretstream header.
 - The last chunk is tagged `FINAL`, so truncation is detected.
 
-The encrypted stream goes straight into a multipart upload through Flysystem's `writeStream`.
+`BackupCipher::encryptingStream()` returns a readable stream that encrypts while it is read (a Guzzle `PumpStream` exposed as a PHP resource), and it goes straight into a multipart upload through Flysystem's `writeStream`. `BackupCipher::decrypt()` writes each chunk only after it was authenticated. PHP stream filters were the first idea, but they can't throw a clear error in the middle of a stream.
 - *Alternative: age or GPG binaries.* Rejected. Another binary and key format in the image, for a pipeline PHP's sodium does well.
 - *Alternative: S3 server-side encryption.* Rejected. The storage provider could still read the data.
 

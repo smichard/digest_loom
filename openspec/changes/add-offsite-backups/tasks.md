@@ -8,7 +8,7 @@
 
 ## 2. Encryption
 
-- [ ] 2.1 Add a streaming `BackupCipher` (Argon2id key derivation, secretstream XChaCha20-Poly1305 in 1 MiB chunks, `RSSBK1` header, `FINAL` tag; design §2) with encrypt and decrypt stream filters. Verify unit tests for a round trip of a 5 MiB stream in constant memory, a wrong passphrase failing before any output, truncation being detected, and a modified byte being detected
+- [x] 2.1 Add a streaming `BackupCipher` (Argon2id key derivation, secretstream XChaCha20-Poly1305 in 1 MiB chunks, `RSSBK1` header, `FINAL` tag; design §2) with a readable encrypting stream and a streaming decrypt. Verify unit tests for a round trip of a 5 MiB stream in constant memory, a wrong passphrase failing before any output, truncation being detected, and a modified byte being detected
 
 ## 3. Backup command
 
