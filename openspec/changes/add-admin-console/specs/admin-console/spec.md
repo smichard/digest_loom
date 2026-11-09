@@ -58,7 +58,7 @@ It SHALL NOT show the content of a user's feeds, stars, share list or settings.
 ### Requirement: Admin actions
 On an account other than their own, an administrator SHALL be able to:
 - suspend it with a reason, and unsuspend it
-- grant or remove a complimentary paid plan, when billing is active
+- grant a complimentary Pro or Premium plan, or remove it, when billing is active
 - set or clear overrides for its feed, star, share list and daily AI generation limits
 - delete it, after typing the account's name
 
@@ -73,8 +73,8 @@ Admins SHALL NOT be able to suspend or delete their own account from the console
 - **THEN** the user's limit is the plan's again, and nothing they saved is removed
 
 #### Scenario: Complimentary plan
-- **WHEN** billing is active and an admin grants a free user the complimentary plan
-- **THEN** the user has the paid plan's limits and features without a subscription, and the Plan menu shows "Pro (complimentary)"
+- **WHEN** billing is active and an admin grants a free user the complimentary Premium plan
+- **THEN** the user has Premium's limits and features without a subscription, and the Plan menu shows "Premium (complimentary)"
 
 #### Scenario: Delete
 - **WHEN** an admin types the account name of a subscribed user and deletes the account
@@ -85,7 +85,7 @@ Admins SHALL NOT be able to suspend or delete their own account from the console
 - **THEN** it is refused with "You can't suspend or delete your own account here."
 
 ### Requirement: Limit overrides take precedence over the plan
-A limit override set by an administrator SHALL replace that one limit of the user's plan, with `0` meaning unlimited as for the configured limits. A complimentary plan SHALL entitle the paid plan regardless of subscription state.
+A limit override set by an administrator SHALL replace that one limit of the user's plan, with `0` meaning unlimited as for the configured limits. A complimentary plan SHALL entitle its plan, Pro or Premium, regardless of subscription state. A subscription to a higher plan SHALL win over a lower complimentary one.
 
 #### Scenario: Override on the free plan
 - **WHEN** billing is active and an admin sets a star limit override of 2000 for a free user

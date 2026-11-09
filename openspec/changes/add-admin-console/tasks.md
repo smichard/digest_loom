@@ -16,13 +16,13 @@
 
 ## 3. Overrides and complimentary plan
 
-- [ ] 3.1 Add `users.comp_plan` and the four nullable limit override columns, and apply them in `Entitlements::for()` (design §3). Verify unit tests for "Override a limit", "Clear an override", "Override on the free plan", a complimentary plan with billing active and inactive, and `0` as unlimited
+- [ ] 3.1 Add `users.comp_plan` (`pro` or `premium`) and the four nullable limit override columns, and apply them in `Entitlements::for()` (design §3). Verify unit tests for "Override a limit", "Clear an override", "Override on the free plan", a complimentary Pro and Premium plan with billing active and inactive, a Premium subscription winning over a complimentary Pro, and `0` as unlimited
 
 ## 4. Admin actions and audit log
 
 - [ ] 4.1 Add the `admin_audit_log` table and an append-only `AdminAuditEntry` model (design §5). Verify a test that the model has no update path and that entries survive deleting the admin and the target
 - [ ] 4.2 Extract `AccountDeleter::delete()` from the foundation's deletion controller and use it there. Verify the existing account-deletion tests pass unchanged
-- [ ] 4.3 Add the admin action endpoints (suspend with reason, unsuspend, comp grant/remove, limit set/clear, delete with typed name), each writing its audit entry in the same transaction and refusing actions on yourself. Verify feature tests for every action, its audit entry, the "Delete" and "Not on yourself" scenarios, and the "Recorded suspension" and "After deletion" scenarios
+- [ ] 4.3 Add the admin action endpoints (suspend with reason, unsuspend, comp grant with the plan (Pro or Premium)/remove, limit set/clear, delete with typed name), each writing its audit entry in the same transaction and refusing actions on yourself. Verify feature tests for every action, its audit entry, the "Delete" and "Not on yourself" scenarios, and the "Recorded suspension" and "After deletion" scenarios
 
 ## 5. Console UI
 

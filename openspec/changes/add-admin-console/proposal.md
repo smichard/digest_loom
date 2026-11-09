@@ -19,7 +19,7 @@ Every such action on someone else's account must be traceable, both for the oper
   - It does not show users' feeds, stars, share texts or settings.
 - **Admin actions** on an account other than their own:
   - suspend (with a reason) and unsuspend
-  - grant or remove a complimentary paid plan, when billing is active
+  - grant a complimentary Pro or Premium plan, or remove it, when billing is active
   - override that account's feed, star, share list and daily AI limits
   - delete the account, with the same effects as self-deletion, including cancelling its subscription
 - **Suspension:** a suspended account can't sign in by any method, and its open sessions and remember cookies end. Its `/favorites` feed and digest stop. Its data is kept until it is unsuspended or deleted.
@@ -41,7 +41,7 @@ Every such action on someone else's account must be traceable, both for the oper
   - `add-email-account-foundation`, for verified emails and account deletion.
   - `add-paddle-billing`, for `Entitlements`, which overrides and complimentary plans extend. Without billing, the plan column and the complimentary plan action are hidden.
 - **Code:**
-  - Columns on `users`: `suspended_at`, `suspension_reason`, `comp_plan`, `oidc_admin`, and limit overrides.
+  - Columns on `users`: `suspended_at`, `suspension_reason`, `comp_plan` (`pro` or `premium`), `oidc_admin`, and limit overrides.
   - An `admin_audit_log` table, an `Admin` gate and middleware, and a suspension check in every sign-in path plus a middleware for existing sessions.
   - `AdminController` and an `Admin.vue` page.
   - The backup endpoints and a scheduler entry that starts a requested backup, using `add-offsite-backups` (already implemented).

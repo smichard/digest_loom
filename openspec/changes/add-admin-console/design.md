@@ -51,8 +51,8 @@ Further effects:
 - The foundation's mail base refuses non-deletion mail to suspended users.
 
 ### 3. Overrides and complimentary plan
-Columns: `users.comp_plan` (boolean) and nullable integer overrides `limit_feeds`, `limit_starred`, `limit_shared`, `limit_ai_per_day`.
-- `Entitlements::for()` treats `comp_plan` as entitling the paid plan.
+Columns: `users.comp_plan` (nullable string: `pro` or `premium`, the plan keys of `add-paddle-billing`) and nullable integer overrides `limit_feeds`, `limit_starred`, `limit_shared`, `limit_ai_per_day`.
+- `Entitlements::subscribedPlan()` returns the higher of the entitling subscription's plan and `comp_plan`, using `Entitlements::plan($name)` to build it. `add-paddle-billing` resolves the plan from the subscription's price and memoises the plan key per user, so the override hooks in there.
 - After resolving plan limits, a non-null override replaces the corresponding limit (`0` = unlimited).
 - When billing is inactive, the complimentary plan has no effect and is hidden. Overrides still apply on top of `LIMIT_*`.
 
@@ -66,7 +66,7 @@ The `admin_audit_log` table has:
 - `id`, `created_at`
 - `admin_user_id` (nullable, no FK cascade), `admin_name`, `admin_email`
 - `target_user_id` (nullable, no FK), `target_name`, `target_email`
-- `action` (`suspended`, `unsuspended`, `comp_granted`, `comp_removed`, `limit_set`, `limit_cleared`, `deleted`)
+- `action` (`suspended`, `unsuspended`, `comp_granted`, `comp_removed`, `limit_set`, `limit_cleared`, `deleted`, `backup_requested`)
 - `details` (JSON: reason, or `{field, old, new}`), `ip`
 
 Names and emails are copied in, so entries stay meaningful after deletions. Writes happen in the same transaction as the action. The model has no update or delete paths, and no route modifies the table. Retention is left to the operator (README notes the personal data it contains).
