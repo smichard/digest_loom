@@ -12,10 +12,10 @@
 
 ## 3. Backup command
 
-- [ ] 3.1 Implement `rss:backup`: lock, `VACUUM INTO` the snapshot, write the manifest, stream tar → gzip → cipher → multipart upload to a `.partial` key, then rename, and record the run (design §1, §3, §5). Verify feature tests against the S3 service from task 1.3 for "Consistent while in use" (concurrent writes during the run), the object name format and the "Overlap" scenario
-- [ ] 3.2 Add retention (design §4). Verify unit tests with fixed object lists for the "After 10 days" and "Foreign objects" scenarios and the cleanup of stale `.partial` objects
-- [ ] 3.3 Verify the "Failed upload" scenario: wrong credentials produce a failed run with the storage error, a log warning, and no final-named object
-- [ ] 3.4 Schedule the daily backup and the pruning of old run records in `routes/console.php`. Verify that `php artisan schedule:list` shows them at `BACKUP_TIME` and that nothing is scheduled when backups aren't configured
+- [x] 3.1 Implement `rss:backup`: lock, `VACUUM INTO` the snapshot, write the manifest, stream tar → gzip → cipher → multipart upload to a `.partial` key, then rename, and record the run (design §1, §3, §5). Verify feature tests against the S3 service from task 1.3 for "Consistent while in use" (concurrent writes during the run), the object name format and the "Overlap" scenario
+- [x] 3.2 Add retention (design §4). Verify unit tests with fixed object lists for the "After 10 days" and "Foreign objects" scenarios and the cleanup of stale `.partial` objects
+- [x] 3.3 Verify the "Failed upload" scenario: wrong credentials produce a failed run with the storage error, a log warning, and no final-named object
+- [x] 3.4 Schedule the daily backup and the pruning of old run records in `routes/console.php`. Verify that `php artisan schedule:list` shows them at `BACKUP_TIME` and that nothing is scheduled when backups aren't configured
 
 ## 4. List, verify and restore
 

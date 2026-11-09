@@ -34,6 +34,8 @@
 The temp directory lives on the storage volume (`/app/storage/backup-tmp`), not `/tmp`, so a large database doesn't fill the container's tmpfs. It is removed after the run.
 
 ### 2. Archive and encryption pipeline
+The stored images are first mirrored into the work folder as hard links, which is the same volume and costs no space. A file deleted while the backup runs, for example by unstarring or pruning, therefore stays readable for `tar` and the manifest checksums. Files are copied where hard links fail.
+
 The archive is `tar` (via Symfony Process) over:
 - the snapshot
 - `storage/app/public`
