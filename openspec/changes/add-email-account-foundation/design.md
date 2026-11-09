@@ -109,6 +109,8 @@ Each message is a queued `Mailable` with its own Blade `html` and `text` views. 
 3. After commit, delete the collected thumbnail files and queue the deletion notice if there was a verified email.
 4. `Auth::logout()`, invalidate the session, and return the login redirect.
 
+*Implemented with* `logoutCurrentDevice()` instead of `Auth::logout()`: `logout()` saves a new remember token on the user, which on the deleted model would insert the row again. For email accounts the transaction also deletes the address's pending `sign_in` links, since a sign-up link has no `user_id` for the cascade to follow. The deletion notice carries only the account name, because the user row no longer exists when the queue sends it.
+
 Other browsers fall out on their next request, because the session guard and the recaller can no longer find the user. SQLite `AUTOINCREMENT` ids are not reused, so cached rate-limiter keys such as `ai-gen:{id}` and any queued share-text job for the deleted user just expire or find nothing.
 
 - *Alternative: soft delete with a grace period.* Rejected for now (see Non-Goals). It complicates every query and conflicts with "deleted means gone".

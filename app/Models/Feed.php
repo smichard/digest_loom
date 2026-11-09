@@ -38,4 +38,17 @@ class Feed extends Model
     {
         return $this->hasMany(Post::class);
     }
+
+    /**
+     * Mark those of the given feeds that nobody follows any more. rss:prune-unfollowed-feeds deletes them after a
+     * grace period, unless they are followed again.
+     * @param int[] $feedIds
+     */
+    public static function markUnfollowed(array $feedIds): void
+    {
+        self::query()
+            ->whereIn('id', $feedIds)
+            ->whereNotIn('id', UserFeed::query()->select('feed_id'))
+            ->update(['followers_lost_at' => now()]);
+    }
 }

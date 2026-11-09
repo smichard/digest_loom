@@ -240,10 +240,7 @@ class SettingsController extends Controller
 
             // A feed without followers is deleted after a grace period (rss:prune-unfollowed-feeds), unless followed again
             Feed::query()->whereIn('id', $feedIds)->whereNotNull('followers_lost_at')->update(['followers_lost_at' => null]);
-            Feed::query()
-                ->whereIn('id', array_diff($previousFeedIds, $feedIds))
-                ->whereNotIn('id', UserFeed::query()->select('feed_id'))
-                ->update(['followers_lost_at' => now()]);
+            Feed::markUnfollowed(array_diff($previousFeedIds, $feedIds));
         });
 
         return response()->noContent();

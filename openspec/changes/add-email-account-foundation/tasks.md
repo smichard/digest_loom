@@ -44,11 +44,11 @@
 
 ## 6. Account deletion
 
-- [ ] 6.1 Extract the "mark feeds without followers" logic from `SettingsController::updateFeeds` into one method and use it there. Verify the existing feed and prune tests still pass unchanged
-- [ ] 6.2 Add `DELETE /settings/account` (authenticated, `throttle:write`) with the typed name confirmation, implementing design §10: collect, delete in a transaction, mark orphaned feeds, delete thumbnail copies after commit, queue the notice, log out. Verify feature tests for "Confirmed", "Wrong confirmation", "Shared feed kept", "Last follower", "Thumbnail copies" and "Deleting the local account starts it empty"
-- [ ] 6.3 Verify with feature tests that a second session and a remember cookie of the deleted account are signed out on their next request, and that its `/favorites?token=…` returns 404
-- [ ] 6.4 Add the "account deleted" mail and send it only for a verified email with mail configured. Verify tests for verified, unverified and mail-not-configured accounts with `Mail::fake()`
-- [ ] 6.5 Add the inline "Delete account" form to the Account section of `Settings.vue` (permanent-deletion warning, suggestion to download data first, typed name, no browser `confirm()`), and document deletion in README. Verify with `npm test` and a feature test
+- [x] 6.1 Extract the "mark feeds without followers" logic from `SettingsController::updateFeeds` into one method and use it there. Verify the existing feed and prune tests still pass unchanged
+- [x] 6.2 Add `DELETE /settings/account` (authenticated, `throttle:write`) with the typed name confirmation, implementing design §10: collect, delete in a transaction, mark orphaned feeds, delete thumbnail copies after commit, queue the notice, log out. Verify feature tests for "Confirmed", "Wrong confirmation", "Shared feed kept", "Last follower", "Thumbnail copies" and "Deleting the local account starts it empty" (it signs out with `logoutCurrentDevice()`, not `Auth::logout()`, and also deletes the address's pending sign-in links; see design §10)
+- [x] 6.3 Verify with feature tests that a second session and a remember cookie of the deleted account are signed out on their next request, and that its `/favorites?token=…` returns 404
+- [x] 6.4 Add the "account deleted" mail and send it only for a verified email with mail configured. Verify tests for verified, unverified and mail-not-configured accounts with `Mail::fake()`
+- [x] 6.5 Add the inline "Delete account" form to the Account section of `Settings.vue` (permanent-deletion warning, suggestion to download data first, typed name, no browser `confirm()`), and document deletion in README. Verify with `npm test` and a feature test (the request is `deleteAccount()` in `resources/js/account.js`, covered by `tests/js/account.test.js`)
 
 ## 7. Spec and integration checks
 

@@ -40,6 +40,11 @@ final class RouteProtectionTest extends TestCase
             'save ai' => ['PUT', '/settings/ai'],
             'account menu' => ['GET', '/settings/account'],
             'regenerate feed token' => ['POST', '/settings/account/feed-token'],
+            'change email' => ['PUT', '/settings/account/email'],
+            'email confirmation page' => ['GET', '/settings/account/email/some-token'],
+            'confirm email' => ['POST', '/settings/account/email/some-token'],
+            'export data' => ['GET', '/settings/account/export'],
+            'delete account' => ['DELETE', '/settings/account'],
             'feed reload' => ['GET', '/feed'],
             'logout' => ['POST', '/logout'],
         ];

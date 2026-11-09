@@ -53,6 +53,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::delete('/share', [SharePostController::class, 'destroy']);
         Route::post('/share/retry', [SharePostController::class, 'retry']);
         Route::post('/settings/account/feed-token', [AccountController::class, 'regenerateFeedToken']);
+        Route::delete('/settings/account', [AccountController::class, 'destroy']);
         Route::put('/settings/account/email', [AccountEmailController::class, 'update']);
         Route::post('/settings/account/email/{token}', [AccountEmailController::class, 'confirm']);
         Route::put('/settings', [SettingsController::class, 'update']);

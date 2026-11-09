@@ -301,6 +301,21 @@
                 </div>
 
                 <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="signOut">Sign out</button>
+
+                <!-- Confirmed by typing the name in the form itself, not with a browser dialog -->
+                <form class="border-t border-gray-200 dark:border-dark-raised pt-8" novalidate @submit.prevent="removeAccount">
+                    <h3 class="font-bold mb-1 dark:text-gray-400">Delete account</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Permanently deletes your account with its feeds list, starred posts, share list and settings. This can't be undone. Download your data first if you want to keep a copy.</p>
+                    <label for="delete-confirm" class="block text-sm text-gray-900 dark:text-gray-400 mb-1">Type your account name <strong class="break-all">{{ account.name }}</strong> to confirm</label>
+                    <div class="flex gap-2">
+                        <input id="delete-confirm" type="text" v-model="deleteForm.confirm" autocomplete="off" spellcheck="false" :aria-invalid="deleteForm.error ? 'true' : null"
+                               class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
+                               :class="deleteForm.error ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                        <button type="submit" :disabled="deleteForm.busy || deleteForm.confirm === ''"
+                                class="rounded-sm border-2 px-4 py-1 font-bold text-red-700 border-red-300 hover:bg-red-50 dark:text-red-400 dark:border-red-900 dark:hover:bg-dark-raised disabled:opacity-50">Delete account</button>
+                    </div>
+                    <p v-if="deleteForm.error" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{{ deleteForm.error }}</p>
+                </form>
             </div>
         </div>
     </div>
@@ -309,7 +324,7 @@
     import {router} from "@inertiajs/vue3";
     import {NOT_SAVED, requestJson} from "../http";
     import TagsHint from "../Parts/TagsHint.vue";
-    import {signOut} from "../account";
+    import {deleteAccount, signOut} from "../account";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
 
     const MENU = [
@@ -396,6 +411,7 @@
                 aiForm: aiFormFrom(this.ai),
                 feedUrl: this.account?.feed_url || '',
                 emailForm: {email: '', message: '', error: '', busy: false},
+                deleteForm: {confirm: '', error: '', busy: false},
                 themeOptions: [
                     {value: 'system', label: 'System'},
                     {value: 'light', label: 'Light'},
@@ -580,6 +596,11 @@
                 if (result.ok) {
                     this.emailForm.email = '';
                 }
+            },
+            async removeAccount() {
+                this.deleteForm.busy = true;
+                this.deleteForm.error = await deleteAccount(this.deleteForm.confirm);
+                this.deleteForm.busy = false;
             },
             async regenerateFeedUrl() {
                 this.saving = true;
