@@ -105,3 +105,12 @@ Deviations from the plan above, found while implementing it on the current code.
 - `PUT /settings/digest` accepts only tags that the user's feeds have. The menu leaves out saved tags that no feed has any more, so the next save doesn't fail on them.
 - The Digest menu sits between Social Media and Account. The JS tests cover modules, not components, so the form logic (browser time zone default, the tag scope, the summary only with a provider) is in `resources/js/digest.js` with its own tests. When the browser's time zone isn't one PHP knows, the menu suggests UTC.
 - The switch can't be turned on without a verified email, but a digest that is already on can still be turned off.
+
+### Scheduling and exactly-once delivery (group 2)
+- A digest switched on (or its settings saved) after a due time starts with the next due time. Otherwise `latestDue()` would send last Monday's weekly digest at once when a user saves on Wednesday, against the "Weekly on Monday" scenario. The time of the last save is the `updated_at` of the `digest_enabled` settings row, which every save of the menu writes.
+- `latestDue()` is never more than one period back, so "only the latest due period, not sent late" needs no extra check. It takes the frequency, weekday, hour and time zone instead of the settings object, so it is a pure function with unit tests that need no database. `previous()` gives the due time one period earlier, used as the boundary of the first digest.
+- PHP resolves a repeated local hour (fall back) to its second occurrence. `DigestSchedule` moves it to the first one, as planned.
+- `SendDigestJob` has `$timeout = 75` instead of 90, because the database queue's `retry_after` is 90 seconds and a job must time out before it can be handed to a second worker. It has 3 tries with the account mail's backoff, and a final failure marks the delivery `failed`.
+- `rss:send-digests` is always scheduled (every 15 minutes, without overlapping) and exits at once while digests are not available, so `schedule:list` shows it on every installation.
+- The digest deliveries are deleted with the account through the foreign key (`cascadeOnDelete`); the account deletion test checks this.
+- Task 2.4 (exactly one mail across two scheduler runs and a retried job) needs the mail, so its test is part of group 3.

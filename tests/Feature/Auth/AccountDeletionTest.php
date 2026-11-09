@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Config\AppSettings;
 use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
+use App\Models\DigestDelivery;
 use App\Models\Feed;
 use App\Models\Post;
 use App\Models\Setting;
@@ -178,6 +179,22 @@ final class AccountDeletionTest extends TestCase
 
         $this->assertEquals(['erin@example.org'], AccountToken::query()->pluck('email')->all());
         $this->assertNotNull(AccountToken::findUsable(AccountToken::SIGN_IN, $other));
+    }
+
+    public function test_digest_settings_and_deliveries_are_deleted(): void
+    {
+        $dana = User::factory()->create(['name' => 'dana', 'email_verified_at' => now()]);
+        $erin = User::factory()->create(['name' => 'erin']);
+        foreach ([$dana, $erin] as $user) {
+            (new AppSettings($user))->save(['digest_enabled' => '1', 'digest_hour' => '7']);
+            $user->digestDeliveries()->create(['period_start' => now()->startOfHour(), 'status' => DigestDelivery::SENT]);
+        }
+
+        $this->actingAsUser($dana);
+        $this->deleteAccount('dana')->assertOk();
+
+        $this->assertEquals([$erin->id], DigestDelivery::query()->pluck('user_id')->all());
+        $this->assertEquals([$erin->id, $erin->id], Setting::query()->pluck('user_id')->all());
     }
 
     public function test_other_sessions_and_remember_cookies_are_signed_out(): void

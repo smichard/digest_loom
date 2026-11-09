@@ -81,6 +81,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<DigestDelivery, $this>
+     */
+    public function digestDeliveries(): HasMany
+    {
+        return $this->hasMany(DigestDelivery::class);
+    }
+
+    /**
      * @return HasMany<Setting, $this>
      */
     public function settings(): HasMany

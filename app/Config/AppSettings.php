@@ -8,6 +8,7 @@ use App\Share\Network;
 use DateTimeZone;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 
@@ -393,6 +394,21 @@ class AppSettings
     public function digestAiSummary(): bool
     {
         return $this->saved('digest_ai_summary') === '1';
+    }
+
+    /**
+     * When the digest settings were last saved. Due times before it are not sent, so a digest switched on after
+     * today's hour starts with the next one.
+     */
+    public function digestSavedAt(): ?Carbon
+    {
+        try {
+            $time = $this->user->settings()->where('key', 'digest_enabled')->value('updated_at');
+        } catch (QueryException) {
+            return null;
+        }
+
+        return $time === null ? null : Carbon::parse($time);
     }
 
     /**

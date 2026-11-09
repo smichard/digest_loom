@@ -10,9 +10,9 @@
 
 ## 2. Scheduling and exactly-once delivery
 
-- [ ] 2.1 Add the `digest_deliveries` migration with the unique `(user_id, period_start)` index and a `DigestDelivery` model. Verify that the migration round-trips
-- [ ] 2.2 Add a `DigestSchedule::latestDue(settings, now)` helper for daily and weekly due times in the user's time zone, including DST gaps and overlaps (design §2). Verify unit tests for Berlin spring-forward and fall-back days, weekly wrap-around, and "not due yet"
-- [ ] 2.3 Add `rss:send-digests` (every 15 minutes in `routes/console.php`). It selects eligible users, inserts `pending` deliveries, catches unique violations, skips periods older than one period, and queues `SendDigestJob`. Verify feature tests: two runs in one period queue one job; a user without a verified email or with digests off is skipped; `schedule:list` shows the command
+- [x] 2.1 Add the `digest_deliveries` migration with the unique `(user_id, period_start)` index and a `DigestDelivery` model. Verify that the migration round-trips
+- [x] 2.2 Add a `DigestSchedule::latestDue(settings, now)` helper for daily and weekly due times in the user's time zone, including DST gaps and overlaps (design §2). Verify unit tests for Berlin spring-forward and fall-back days, weekly wrap-around, and "not due yet"
+- [x] 2.3 Add `rss:send-digests` (every 15 minutes in `routes/console.php`). It selects eligible users, inserts `pending` deliveries, catches unique violations, skips periods older than one period, and queues `SendDigestJob`. Verify feature tests: two runs in one period queue one job; a user without a verified email or with digests off is skipped; `schedule:list` shows the command
 - [ ] 2.4 Verify with a test that the "Due time" scenario sends exactly one digest when the command runs at 07:00 and 07:15 and the job runs twice (simulated retry)
 
 ## 3. Content and mail
