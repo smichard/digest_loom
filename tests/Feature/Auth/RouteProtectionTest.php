@@ -53,6 +53,8 @@ final class RouteProtectionTest extends TestCase
             'export data' => ['GET', '/settings/account/export'],
             'delete account' => ['DELETE', '/settings/account'],
             'feed reload' => ['GET', '/feed'],
+            'checkout' => ['GET', '/billing/checkout'],
+            'checkout page' => ['GET', '/billing/pay'],
             'logout' => ['POST', '/logout'],
         ];
     }

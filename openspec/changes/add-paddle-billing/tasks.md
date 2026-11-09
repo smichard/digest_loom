@@ -18,9 +18,9 @@
 
 ## 4. Checkout
 
-- [ ] 4.1 Add `GET /billing/checkout?plan=…&interval=…` (authenticated, verified email required) that ensures the customer, creates the transaction and redirects to `checkout.url`. Verify the "Without verified email" scenario and a faked successful redirect
-- [ ] 4.2 Add `GET /billing/pay` (a Blade page loading Paddle.js and `billing.js` with `data-` attributes and no inline script) and `resources/js/billing.js` (initialize Paddle, success URL `/settings/plan?checkout=success`). Verify a feature test of the page markup and Vitest tests for the module's initialization arguments
-- [ ] 4.3 Check Paddle's current CSP guidance for Paddle.js. Build `CSP_BILLING_HEADER` in `docker/run.sh` and set it only for `/billing/pay` in the Caddyfile (design §6). Verify with `curl -I` against the built image that `/billing/pay` carries Paddle's sources and `/settings/plan` carries the unchanged policy (the "Checkout page only" scenario)
+- [x] 4.1 Add `GET /billing/checkout?plan=…&interval=…` (authenticated, verified email required) that ensures the customer, creates the transaction and redirects to `checkout.url`. Verify the "Without verified email" scenario and a faked successful redirect
+- [x] 4.2 Add `GET /billing/pay` (a Blade page loading Paddle.js and `billing.js` with `data-` attributes and no inline script) and `resources/js/billing.js` (initialize Paddle, success URL `/settings/plan?checkout=success`). Verify a feature test of the page markup and Vitest tests for the module's initialization arguments
+- [x] 4.3 Check Paddle's current CSP guidance for Paddle.js. Build `CSP_BILLING_HEADER` in `docker/run.sh` and set it only for `/billing/pay` in the Caddyfile (design §6). Verify with `curl -I` against the built image that `/billing/pay` carries Paddle's sources and `/settings/plan` carries the unchanged policy (the "Checkout page only" scenario)
 
 ## 5. Plan menu and customer portal
 

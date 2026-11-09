@@ -9,17 +9,22 @@ http://:{$SERVER_PORT:8080} {
     encode gzip
 
     # Security headers on every response, including static files under /storage/ and /build/.
-    # CSP_HEADER (the CSP with CSP_EXTRA applied) and X_FRAME_OPTIONS_HEADER are built in run.sh.
+    # CSP_HEADER (the CSP with CSP_EXTRA applied), CSP_BILLING_HEADER and X_FRAME_OPTIONS_HEADER are built in run.sh.
     header {
         X-Content-Type-Options "nosniff"
         Referrer-Policy "strict-origin-when-cross-origin"
         {$X_FRAME_OPTIONS_HEADER}
         Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
         Cross-Origin-Opener-Policy "same-origin"
-        Content-Security-Policy "{$CSP_HEADER}"
         -Server
         -X-Powered-By
     }
+
+    # The billing checkout page alone allows Paddle.js; the two matchers exclude each other, so no ordering applies
+    @billing_checkout path /billing/pay
+    header @billing_checkout Content-Security-Policy "{$CSP_BILLING_HEADER}"
+    @not_billing_checkout not path /billing/pay
+    header @not_billing_checkout Content-Security-Policy "{$CSP_HEADER}"
 
     # Caddy replaces X-Forwarded-For/-Proto/-Host from untrusted clients, but passes the others through
     @untrusted_proxy not remote_ip {$CADDY_TRUSTED_PROXIES}

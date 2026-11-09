@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountEmailController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\DigestUnsubscribeController;
 use App\Http\Controllers\EmailSignInController;
@@ -56,6 +57,9 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'digest', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);
+        // 404 unless billing is active
+        Route::get('/billing/checkout', [BillingController::class, 'checkout']);
+        Route::get('/billing/pay', [BillingController::class, 'pay']);
     });
 
     Route::middleware('throttle:write')->group(function () {

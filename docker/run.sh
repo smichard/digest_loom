@@ -40,6 +40,39 @@ build_csp_header() {
 
 build_csp_header
 
+# Prints the policy $1 with the sources $3 added to directive $2, which is appended when the policy lacks it.
+add_csp_sources() {
+    result=""
+    found=""
+    set -f
+    old_ifs=$IFS
+    IFS=';'
+    for directive in $1; do
+        directive=$(printf '%s' "$directive" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+        [ -n "$directive" ] || continue
+        if [ "${directive%% *}" = "$2" ]; then
+            directive="${directive} $3"
+            found=1
+        fi
+        result="${result}; ${directive}"
+    done
+    IFS=$old_ifs
+    set +f
+    [ -n "$found" ] || result="${result}; $2 $3"
+    printf '%s' "${result#; }"
+}
+
+# The billing checkout page (/billing/pay, see the Caddyfile) additionally allows what Paddle.js needs: its script
+# from Paddle's CDN, the checkout frame and its API calls. Paddle publishes no CSP list; these are the documented
+# script origin and the checkout hosts, verified in the sandbox check. CSP_EXTRA is already applied.
+PADDLE_SCRIPT_SOURCES="https://cdn.paddle.com"
+PADDLE_FRAME_SOURCES="https://buy.paddle.com https://sandbox-buy.paddle.com"
+PADDLE_CONNECT_SOURCES="https://*.paddle.com"
+CSP_BILLING_HEADER=$(add_csp_sources "$CSP_HEADER" script-src "$PADDLE_SCRIPT_SOURCES")
+CSP_BILLING_HEADER=$(add_csp_sources "$CSP_BILLING_HEADER" frame-src "$PADDLE_FRAME_SOURCES")
+CSP_BILLING_HEADER=$(add_csp_sources "$CSP_BILLING_HEADER" connect-src "$PADDLE_CONNECT_SOURCES")
+export CSP_BILLING_HEADER
+
 # Caddy trusts the same proxies as Laravel (TRUSTED_PROXIES), so it keeps their X-Forwarded-* headers
 case "${TRUSTED_PROXIES:-}" in
     "") CADDY_TRUSTED_PROXIES="private_ranges" ;;
