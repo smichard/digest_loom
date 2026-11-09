@@ -490,7 +490,7 @@ DIGEST_ENABLED=true
 - The scheduler checks every 15 minutes which digests are due, so a digest arrives within 15 minutes after the chosen hour. The queue worker sends it (see [Email](#email)). Each user gets at most one digest per day or week, also when the scheduler or the worker runs twice or restarts. A digest missed because the server was down for longer than a whole period is skipped, and the next one covers its posts.
 - A digest lists up to 30 posts first seen since the previous digest, newest first and with duplicates collapsed as in the app. Nothing is sent when there is nothing new.
 - The AI summary uses the user's own provider and key from the Social Media menu and counts as one of their [daily AI generations](#limits). When the provider fails or no generation is left, the digest goes out without it.
-- Every digest has an unsubscribe link that works without signing in, and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail clients can offer one-click unsubscribing.
+- Every digest has an unsubscribe link that works without signing in: it opens a page with a "Turn off digest" button, so link scanners that open links don't unsubscribe anyone. The link is signed with the application key and never expires; changing `APP_KEY` makes the links in older digests invalid. Each digest also has the `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail clients can offer one-click unsubscribing.
 - Deliverability: send through a proper mail provider (Postmark, SES, Mailgun or your provider's SMTP) with SPF, DKIM and DMARC set up for the `MAIL_FROM_ADDRESS` domain. Bounces and complaints are left to the mail provider's suppression list.
 
 ## Settings

@@ -9,6 +9,7 @@ use App\Config\ConfiguredFeedProvider;
 use App\Digest\Digests;
 use App\Digest\DigestSchedule;
 use App\Digest\DigestSummaryGenerator;
+use App\Http\Controllers\DigestUnsubscribeController;
 use App\Limits\Quota;
 use App\Limits\QuotaExceeded;
 use App\Mail\DigestMail;
@@ -93,7 +94,7 @@ class SendDigestJob implements ShouldQueue
         $summary = $settings->digestAiSummary() && $this->attempts() <= 1 ? $this->summary($summaries, $quota, $user, $settings, $items) : null;
 
         // Sent here, not queued again, so the delivery is sent only once the mailer accepted the message
-        Mail::to($user->email)->sendNow(new DigestMail($settings->digestFrequency(), $items, $more, $summary));
+        Mail::to($user->email)->sendNow(new DigestMail($settings->digestFrequency(), $items, DigestUnsubscribeController::url($user), $more, $summary));
 
         $delivery->update([
             'status' => DigestDelivery::SENT,

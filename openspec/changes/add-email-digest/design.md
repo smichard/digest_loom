@@ -131,3 +131,10 @@ Deviations from the plan above, found while implementing it on the current code.
 - The job checks `hasAiProvider()` before counting a generation, so a provider removed after the summary was switched on costs nothing and makes no request.
 - The summary is only generated on the job's first attempt. A retry after a mail failure sends the digest without a summary instead of paying for a second one.
 - Without the summary a short info line is logged ("Digest sent without its summary", with the reason), so an operator can see why.
+
+### Unsubscribe (group 5)
+- The signature is relative (`URL::signedRoute(..., absolute: false)` behind `MailUrl::to()`, checked with `hasValidRelativeSignature()`), so it covers path and query but not the host. The link then works on APP_URL whatever host the job ran with, and also behind a proxy that presents another host.
+- The route is `/digest/unsubscribe/{user}` with a numeric user ID, without route model binding, so a deleted account's link says "This link is invalid." instead of 404. The POST answers JSON (403 for an invalid link).
+- The CSRF middleware of Laravel 13 is `PreventRequestForgery`; the POST route is excluded from it with `withoutMiddleware()`, all other routes keep the check (tested).
+- The page reuses the shared confirmation page `EmailLink.vue` (purpose `digest_unsubscribe`, "Turn off digest"), as the email link pages do since the foundation. It shows no email address, so a forwarded digest doesn't reveal it. The "Unsubscribe from the email" scenario now says the recipient chooses "Turn off digest", as the design's confirmation page requires.
+- Any valid POST turns the digest off. The `List-Unsubscribe=One-Click` body is not required, since the page's own button posts JSON.

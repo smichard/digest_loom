@@ -21,5 +21,5 @@
 @endsection
 
 @section('reason')
-You're getting this email because you turned on the {{ $frequency }} digest. <a href="{{ $settingsUrl }}" style="color: #6b7280;">Change it in the Digest menu</a>.
+You're getting this email because you turned on the {{ $frequency }} digest. <a href="{{ $settingsUrl }}" style="color: #6b7280;">Change it in the Digest menu</a> or <a href="{{ $unsubscribeUrl }}" style="color: #6b7280;">unsubscribe</a>.
 @endsection

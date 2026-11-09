@@ -92,7 +92,7 @@ When the user includes an AI summary and their AI provider is set up, the digest
 Every digest SHALL contain an unsubscribe link and `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers. Using the link or a one-click POST SHALL turn the user's digest off without signing in. The link SHALL only work for that user's digest.
 
 #### Scenario: Unsubscribe from the email
-- **WHEN** a recipient opens the unsubscribe link in a browser without a session
+- **WHEN** a recipient opens the unsubscribe link in a browser without a session and chooses "Turn off digest"
 - **THEN** the page says the digest is turned off, and no further digest is sent
 
 #### Scenario: Mail client one-click

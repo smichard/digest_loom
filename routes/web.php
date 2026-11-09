@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountEmailController;
+use App\Http\Controllers\DigestUnsubscribeController;
 use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\LoginController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\SharePostController;
 use App\Http\Controllers\StarredFeedController;
 use App\Http\Controllers\StarredPostController;
 use App\Http\Middleware\LimitRememberedSessions;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 // Rate limits (config/limits.php): "read" and "write" per user, or per client IP without a session
@@ -25,6 +27,13 @@ Route::middleware('throttle:read')->group(function () {
     Route::post('/auth/email/{token}', [EmailSignInController::class, 'signIn']);
 });
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 'throttle:write']);
+
+// The digest's unsubscribe link checks its own signature, so it works without a session and, for mail clients'
+// one-click POST, without a CSRF token
+Route::middleware('throttle:read')->group(function () {
+    Route::get('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'show'])->whereNumber('user')->name('digest.unsubscribe');
+    Route::post('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'unsubscribe'])->whereNumber('user')->withoutMiddleware(PreventRequestForgery::class);
+});
 
 // The starred feed checks its own token, so feed readers work without a session
 Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');

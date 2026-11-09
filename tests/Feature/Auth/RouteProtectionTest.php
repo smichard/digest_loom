@@ -3,8 +3,10 @@
 namespace Tests\Feature\Auth;
 
 use App\Auth\LoginMethods;
+use App\Http\Controllers\DigestUnsubscribeController;
 use App\Models\AccountToken;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -15,8 +17,8 @@ final class RouteProtectionTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Routes that work without a session. /favorites checks its own token, the email links theirs. */
-    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}'];
+    /** Routes that work without a session. /favorites checks its own token, the email links theirs, the unsubscribe link its signature. */
+    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}'];
 
     public static function protectedRoutes(): array
     {
@@ -124,6 +126,16 @@ final class RouteProtectionTest extends TestCase
         $token = AccountToken::issue(AccountToken::SIGN_IN, 'alice@example.com');
 
         $this->get('/auth/email/' . $token)->assertOk()->assertInertia(fn (Assert $page) => $page->component('EmailLink'));
+    }
+
+    public function test_digest_unsubscribe_page_needs_no_session(): void
+    {
+        config(['app.url' => 'https://digest.example']);
+        $user = User::factory()->create();
+
+        $this->get(substr(DigestUnsubscribeController::url($user), strlen('https://digest.example')))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('EmailLink')->where('purpose', 'digest_unsubscribe')->where('error', null));
     }
 
     public function test_login_page_uses_environment_theme_without_user_settings(): void

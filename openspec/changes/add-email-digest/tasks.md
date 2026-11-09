@@ -29,8 +29,8 @@
 
 ## 5. Unsubscribe
 
-- [ ] 5.1 Add the signed `digest.unsubscribe` route (public, `throttle:read`): GET shows the confirmation page, POST turns the digest off and is exempt from CSRF only for this route (design §5). Verify the "Unsubscribe from the email", "Mail client one-click" and "Tampered link" scenarios
-- [ ] 5.2 Add the `List-Unsubscribe` and `List-Unsubscribe-Post` headers to `DigestMail`. Verify a test that inspects the sent message's headers
+- [x] 5.1 Add the signed `digest.unsubscribe` route (public, `throttle:read`): GET shows the confirmation page, POST turns the digest off and is exempt from CSRF only for this route (design §5). Verify the "Unsubscribe from the email", "Mail client one-click" and "Tampered link" scenarios
+- [x] 5.2 Add the `List-Unsubscribe` and `List-Unsubscribe-Post` headers to `DigestMail`. Verify a test that inspects the sent message's headers
 
 ## 6. Integration checks
 

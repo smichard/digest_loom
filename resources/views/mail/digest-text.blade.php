@@ -25,4 +25,5 @@ Open {{ config('app.name') }}: {{ $appUrl }}
 
 @section('reason')
 You're getting this email because you turned on the {{ $frequency }} digest. Change it in the Digest menu: {{ $settingsUrl }}
+Unsubscribe: {{ $unsubscribeUrl }}
 @endsection
