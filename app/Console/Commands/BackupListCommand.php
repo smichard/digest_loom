@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Backups\BackupReader;
 use App\Backups\Backups;
 use Illuminate\Console\Command;
-use Illuminate\Support\Number;
 use Throwable;
 
 class BackupListCommand extends Command
@@ -47,11 +46,27 @@ class BackupListCommand extends Command
         }
 
         $this->table(['Name', 'Size', 'Created'], array_map(
-            fn (string $name, array $backup) => [$name, Number::fileSize($backup['size'], 1), $backup['time']->copy()->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s T')],
+            fn (string $name, array $backup) => [$name, self::size($backup['size']), $backup['time']->copy()->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s T')],
             array_keys($backups),
             $backups,
         ));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A size like "4.6 KB". Laravel's Number::fileSize() needs the intl extension, which the image doesn't have.
+     */
+    public static function size(int $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $unit = 0;
+        $value = (float) $bytes;
+        while ($value >= 1024 && $unit < count($units) - 1) {
+            $value /= 1024;
+            $unit++;
+        }
+
+        return $unit === 0 ? "{$bytes} B" : sprintf('%.1f %s', $value, $units[$unit]);
     }
 }
