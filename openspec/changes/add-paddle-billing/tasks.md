@@ -40,9 +40,10 @@
 
 ## 8. Documentation and integration checks
 
-- [ ] 8.1 Document the Paddle setup (Pro and Premium prices, default payment link, notification destination and events, client token, sandbox), all variables, plan behaviour and the transition advice from the migration plan in README. Verify the variables match the config
+- [x] 8.1 Document the Paddle setup (Pro and Premium prices, default payment link, notification destination and events, client token, sandbox), all variables, plan behaviour and the transition advice from the migration plan in README. Verify the variables match the config
 - [ ] 8.2 End-to-end check in Paddle's sandbox with the built image behind a public tunnel. Upgrade with a test card, verify the webhook makes the account Pro, switch to Premium and back, open the portal and cancel, then verify the account shows "Pro until …" and, after the sandbox period ends or an immediate cancel, the free plan
-- [ ] 8.3 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-paddle-billing --strict`, and verify all pass
+  - Open: needs the operator's Paddle sandbox account and a public tunnel; not done during implementation. It also verifies the Paddle.js CSP sources (design, group 4 note) against real webhook payloads.
+- [x] 8.3 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-paddle-billing --strict`, and verify all pass
 
 ## Workflow follow-up
 

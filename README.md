@@ -58,6 +58,7 @@ The following features are built into the application:
 - Mobile screen compatible.
 - Built-in support to prune old post data, on by default after 90 days.
 - Per-user quotas and request rate limits (see [Limits](#limits)).
+- Optional free, Pro and Premium plans through Paddle for hosted installations, off by default (see [Billing](#billing-saas-only)).
 
 ## Limitations
 
@@ -307,6 +308,9 @@ HSTS_MAX_AGE=31536000
 
 # Email digests of new posts, see the Email Digest section.
 # DIGEST_ENABLED=true
+
+# Selling plans through Paddle (SaaS only), see the Billing section.
+# BILLING_ENABLED=true
 
 # Force the Secure flag on the session and XSRF cookies on (true) or off (false).
 # When unset, cookies are Secure for HTTPS requests and not for plain HTTP.
@@ -720,6 +724,8 @@ The docker image's Caddy server adds these headers to every response, including 
 
 The `Server` and `X-Powered-By` headers are removed. With a manual install, set these headers in your own web server.
 
+The billing checkout page `/billing/pay` alone gets a wider policy that also allows Paddle.js: `https://cdn.paddle.com` in `script-src`, `https://buy.paddle.com https://sandbox-buy.paddle.com` in `frame-src` and `https://*.paddle.com` in `connect-src`. They are added after `CSP_EXTRA`, so they stay even when `CSP_EXTRA` replaces one of these directives. Paddle publishes no official list; if a future Paddle.js needs another source, the browser console of the checkout page names it, and `CSP_EXTRA` can add it (it then applies to every page).
+
 **`CSP_EXTRA`** adds directives to the policy, or replaces a directive of the same name. It must start with `; `. For example, to show images from a CDN:
 
 ```shell
@@ -768,6 +774,77 @@ LIMIT_AI_GENERATIONS_PER_DAY=20
 # The file cache gets slow under many requests; keep the limits in the database instead
 CACHE_DRIVER=database
 ```
+
+## Billing (SaaS only)
+
+Operators who run the reader as a hosted service can sell plans through [Paddle](https://www.paddle.com/), which acts as merchant of record: Paddle sells to the customer and handles VAT, invoices and tax remittance. Billing is **off unless you turn it on**. A self-hosted installation without `BILLING_ENABLED` behaves exactly as without this feature: no Plan menu, no billing routes, no plan limits, and every user has the `LIMIT_*` values and all features (see [Limits](#limits)).
+
+With billing on there are three plans:
+
+| Plan | Feeds | Stars / share list | AI share texts and digest |
+|---|---|---|---|
+| Free | `PLAN_FREE_FEEDS` (2) | `PLAN_FREE_STARRED` (500) / `PLAN_FREE_SHARED` (20) | Only with `PLAN_FREE_AI=true` / `PLAN_FREE_DIGEST=true` |
+| `BILLING_PLAN_NAME` (Pro) | `PLAN_PAID_FEEDS` (30) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes |
+| `BILLING_PREMIUM_PLAN_NAME` (Premium) | `PLAN_PREMIUM_FEEDS` (0 = unlimited) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes |
+
+The daily AI generation limit is `LIMIT_AI_GENERATIONS_PER_DAY` on every plan with AI.
+
+- **Plan menu:** Settings → Plan shows the current plan, the usage against its limits, the renewal or end date and the three plans with their Paddle prices. A free user upgrades through Paddle's checkout (a verified account email is required; it is used to create the Paddle customer). A subscriber switches between Pro and Premium in the menu: the price of the existing subscription is changed at Paddle, prorated, so nobody pays two subscriptions. "Manage subscription" opens Paddle's customer portal for cancelling, payment details and invoices.
+- **The plan follows Paddle's webhooks.** It changes when Paddle confirms the subscription or the new price, usually within seconds; the menu shows "Payment received, activating…" meanwhile. Which plan an account has is decided by the price of its subscription. Past-due subscriptions keep their plan while Paddle retries the payment. A subscription cancelled in the portal keeps its plan until the paid period ends ("Pro until 2027-01-31"). Paused and canceled subscriptions fall back to Free.
+- **Downgrading deletes nothing.** Above the new plan's limits, adding more is refused with the limit message ("You can follow at most 2 feeds."), the digest stops (its settings are kept), and share texts appear as failed with "AI share texts are part of Pro." and a link to the Plan menu.
+- **Deleting an account** cancels its Paddle subscription immediately first. If Paddle can't be reached, the deletion is refused with "Your subscription could not be cancelled. Try again in a moment." and nothing is deleted.
+- **Data export** contains the subscription's plan, status and dates, without Paddle's IDs.
+
+### Variables
+
+```bash
+# Turn billing on. It stays off, and the log names what is missing, unless every
+# setting below is set.
+BILLING_ENABLED=true
+# "sandbox" while testing, "production" when live (default production).
+PADDLE_ENVIRONMENT=sandbox
+# Paddle > Developer tools > Authentication: a server-side API key (secret) and a
+# client-side token (public, used by the checkout page).
+PADDLE_API_KEY=pdl_sdbx_apikey_...
+PADDLE_CLIENT_TOKEN=test_...
+# Paddle > Developer tools > Notifications: the secret key of the destination below.
+PADDLE_WEBHOOK_SECRET=pdl_ntfset_...
+# The price IDs of the two paid plans.
+PADDLE_PRICE_PRO_MONTHLY=pri_...
+PADDLE_PRICE_PRO_YEARLY=pri_...
+PADDLE_PRICE_PREMIUM_MONTHLY=pri_...
+PADDLE_PRICE_PREMIUM_YEARLY=pri_...
+
+# Optional: plan names and limits (0 = unlimited).
+# BILLING_PLAN_NAME=Pro
+# BILLING_PREMIUM_PLAN_NAME=Premium
+# PLAN_FREE_FEEDS=2
+# PLAN_FREE_STARRED=500
+# PLAN_FREE_SHARED=20
+# PLAN_FREE_AI=false
+# PLAN_FREE_DIGEST=false
+# PLAN_PAID_FEEDS=30
+# PLAN_PREMIUM_FEEDS=0
+```
+
+`APP_URL` must be the public HTTPS address, and [email](#email) should be configured so users can verify the address checkout needs.
+
+### Paddle setup
+
+Do everything in Paddle's sandbox (https://sandbox-vendors.paddle.com) first; sandbox and live have separate keys, prices and secrets.
+
+1. **Products and prices:** create a Pro and a Premium product, each with a monthly and a yearly recurring price. Put the four `pri_…` IDs into the `PADDLE_PRICE_*` variables.
+2. **Default payment link:** Checkout → Checkout settings → Default payment link: `<APP_URL>/billing/pay`. Paddle sends customers there with `?_ptxn=…`, and the page opens the checkout. In live accounts, also get the domain approved under Checkout → Website approval.
+3. **Notification destination:** Developer tools → Notifications → New destination, URL `<APP_URL>/billing/paddle/webhook`, with the events `subscription.created`, `subscription.updated`, `subscription.activated`, `subscription.past_due`, `subscription.paused`, `subscription.resumed`, `subscription.canceled` and `transaction.completed`. Copy its secret key into `PADDLE_WEBHOOK_SECRET`. The webhook must be reachable from the internet without a login (it checks Paddle's signature instead); for a sandbox test on your machine, use a tunnel.
+4. **Keys:** Developer tools → Authentication: an API key (with write access to customers, transactions, subscriptions and customer portal sessions, read access to prices) for `PADDLE_API_KEY`, and a client-side token for `PADDLE_CLIENT_TOKEN`.
+5. **Test** with Paddle's test card `4242 4242 4242 4242` (any future expiry, any CVC): upgrade, check that the Plan menu shows Pro, switch to Premium and back, open the portal and cancel.
+6. **Go live:** replace the variables with the live ones and set `PADDLE_ENVIRONMENT=production`.
+
+### Turning it on for existing users
+
+Existing users fall to the Free plan the moment billing is enabled, including users with more than 2 feeds (they keep them, but can't add more). Announce the change beforehand, or raise the `PLAN_FREE_*` values for a transition period. To roll back, unset `BILLING_ENABLED`: everyone returns to the `LIMIT_*` values, and the billing tables can stay. Subscriptions keep running at Paddle until they are cancelled there.
+
+Prices, the Paddle account and its verification, and the terms the checkout links to are the operator's responsibility.
 
 ## Secrets and Backups
 
