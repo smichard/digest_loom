@@ -43,4 +43,24 @@ return [
         'session_days' => (int) env('OIDC_SESSION_DAYS', 30),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Sign-In
+    |--------------------------------------------------------------------------
+    |
+    | Single-use sign-in links sent by email; the first use creates the
+    | account. Needs configured mail (config/mail.php "configured"). Without
+    | AUTH_EMAIL_ALLOWED or AUTH_EMAIL_ALLOW_ALL=true nobody is admitted.
+    |
+    */
+
+    'email' => [
+        'enabled' => (bool) env('AUTH_EMAIL_ENABLED', false),
+        // Comma-separated addresses and @domain entries
+        'allowed' => env('AUTH_EMAIL_ALLOWED', ''),
+        'allow_all' => (bool) env('AUTH_EMAIL_ALLOW_ALL', false),
+        // Remember cookies of email users are accepted this long after the last sign-in by link
+        'session_days' => (int) env('AUTH_EMAIL_SESSION_DAYS', 30),
+    ],
+
 ];

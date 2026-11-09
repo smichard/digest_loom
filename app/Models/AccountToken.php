@@ -27,7 +27,7 @@ class AccountToken extends Model
     public const string EMAIL_CHANGE = 'email_change';
 
     // How long a link of each purpose stays valid
-    protected const array LIFETIME_MINUTES = [
+    public const array LIFETIME_MINUTES = [
         self::SIGN_IN => 15,
         self::EMAIL_CHANGE => 24 * 60,
     ];

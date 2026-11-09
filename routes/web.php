@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OidcController;
@@ -9,7 +10,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharePostController;
 use App\Http\Controllers\StarredFeedController;
 use App\Http\Controllers\StarredPostController;
-use App\Http\Middleware\LimitOidcRememberedSessions;
+use App\Http\Middleware\LimitRememberedSessions;
 use Illuminate\Support\Facades\Route;
 
 // Rate limits (config/limits.php): "read" and "write" per user, or per client IP without a session
@@ -18,6 +19,9 @@ Route::middleware('throttle:read')->group(function () {
     Route::post('/login', [LoginController::class, 'login']);
     Route::get('/auth/oidc/redirect', [OidcController::class, 'redirect']);
     Route::get('/auth/oidc/callback', [OidcController::class, 'callback']);
+    Route::post('/auth/email', [EmailSignInController::class, 'send']);
+    Route::get('/auth/email/{token}', [EmailSignInController::class, 'show']);
+    Route::post('/auth/email/{token}', [EmailSignInController::class, 'signIn']);
 });
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 'throttle:write']);
 
@@ -25,7 +29,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 
 Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');
 
 // Everything else needs a signed-in user: pages redirect to /login and come back afterwards, JSON gets a 401
-Route::middleware(['auth', 'auth.session', LimitOidcRememberedSessions::class])->group(function () {
+Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->group(function () {
     Route::middleware('throttle:read')->group(function () {
         Route::get('/', [PostViewController::class, 'home']);
         Route::get('/t/{tag}', [PostViewController::class, 'tag']);

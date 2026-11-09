@@ -290,13 +290,15 @@ TRUSTED_PROXIES="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32,::1/128,fc
 # Defaults to 31536000 (one year).
 HSTS_MAX_AGE=31536000
 
-# The local account and single sign-on, see the Authentication section.
+# The local account, single sign-on and email sign-in, see the Authentication section.
 # AUTH_USERNAME=admin
 # AUTH_PASSWORD_HASH='$2y$12$...'
 # OIDC_ISSUER=https://auth.example.com
 # OIDC_CLIENT_ID=rss
 # OIDC_CLIENT_SECRET=...
 # OIDC_ALLOWED_GROUPS=rss
+# AUTH_EMAIL_ENABLED=true
+# AUTH_EMAIL_ALLOWED=@example.com
 
 # Sending account email, see the Email section.
 # APP_URL=https://rss.example.com
@@ -341,7 +343,7 @@ LOG_STACK=single,stderr
 
 ## Authentication
 
-Every page needs a signed-in user. The only exceptions are the login page, the OIDC callback, the health check `/up` and the starred posts feed with its token. Configure at least one way to sign in; with none, the site shows only a page explaining which variables to set.
+Every page needs a signed-in user. The only exceptions are the login page, the OIDC redirect and callback, the email sign-in link request and confirmation pages (only when [email sign-in](#email-sign-in) is on), the health check `/up` and the starred posts feed with its token. Configure at least one way to sign in: the local login, single sign-on or email sign-in. With none, the site shows only a page explaining which variables to set.
 
 ### Local login
 
@@ -406,6 +408,28 @@ identity_providers:
         pkce_challenge_method: S256
         token_endpoint_auth_method: client_secret_basic
 ```
+
+### Email sign-in
+
+People sign up and sign in with their email address: they enter it on the login page and get a single-use link by email, with no password. It needs [Email](#email) to be set up.
+
+```bash
+AUTH_EMAIL_ENABLED=true
+# Who may sign in: addresses and @domain entries, or everyone
+AUTH_EMAIL_ALLOWED=alice@example.com,@example.org
+# AUTH_EMAIL_ALLOW_ALL=true
+# Optional
+# AUTH_EMAIL_SESSION_DAYS=30
+```
+
+- Closed by default: without `AUTH_EMAIL_ALLOWED` or `AUTH_EMAIL_ALLOW_ALL=true` nobody gets a link, and the log notes "Email sign-in admits nobody yet". A `@example.org` entry admits every address at that domain, but not at its subdomains. Addresses are compared trimmed and lower-cased.
+- The allowlist is checked when a link is requested and again when it is used, so removing an address blocks its next sign-in.
+- The first sign-in with a link creates the account, named after the part of the address before the `@`, with the address as its verified email. An email account is always separate from a local or OIDC account with the same address.
+- A link is valid for 15 minutes and signs in once. Requesting a new link makes the earlier unused ones invalid.
+- Opening a link shows a page with the address, "Stay signed in" and a "Sign in" button; only that button uses up the link. Mail security scanners that open links (Microsoft Defender Safe Links, Mimecast, …) therefore don't use it up or sign in. The link works in any browser, for example on the phone after requesting it on the laptop.
+- A "Stay signed in" cookie of an email user is honoured for `AUTH_EMAIL_SESSION_DAYS` after their last sign-in by link.
+- Requests are limited to 3 emails per address and 10 requests per client IP within 15 minutes. The answer is always "Check your inbox. If this address may sign in, a link is on its way.", whether the address has an account, may sign in or is over a limit, so the form doesn't reveal which addresses are known. Someone who hits the limit gets no new email, but their earlier link keeps working.
+- Without `AUTH_EMAIL_ENABLED=true` or without a configured mailer, the login page doesn't show the email form and the `/auth/email` pages return 404.
 
 ### Starred posts feed and kiosks
 
@@ -535,7 +559,7 @@ This opens the page in flip view with auto-advance on, and it takes precedence o
 After the last page it starts again at the first page and reloads the posts, so new posts appear without a manual reload.
 Auto-advance pauses while the menu drawer is open, for 60 seconds after someone touches, swipes, scrolls or types, and while the browser tab is hidden.
 
-Sign in once on the kiosk with "Stay signed in" ticked. The browser then stays signed in across restarts and container updates (for OIDC users up to `OIDC_SESSION_DAYS` after their last sign-in through the provider).
+Sign in once on the kiosk with "Stay signed in" ticked. The browser then stays signed in across restarts and container updates (for OIDC users up to `OIDC_SESSION_DAYS` after their last sign-in through the provider, for email users up to `AUTH_EMAIL_SESSION_DAYS` after their last sign-in by link).
 
 For example, to show the `#News` tag on a kiosk PC:
 

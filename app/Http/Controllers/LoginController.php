@@ -31,6 +31,7 @@ class LoginController extends Controller
 
         return Inertia::render('Login', [
             'local' => LoginMethods::localEnabled(),
+            'email' => LoginMethods::emailEnabled(),
             'oidc' => LoginMethods::oidcEnabled() ? ['label' => config('rss_auth.oidc.button_label')] : null,
             // Set by the OIDC callback when a sign-in is refused
             'error' => $request->session()->get('login_error'),

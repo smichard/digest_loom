@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Auth\LoginMethods;
+use App\Models\AccountToken;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -13,8 +15,8 @@ final class RouteProtectionTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Routes that work without a session. /favorites checks its own token. */
-    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'auth/oidc/redirect', 'auth/oidc/callback'];
+    /** Routes that work without a session. /favorites checks its own token, the email links theirs. */
+    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}'];
 
     public static function protectedRoutes(): array
     {
@@ -93,7 +95,28 @@ final class RouteProtectionTest extends TestCase
             ->component('Login')
             ->where('local', false)
             ->where('oidc', null)
+            ->where('email', false)
             ->missing('posts'));
+    }
+
+    public function test_email_sign_in_alone_is_a_login_method(): void
+    {
+        config(['rss_auth.username' => '', 'rss_auth.oidc.issuer' => '', 'rss_auth.email.enabled' => true, 'mail.configured' => true]);
+
+        $this->assertTrue(LoginMethods::any());
+        $this->get('/')->assertRedirect(url('login'));
+        $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('local', false)
+            ->where('oidc', null)
+            ->where('email', true));
+    }
+
+    public function test_email_link_page_needs_no_session(): void
+    {
+        config(['rss_auth.email.enabled' => true, 'mail.configured' => true]);
+        $token = AccountToken::issue(AccountToken::SIGN_IN, 'alice@example.com');
+
+        $this->get('/auth/email/' . $token)->assertOk()->assertInertia(fn (Assert $page) => $page->component('EmailLink'));
     }
 
     public function test_login_page_uses_environment_theme_without_user_settings(): void

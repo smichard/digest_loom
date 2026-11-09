@@ -62,6 +62,8 @@ An index on `(purpose, email)` serves the deletion of older links. The daily com
 ### 3. Mail scanners: GET shows, POST signs in
 `GET /auth/email/{token}` only checks the token and renders an Inertia page with the address, "Stay signed in" and a "Sign in" button. `POST /auth/email/{token}` consumes the token, re-checks the allowlist, creates the user on first use, calls `Auth::login($user, $remember)` and regenerates the session. The POST is CSRF-protected by the confirmation page's own session, so it works in any browser and on any device.
 
+*Implemented as* `EmailSignInController` (`send`, `show`, `signIn`). The POST is a JSON request like the local login and answers `{redirect}` (the intended URL), or 422 with the expired or not-allowed message. A sign-in token carries the `user_id` of an existing email account, so deleting the account also deletes its pending links. The sign-in itself looks the account up by the token's address with `firstOrCreate`, which also handles the unique violation of a concurrent first sign-in.
+
 - *Alternative: sign in on GET.* Rejected. Link-checking scanners (Microsoft Defender Safe Links, Mimecast and others) would use up the link or even sign themselves in.
 
 ### 4. Admission policy
@@ -74,6 +76,8 @@ A small `EmailSignInPolicy` parses `AUTH_EMAIL_ALLOWED` (addresses and `@domain`
 - the per-IP limit: 10 per 15 minutes
 
 All outcomes return the same response, and the route keeps `throttle:read`. Mail is always queued and never sent inline, so known and unknown addresses take about the same time to answer.
+
+*Implemented as:* the per-IP limit counts every request with a valid address; the per-address limit counts only emails actually queued. The address is normalized before the format check, because the app has no global `TrimStrings` middleware and `Alice@Example.com ` must be accepted. The sign-in mail states its expiry from `AccountToken::LIFETIME_MINUTES`, which is now public.
 
 - *Alternative: return 429 over the limit.* Rejected. The 429 would show which addresses are being sent mail. The cost is that a real user who hits the limit sees "Check your inbox" and gets no new mail; the earlier links still work.
 
@@ -111,7 +115,7 @@ Other browsers fall out on their next request, because the session guard and the
 
 ### 11. Frontend
 - `Login.vue` gets an email form. It is shown with or without the other methods; the order is local form, email form, OIDC button.
-- A new `EmailLink.vue` page holds the confirmation step and its error states: expired, not allowed, belongs to another account.
+- A new `EmailLink.vue` page holds the confirmation step and its error states: expired, not allowed, belongs to another account. *Implemented as* props `purpose` (`sign_in` or `email_change`), `email`, `action` (the path the confirmation is posted to) and `error`. Every error state is the server's message, in `error` or in the POST's `message`, with a link back to the login page or the Account menu. "Stay signed in" is only shown for `sign_in`. The email-change confirmation (4.2) can render the same page with `purpose: email_change`.
 - The Account section of `Settings.vue` gets:
   - an email row with a change form, or read-only for OIDC
   - a "Download my data" link, a plain anchor so the browser downloads it
