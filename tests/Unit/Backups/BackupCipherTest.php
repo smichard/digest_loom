@@ -103,8 +103,8 @@ final class BackupCipherTest extends TestCase
         // A few 1 MiB chunk buffers, not the 5 MiB stream
         $this->assertLessThan(4 * 1024 * 1024, memory_get_peak_usage() - $before);
         $this->assertEquals($plainHash, hash_file('sha256', stream_get_meta_data($decrypted)['uri']));
-        // 6 chunks: five full ones and the empty final one, each with its 17-byte tag, plus the 62-byte header
-        $this->assertEquals(5 * 1024 * 1024 + 6 * 17 + 62, filesize(stream_get_meta_data($encrypted)['uri']));
+        // 6 chunks: five full ones and the empty final one, each with its 17-byte tag, plus the 78-byte header
+        $this->assertEquals(5 * 1024 * 1024 + 6 * 17 + 78, filesize(stream_get_meta_data($encrypted)['uri']));
     }
 
     public function test_small_and_empty_contents(): void
@@ -141,9 +141,9 @@ final class BackupCipherTest extends TestCase
         $chunk = BackupCipher::CHUNK_BYTES + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
 
         // Cut after the second full chunk: everything still authenticates, only the FINAL chunk is missing
-        $this->assertDecryptFails(substr($encrypted, 0, 62 + 2 * $chunk), 'The backup file is incomplete.');
+        $this->assertDecryptFails(substr($encrypted, 0, 78 + 2 * $chunk), 'The backup file is incomplete.');
         // Cut inside a chunk
-        $this->assertDecryptFails(substr($encrypted, 0, 62 + $chunk + 1000), 'The backup file is damaged.');
+        $this->assertDecryptFails(substr($encrypted, 0, 78 + $chunk + 1000), 'Checksum mismatch: the backup file is damaged.');
         // Cut inside the header
         $this->assertDecryptFails(substr($encrypted, 0, 40), 'This is not a backup file of this application.');
     }
@@ -154,20 +154,25 @@ final class BackupCipherTest extends TestCase
         $chunk = BackupCipher::CHUNK_BYTES + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
 
         $inSecondChunk = $encrypted;
-        $position = 62 + $chunk + 12345;
+        $position = 78 + $chunk + 12345;
         $inSecondChunk[$position] = chr(ord($inSecondChunk[$position]) ^ 0x01);
-        $this->assertDecryptFails($inSecondChunk, 'The backup file is damaged.');
+        $this->assertDecryptFails($inSecondChunk, 'Checksum mismatch: the backup file is damaged.');
 
         $inSalt = $encrypted;
         $inSalt[10] = chr(ord($inSalt[10]) ^ 0x01);
         $this->assertDecryptFails($inSalt, 'The backup could not be decrypted. Check BACKUP_PASSPHRASE.');
+
+        // A one-chunk file: the key check passes, so damage is reported as damage, not as a wrong passphrase
+        $small = $this->encrypt('small backup');
+        $small[strlen($small) - 3] = chr(ord($small[strlen($small) - 3]) ^ 0x01);
+        $this->assertDecryptFails($small, 'Checksum mismatch: the backup file is damaged.');
     }
 
     public function test_extra_data_after_the_end_is_rejected(): void
     {
         // The final chunk is read together with the appended bytes, so it no longer authenticates
-        $this->assertDecryptFails($this->encrypt('hello') . 'appended', 'The backup could not be decrypted. Check BACKUP_PASSPHRASE.');
-        $this->assertDecryptFails($this->encrypt(str_repeat('z', BackupCipher::CHUNK_BYTES + 10)) . 'appended', 'The backup file is damaged.');
+        $this->assertDecryptFails($this->encrypt('hello') . 'appended', 'Checksum mismatch: the backup file is damaged.');
+        $this->assertDecryptFails($this->encrypt(str_repeat('z', BackupCipher::CHUNK_BYTES + 10)) . 'appended', 'Checksum mismatch: the backup file is damaged.');
     }
 
     public function test_foreign_files_and_crafted_parameters_are_rejected(): void

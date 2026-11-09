@@ -25,7 +25,7 @@ final class EncryptedUploadTest extends TestCase
         Storage::disk('backups')->writeStream('rss-backup-20261109-033000.tar.gz.enc', $cipher->encryptingStream($source));
         pclose($source);
 
-        $this->assertEquals(3 * 1024 * 1024 + 4 * 17 + 62, Storage::disk('backups')->size('rss-backup-20261109-033000.tar.gz.enc'));
+        $this->assertEquals(3 * 1024 * 1024 + 4 * 17 + 78, Storage::disk('backups')->size('rss-backup-20261109-033000.tar.gz.enc'));
         $out = tmpfile();
         $cipher->decrypt(Storage::disk('backups')->readStream('rss-backup-20261109-033000.tar.gz.enc'), $out);
         rewind($out);
