@@ -1,0 +1,91 @@
+# Design
+
+## Context
+
+- **Accounts:** `users` has `auth_provider`, `auth_subject`, `email`, `email_verified_at` (from `add-email-account-foundation`), `last_login_at` and `feed_token`.
+- **Sign-in paths:**
+  - `LoginController::login` (local)
+  - `OidcController::callback`
+  - the email-link confirmation from the foundation
+- **Existing sessions** pass through `auth`, `auth.session` and `LimitRememberedSessions` (generalized in the foundation).
+- **From `add-paddle-billing`:**
+  - `Entitlements::for(User)` decides plan, limits and features, and `Quota::limitFor()` reads limits from it.
+  - `Billing::beforeAccountDeletion()` cancels subscriptions.
+- **Account deletion** is one action from the foundation (`DELETE /settings/account`) that collects, deletes, notifies and logs out.
+- **OIDC groups:** they are only available during the OIDC callback, so they are not stored today.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One place decides "is admin" and one place decides "is suspended", and every entry point uses them.
+- Admin actions reuse the user-facing deletion and the billing entitlement code, rather than duplicating them.
+- An append-only audit trail independent of the accounts it describes.
+
+**Non-Goals:**
+- Impersonating users, or viewing their content.
+- Roles beyond "admin", and admin management in the UI. Admins come from configuration.
+- Bulk actions, CSV export of users, statistics dashboards.
+- Editing a user's subscription. That happens in Paddle's dashboard, and webhooks update the account.
+
+## Decisions
+
+### 1. Admin gate
+`Gate::define('admin', fn (User $u) => …)` implements the three rules:
+- `ADMIN_EMAILS`, parsed once per process like the other allowlists, matched against `email` only when `email_verified_at` is set
+- `users.oidc_admin`
+- `auth_provider === local`
+
+`users.oidc_admin` (boolean) is set on every OIDC callback from the groups claim against `OIDC_ADMIN_GROUPS`, because groups are only known at that moment. Losing the group takes effect at the next OIDC sign-in, which the `OIDC_SESSION_DAYS` limit already bounds.
+
+An `EnsureAdmin` middleware on the `/admin` route group aborts with 404 for non-admins (`abort(404)`, not 403), so the console's existence isn't revealed.
+- *Alternative: store an `is_admin` column for everyone.* Rejected. Configuration-driven admins would need a sync step, and removing someone from `ADMIN_EMAILS` would not take effect immediately.
+
+### 2. Suspension
+Columns: `users.suspended_at` (nullable) and `suspension_reason`. Suspension is checked in two places:
+- **Sign-in:** a `User::isSuspended()` check in each sign-in path, right before `Auth::login`. Each path renders the "This account is suspended." refusal through its existing error mechanism: validation error, `login_error` flash, or the confirmation page state. The email-link request path checks suspension as part of admission, so its response stays identical.
+- **Existing sessions:** a `RejectSuspended` middleware in the authenticated group, after `auth.session`. It logs out, invalidates the session and redirects to `/login` with the message, or returns 401 for JSON.
+
+Further effects:
+- `StarredFeedController` treats a suspended owner like a missing token (404).
+- The digest eligibility query excludes `suspended_at IS NOT NULL`.
+- The foundation's mail base refuses non-deletion mail to suspended users.
+
+### 3. Overrides and complimentary plan
+Columns: `users.comp_plan` (boolean) and nullable integer overrides `limit_feeds`, `limit_starred`, `limit_shared`, `limit_ai_per_day`.
+- `Entitlements::for()` treats `comp_plan` as entitling the paid plan.
+- After resolving plan limits, a non-null override replaces the corresponding limit (`0` = unlimited).
+- When billing is inactive, the complimentary plan has no effect and is hidden. Overrides still apply on top of `LIMIT_*`.
+
+Columns on `users` rather than a separate table: a fixed, small set of optional fields per account, read on every quota check.
+
+### 4. Admin deletion reuses the account deletion action
+The foundation's deletion steps move into an `AccountDeleter::delete(User $target)` service, which the user-facing controller and `AdminController` both call. That covers the billing hook, the cascades, thumbnail cleanup and the notice. Only the user-facing controller logs the current session out. The admin flow requires typing the target's name, like self-deletion.
+
+### 5. Audit log
+The `admin_audit_log` table has:
+- `id`, `created_at`
+- `admin_user_id` (nullable, no FK cascade), `admin_name`, `admin_email`
+- `target_user_id` (nullable, no FK), `target_name`, `target_email`
+- `action` (`suspended`, `unsuspended`, `comp_granted`, `comp_removed`, `limit_set`, `limit_cleared`, `deleted`)
+- `details` (JSON: reason, or `{field, old, new}`), `ip`
+
+Names and emails are copied in, so entries stay meaningful after deletions. Writes happen in the same transaction as the action. The model has no update or delete paths, and no route modifies the table. Retention is left to the operator (README notes the personal data it contains).
+
+### 6. Console UI
+An Inertia `Admin.vue` page with two tabs, Accounts and Audit log, server-paginated at 50 entries.
+- The account list query selects only metadata columns plus `withCount(['feeds', 'starredPosts'])`. The privacy rule is enforced by what the controller sends, not only by the UI.
+- Actions are JSON endpoints under `/admin/users/{user}/…` in the `throttle:write` group, guarded by `EnsureAdmin`, refusing `$target->is($admin)` for suspend and delete.
+- Confirmation is inline, with no browser `confirm()`.
+
+## Risks / Trade-offs
+
+- **[Risk]** A compromised admin session can delete accounts. → Deletion needs the typed name, every action is audited with the IP, and admin status for OIDC is bounded by session days. Re-authentication for destructive admin actions can be added with the later security work.
+- **[Risk]** The local account is always an admin, which may surprise SaaS operators who also keep `AUTH_USERNAME`. → README states it. SaaS installations are expected to run without a local account or with a strong one.
+- **[Trade-off]** OIDC admin rights are revoked only at the next OIDC sign-in. → Bounded by `OIDC_SESSION_DAYS`. For immediate removal the operator suspends the account.
+- **[Risk]** The audit log grows without bound. → Rows are small. A retention command can come later, without spec changes to the actions.
+
+## Migration Plan
+
+1. Migrations: the new `users` columns (all nullable or defaulting to false) and `admin_audit_log`.
+2. Deploy: no behaviour change for users. The local account and `ADMIN_EMAILS` admins see the Admin link.
+3. Rollback: roll back the migrations. Suspended users become active again, which the operator must be aware of.

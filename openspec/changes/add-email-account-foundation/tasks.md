@@ -1,0 +1,63 @@
+# Tasks
+
+## 1. Transactional email foundation
+
+- [ ] 1.1 Add `'configured' => env('MAIL_MAILER') !== null && env('MAIL_FROM_ADDRESS') !== null` to `config/mail.php` (design §7) and verify with a test that it is false without `MAIL_*` and true with both set, also after `php artisan config:cache`
+- [ ] 1.2 Add a helper that builds absolute links from `config('app.url')` and ignores the request host and forwarded headers (design §8). Verify with a test that a request with a forged `Host`/`X-Forwarded-Host` still yields `APP_URL` links
+- [ ] 1.3 Create a shared Blade mail layout (HTML with inline styles plus a plain-text counterpart) that names `APP_NAME`, states why the mail was sent and loads no remote resources. Verify with a test that rendered HTML contains no `src="http` and no `<img`
+- [ ] 1.4 Give mailables a common base: queued, `tries = 3` with backoff, and logging of failures without the body or link. Verify with a test that a mailer exception during the job logs the recipient and mail type but not the token
+- [ ] 1.5 Document `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` and the queue requirement in README and `.env.example`. Verify the README example with `MAIL_MAILER=log` writes a mail to the log
+
+## 2. Account data model
+
+- [ ] 2.1 Add a migration for nullable `users.email_verified_at` and verify `php artisan migrate` and `migrate:rollback` both succeed on a copy of a current database
+- [ ] 2.2 Add the `account_tokens` table (purpose, email, nullable `user_id` with cascade, unique `token_hash`, `expires_at`, `used_at`, timestamps; design §1) and verify the migration round-trips
+- [ ] 2.3 Add an `AccountToken` model with `issue()` (random 32 bytes, base64url, stores SHA-256) and an atomic `consume()` (conditional UPDATE on unused and unexpired). Verify unit tests cover expiry, reuse and two concurrent consumes where only one succeeds
+- [ ] 2.4 Add the `email` provider constant to `User`, cast `email_verified_at`, and keep `getAuthPassword()` returning `''` for email accounts. Verify the existing `AuthenticationTest`/`LoginTest` suites still pass
+- [ ] 2.5 In the OIDC callback, store `email_verified_at` per design §2 (kept, set, or cleared). Verify the `account-email` "Provider verified" and "Provider changes the address" scenarios with feature tests in `OidcLoginTest`
+- [ ] 2.6 Add a daily scheduled command that deletes expired tokens and tokens used more than a day ago. Verify with a test, and that `php artisan schedule:list` shows it
+
+## 3. Email sign-in
+
+- [ ] 3.1 Add the `email` section to `config/rss_auth.php` (`AUTH_EMAIL_ENABLED`, `AUTH_EMAIL_ALLOWED`, `AUTH_EMAIL_ALLOW_ALL`, `AUTH_EMAIL_SESSION_DAYS`) and an `EmailSignInPolicy::admits()` for addresses and `@domain` entries (design §4). Verify unit tests for exact address, domain, case and whitespace, allow-all, and closed by default with a logged warning
+- [ ] 3.2 Add `LoginMethods::emailEnabled()` (enabled and mail configured) and include it in `any()`. Verify the `authentication` "Fail closed" scenarios, including "Email sign-in only"
+- [ ] 3.3 Add `POST /auth/email` (public, `throttle:read`). It validates the address, normalizes it, runs admission and the per-address (3/15 min) and per-IP (10/15 min) limits, deletes older unused sign-in tokens, and queues the sign-in mail. Every outcome returns the same response (design §5). Verify feature tests for every `email-sign-in` request, allowlist and throttling scenario using `Mail::fake()`, and that `POST /auth/email` returns 404 when disabled
+- [ ] 3.4 Add the sign-in link mail (HTML + text, link to `/auth/email/{token}` on `APP_URL`, 15-minute expiry stated). Verify a test that renders it and checks the link host and expiry text
+- [ ] 3.5 Add `GET /auth/email/{token}`, which renders the confirmation page without consuming the token, and `POST /auth/email/{token}`, which consumes it, re-checks admission, creates the account on first use (name from the local part, verified email), honours "Stay signed in" and regenerates the session (design §3). Verify feature tests for the "single-use", "Opening a link does not sign in", "First sign-in creates the account" and "Removed from the allowlist" scenarios
+- [ ] 3.6 Generalize `LimitOidcRememberedSessions` into `LimitRememberedSessions` with per-provider day limits (design §6). Verify the existing OIDC remember test and a new 31-day email remember-cookie test
+- [ ] 3.7 Add the email form to `Login.vue` (order: local form, email form, OIDC button) and a new `EmailLink.vue` page for confirmation, expired, not-allowed and other-account states, with "Stay signed in" above "Sign in". Verify Inertia page assertions in feature tests and `npm test`/`npm run build`
+- [ ] 3.8 Document email sign-in (variables, closed by default, mail scanners, throttling behaviour, separate accounts per provider) in README next to the OIDC section, and update the `/up` and public routes note. Verify the documented variables match `config/rss_auth.php`
+
+## 4. Verified contact email
+
+- [ ] 4.1 Add `PUT /settings/account/email` (authenticated, `throttle:write`) for local and email accounts. It is refused for OIDC accounts and when mail is not configured, and issues a 24-hour `email_change` token and queues the confirmation mail. Verify feature tests for local, email and OIDC accounts and the not-configured case
+- [ ] 4.2 Add `GET`/`POST /settings/account/email/{token}` (authenticated). It confirms only for the token's own user, updates `email`, `email_verified_at` and, for email accounts, `auth_subject` in one transaction, refuses a taken address via the unique index, and queues the old-address notice. Verify the `account-email` "change", "Address taken", "Confirmed by another account" and "Notice" scenarios
+- [ ] 4.3 Add the confirmation and "email changed" mails (HTML + text) and verify render tests check the links and that the change notice contains no undo link
+- [ ] 4.4 Show the contact email, its verified state and the change form in the Account section of `Settings.vue` (read-only with "Managed by <label>" for OIDC). Expose `email`, `email_verified` and the sign-in method "Email link" from `SettingsController::account()`. Verify feature tests on the Inertia props and `npm test`
+- [ ] 4.5 Document the contact email in README's Account section and verify the text matches the UI labels
+
+## 5. Data export
+
+- [ ] 5.1 Add `GET /settings/account/export` (authenticated, `throttle:read`) that returns the JSON from design §9 as an attachment named `<slug(app.name)>-export-<date>.json`. Verify feature tests for the "Download", "Only own data", "Not signed in", "Feeds and stars" and "Share text" scenarios
+- [ ] 5.2 Add a test that saves an AI API key and a feed token and asserts that neither appears anywhere in the export body, and that no image data is included
+- [ ] 5.3 Add "Download my data" to the Account section of `Settings.vue` as a plain download link, and document the export and its format version in README. Verify with `npm test` and a feature test of the Account props
+
+## 6. Account deletion
+
+- [ ] 6.1 Extract the "mark feeds without followers" logic from `SettingsController::updateFeeds` into one method and use it there. Verify the existing feed and prune tests still pass unchanged
+- [ ] 6.2 Add `DELETE /settings/account` (authenticated, `throttle:write`) with the typed name confirmation, implementing design §10: collect, delete in a transaction, mark orphaned feeds, delete thumbnail copies after commit, queue the notice, log out. Verify feature tests for "Confirmed", "Wrong confirmation", "Shared feed kept", "Last follower", "Thumbnail copies" and "Deleting the local account starts it empty"
+- [ ] 6.3 Verify with feature tests that a second session and a remember cookie of the deleted account are signed out on their next request, and that its `/favorites?token=…` returns 404
+- [ ] 6.4 Add the "account deleted" mail and send it only for a verified email with mail configured. Verify tests for verified, unverified and mail-not-configured accounts with `Mail::fake()`
+- [ ] 6.5 Add the inline "Delete account" form to the Account section of `Settings.vue` (permanent-deletion warning, suggestion to download data first, typed name, no browser `confirm()`), and document deletion in README. Verify with `npm test` and a feature test
+
+## 7. Spec and integration checks
+
+- [ ] 7.1 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-email-account-foundation --strict`, and verify all pass
+- [ ] 7.2 Browser check against a scratch server with `MAIL_MAILER=log` and `AUTH_EMAIL_ALLOW_ALL=true`. Request a link, open it from the log in a second browser context, sign in, change the email, download the export, delete the account. Verify each step lands on the expected page and that a self-hosted configuration without `AUTH_EMAIL_*`/`MAIL_*` shows the unchanged login page
+- [ ] 7.3 Container check: build the image and run it with SMTP settings pointing at a local mail catcher. Verify that a sign-in mail is delivered by the queue worker and that its link uses `APP_URL`
+
+## Workflow follow-up
+
+- Track the implementation work in beads (`bd`) per the project's rules, one bead per task group, and close each with its commit.
+- Archive the change with `/opsx:archive` after review, then verify the new main specs (`email-sign-in`, `account-email`, `transactional-email`, `data-export`, `account-deletion`) and the updated `authentication` spec.
+- Next changes on the roadmap (proposal.md): OPML import/export, email digest, billing via a merchant of record, admin controls, backups, monitoring.

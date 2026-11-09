@@ -1,0 +1,49 @@
+# Tasks
+
+## 1. Plans and entitlements
+
+- [ ] 1.1 Add billing config (`BILLING_ENABLED`, `BILLING_PLAN_NAME`, `PADDLE_*`, `PLAN_FREE_*`) and a `Billing::active()` check that logs missing settings once. Verify the "Self-hosted" and "Incomplete settings" scenarios with unit tests
+- [ ] 1.2 Add the `subscriptions` table, `users.paddle_customer_id` and a `Subscription` model with `isEntitling()` per design §5. Verify unit tests for every status, and a scheduled cancel before and after its date
+- [ ] 1.3 Add `Entitlements::for(User)` (design §1) with a request-scoped memo. Verify unit tests: billing inactive gives `LIMIT_*` and all features, a free user gets `PLAN_FREE_*`, an entitled user gets `LIMIT_*`
+- [ ] 1.4 Replace `Quota::limit()` with `Quota::limitFor($user, …)` and update every caller. Verify the existing quota tests pass unchanged and that the new `resource-limits` scenarios "Free plan limit", "Plan ends" and "Free plan count" pass
+
+## 2. Paddle API client
+
+- [ ] 2.1 Add `PaddleClient` (environment base URL, bearer key, 10-second timeout, `BillingException`) with `ensureCustomer`, `createTransaction`, `portalSession` and `cancelNow` (design §3). Verify `Http::fake()` tests for each call, including the "customer already exists" lookup and error mapping
+
+## 3. Webhooks
+
+- [ ] 3.1 Add the `paddle_events` table and `POST /billing/paddle/webhook` (public, CSRF-exempt, throttled) with signature and timestamp verification over the raw body, accepting any `h1` (design §5). Verify the "Forged webhook" scenario plus tests for an expired timestamp and a rotated secret
+- [ ] 3.2 Process `subscription.*` events: idempotent by `event_id`, ordered by `occurred_at`, user from `custom_data.user_id` or the customer ID, unknown users acknowledged. Verify the "Duplicate delivery", "Out of order", "Payment failed" and "Ended" scenarios with recorded sandbox payloads as fixtures
+
+## 4. Checkout
+
+- [ ] 4.1 Add `GET /billing/checkout` (authenticated, verified email required) that ensures the customer, creates the transaction and redirects to `checkout.url`. Verify the "Without verified email" scenario and a faked successful redirect
+- [ ] 4.2 Add `GET /billing/pay` (a Blade page loading Paddle.js and `billing.js` with `data-` attributes and no inline script) and `resources/js/billing.js` (initialize Paddle, success URL `/settings/plan?checkout=success`). Verify a feature test of the page markup and Vitest tests for the module's initialization arguments
+- [ ] 4.3 Check Paddle's current CSP guidance for Paddle.js. Build `CSP_BILLING_HEADER` in `docker/run.sh` and set it only for `/billing/pay` in the Caddyfile (design §6). Verify with `curl -I` against the built image that `/billing/pay` carries Paddle's sources and `/settings/plan` carries the unchanged policy (the "Checkout page only" scenario)
+
+## 5. Plan menu and customer portal
+
+- [ ] 5.1 Add the `Plan` settings menu (current plan, usage against limits, renewal or end date, Upgrade with monthly/yearly prices, "Manage subscription", the "activating…" state with bounded polling). Verify Inertia prop tests for the "Free account" and "Cancelled but still paid" scenarios, `npm test`, and that the menu is absent when billing is inactive
+- [ ] 5.2 Add `GET /billing/portal` (authenticated) that creates a portal session and redirects. Verify the "Open portal" scenario with a faked client
+
+## 6. Feature gating
+
+- [ ] 6.1 Gate AI share texts by the `ai` feature in `SharePostController::store` and `retry` (design §7). Verify the "Share on free" and "Plan without AI" scenarios
+- [ ] 6.2 Gate digests by the `digest` feature in the digest eligibility query and `SendDigestJob`, and show the upgrade note in the Digest and Social Media menus. Verify the "Digest on free" scenario
+
+## 7. Account deletion
+
+- [ ] 7.1 Call `Billing::beforeAccountDeletion()` from the account deletion action, cancelling immediately and aborting on `BillingException` (design §8). Verify the "Delete subscribed account" and "Paddle unreachable" scenarios, and that nothing is deleted in the failure case
+
+## 8. Documentation and integration checks
+
+- [ ] 8.1 Document the Paddle setup (prices, default payment link, notification destination and events, client token, sandbox), all variables, plan behaviour and the transition advice from the migration plan in README. Verify the variables match the config
+- [ ] 8.2 End-to-end check in Paddle's sandbox with the built image behind a public tunnel. Upgrade with a test card, verify the webhook makes the account Pro, open the portal and cancel, then verify the account shows "Pro until …" and, after the sandbox period ends or an immediate cancel, the free plan
+- [ ] 8.3 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-paddle-billing --strict`, and verify all pass
+
+## Workflow follow-up
+
+- Implement after `add-email-account-foundation` and `add-email-digest` are applied.
+- Track the work in beads (`bd`), one bead per task group.
+- Archive with `/opsx:archive` after review, and only after `add-email-digest` is archived, because the `authentication` delta builds on its version. Then verify the new `billing` main spec and the updated `resource-limits`, `web-security` and `authentication` specs.

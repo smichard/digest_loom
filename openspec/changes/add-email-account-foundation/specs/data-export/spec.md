@@ -1,0 +1,46 @@
+# Spec Delta
+
+## Purpose
+
+Lets every user download a complete, machine-readable copy of their own data at any time, so they can keep it, inspect what is stored about them, or move to another service.
+
+## ADDED Requirements
+
+### Requirement: Download my data
+The Account menu SHALL offer "Download my data" on every installation. It SHALL download a JSON file named `<app-name>-export-<YYYY-MM-DD>.json` with only the signed-in user's data.
+
+#### Scenario: Download
+- **WHEN** a signed-in user chooses "Download my data" on 2026-12-01
+- **THEN** the browser downloads `rss-export-2026-12-01.json` (with the default app name), served as `application/json`
+
+#### Scenario: Only own data
+- **WHEN** user A and user B each have stars and user A downloads their data
+- **THEN** the file contains user A's stars and none of user B's
+
+#### Scenario: Not signed in
+- **WHEN** a request without a session asks for the export
+- **THEN** it gets a 401 and no data
+
+### Requirement: Export contents
+The export SHALL contain a format version, the export time, and the following:
+
+- the account: name, email, whether the email is verified, sign-in method and creation date
+- the feeds in their order, with title, URL, tags, colour, hidden flag and picture origin
+- the starred posts, with their star time
+- the share list, with its texts and statuses
+- the saved settings
+
+#### Scenario: Feeds and stars
+- **WHEN** a user follows two feeds and has starred one post, then downloads their data
+- **THEN** the file lists both feeds in their configured order with their tags, and the starred post with its URL, title and star time
+
+#### Scenario: Share text
+- **WHEN** a user's share list holds a post with a generated text
+- **THEN** the export contains that post's URL, title, text and status
+
+### Requirement: Secrets stay out of the export
+The export SHALL NOT contain the AI API key, the feed token, or any session or sign-in token, and SHALL NOT include image files.
+
+#### Scenario: Saved API key
+- **WHEN** a user with a saved AI API key downloads their data
+- **THEN** the file contains their AI provider, endpoint, model and prompt, and does not contain the key in any form
