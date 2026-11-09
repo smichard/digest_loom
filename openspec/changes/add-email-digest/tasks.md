@@ -34,8 +34,8 @@
 
 ## 6. Integration checks
 
-- [ ] 6.1 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-email-digest --strict`, and verify all pass
-- [ ] 6.2 Browser and mail check on a scratch server with `MAIL_MAILER=log`, `DIGEST_ENABLED=true`, and a user with a verified email and fixture feeds. Turn on a daily digest for the current hour, run `rss:send-digests` and the queue, and verify the logged mail's content, unsubscribe link and headers; then unsubscribe through the link
+- [x] 6.1 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-email-digest --strict`, and verify all pass
+- [x] 6.2 Browser and mail check on a scratch server with `MAIL_MAILER=log`, `DIGEST_ENABLED=true`, and a user with a verified email and fixture feeds. Turn on a daily digest for the current hour, run `rss:send-digests` and the queue, and verify the logged mail's content, unsubscribe link and headers; then unsubscribe through the link
 
 ## Workflow follow-up
 
