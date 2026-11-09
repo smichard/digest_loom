@@ -82,7 +82,7 @@ final class AccountEmailTest extends TestCase
 
         Carbon::setTestNow('2026-11-02 12:01:00');
         $this->get("/settings/account/email/{$token}")->assertInertia(fn (Assert $page) => $page
-            ->component('ConfirmEmail')
+            ->component('EmailLink')->where('purpose', 'email_change')
             ->where('email', null)
             ->where('error', AccountEmailController::EXPIRED));
         $this->postJson("/settings/account/email/{$token}")->assertStatus(410)->assertJson(['message' => AccountEmailController::EXPIRED]);
@@ -104,7 +104,7 @@ final class AccountEmailTest extends TestCase
         $token = $this->requestChange('admin@example.com');
 
         $this->get("/settings/account/email/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('ConfirmEmail')
+            ->component('EmailLink')->where('purpose', 'email_change')
             ->where('email', 'admin@example.com')
             ->where('error', null)
             ->where('action', "settings/account/email/{$token}"));

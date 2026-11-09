@@ -64,7 +64,8 @@ class AccountEmailController extends Controller
         $user = $this->user($request);
         $found = AccountToken::findUsable(AccountToken::EMAIL_CHANGE, $token);
 
-        return Inertia::render('ConfirmEmail', [
+        return Inertia::render('EmailLink', [
+            'purpose' => AccountToken::EMAIL_CHANGE,
             'email' => $found && $found->user_id === $user->id ? $found->email : null,
             'error' => match (true) {
                 $found === null => self::EXPIRED,
