@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+    <head>
+        <title>Miniflux</title>
+        <dateCreated>Mon, 09 Nov 2026 10:00:00 UTC</dateCreated>
+    </head>
+    <body>
+        <outline text="All">
+            <outline title="Kubernetes Blog" text="Kubernetes Blog" xmlUrl="https://kubernetes.io/feed.xml" htmlUrl="https://kubernetes.io/" description=""></outline>
+        </outline>
+        <outline text="Self Hosting">
+            <outline title="selfh.st" text="selfh.st" xmlUrl="https://selfh.st/rss/" htmlUrl="https://selfh.st/" description=""></outline>
+        </outline>
+    </body>
+</opml>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0" xmlns:rss="urn:rss-reader:opml:1">
+ <head>
+  <title>RSS feeds</title>
+  <dateCreated>Mon, 09 Nov 2026 10:00:00 +0000</dateCreated>
+ </head>
+ <body>
+  <outline text="tech" title="tech">
+   <outline type="rss" text="Tech &amp; Science" title="Tech &amp; Science" xmlUrl="https://example.com/tech.xml" htmlUrl="https://example.com" category="/tech,/science" rss:tags="tech,science"/>
+  </outline>
+  <outline text="news" title="news">
+   <outline type="rss" text="Daily News" title="Daily News" xmlUrl="https://news.example.org/rss" category="/news" rss:tags="news" rss:color="#0078b9"/>
+  </outline>
+  <outline text="tech" title="tech">
+   <outline type="rss" text="Quiet Blog" title="Quiet Blog" xmlUrl="https://blog.example.net/feed" category="/tech" rss:tags="tech" rss:hidden="true"/>
+  </outline>
+  <outline text="audio" title="audio">
+   <outline type="rss" text="Podcasts" title="Podcasts" xmlUrl="https://pod.example.com/feed.xml" htmlUrl="https://pod.example.com" category="/audio,/news" rss:tags="audio,news" rss:color="rebeccapurple"/>
+  </outline>
+ </body>
+</opml>

@@ -4,7 +4,7 @@
 
 - **Feed editor:** the Feeds menu edits rows of title, tags, feed URL, picture origin, colour and hidden in the browser. `PUT /settings/feeds` replaces the whole list in one transaction, after validation (`SettingsController::updateFeeds`) and the feed quota (`Quota::ensureCanSaveFeeds`).
 - **Data shape:** tags are stored as an ordered list without `#`. `SettingsController::feedRows()` already produces the saved rows in order.
-- **Frontend tests:** frontend modules have Vitest tests under `tests/js`.
+- **Frontend tests:** frontend modules have Vitest tests under `tests/js`, in Vitest's `node` environment. The OPML tests opt into `jsdom` (a new dev dependency) for `DOMParser`. The browser has `DOMParser` built in, so nothing changes at runtime.
 
 ## Goals / Non-Goals
 
@@ -30,6 +30,8 @@ The 1 MB limit is checked on `file.size` before reading. A document whose root i
 `GET /settings/feeds/opml` (authenticated, `throttle:read`) builds the document with `XMLWriter` from the same data as `feedRows()`. It is served as `text/x-opml; charset=UTF-8` with `Content-Disposition: attachment`. A server export guarantees "saved list only" and is testable in PHP.
 - *Alternative: export from the editor state in the browser.* Rejected. It would include unsaved edits, which the spec rules out.
 
+Consecutive feeds with the same first tag share a folder outline, and a new folder starts whenever the first tag changes. A tag can therefore appear as several folders, but the document order is always the saved order, which the export spec and the round trip need. Readers that merge folders by name still show one folder.
+
 ### 3. Lossless attributes in a private namespace
 The `<opml>` element declares `xmlns:rss="urn:rss-reader:opml:1"`. Feed outlines carry:
 - `rss:tags="news,tech"`
@@ -45,6 +47,8 @@ On import, a feed outline's tags are, in order and without duplicates:
 2. Otherwise the `text` (or `title`) of each enclosing folder outline from the outermost in, followed by `category` entries. Each entry is split on `,`, then on `/`, keeping the last non-empty segment.
 
 Each tag has whitespace runs replaced with `-` and `#` removed, and empty tags are dropped. If none remain, the tag is `imported`. Validation on save still rejects anything the editor would reject.
+
+An outline's `htmlUrl` becomes the picture origin only when the outline carries this application's `rss:tags` attribute. Other readers write the website there, and a picture origin overrides the favicon source, so taking it from them would change favicons for no reason.
 
 ### 5. Duplicate detection
 A URL counts as a duplicate when it is exactly equal, after trimming, to a URL already in the editor or earlier in the file. This matches the server's duplicate check, which compares exact strings. Normalizing (case, trailing slashes) is left out on purpose, because the server would treat those as different feeds.

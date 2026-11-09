@@ -136,7 +136,12 @@
                     </button>
                 </div>
 
-                <button type="button" class="mt-3 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300" @click="addRow">+ Add feed</button>
+                <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <button type="button" class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300" @click="addRow">+ Add feed</button>
+                    <button type="button" class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300" @click="$refs.opmlFile.click()">Import OPML</button>
+                    <input ref="opmlFile" type="file" accept=".opml,.xml,text/x-opml,text/xml,application/xml" class="hidden" aria-label="OPML file to import" @change="importOpml">
+                    <a href="settings/feeds/opml" class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300">Export OPML</a>
+                </div>
 
                 <div class="mt-3 flex items-center gap-4">
                     <button type="submit" :disabled="saving"
@@ -280,6 +285,7 @@
     import {requestJson} from "../http";
     import TagsHint from "../Parts/TagsHint.vue";
     import {signOut} from "../account";
+    import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
 
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
@@ -463,6 +469,29 @@
             addRow() {
                 this.feedRows.push({title: '', tags: '', url: '', site: '', color: '', hidden: false, key: nextRowKey++});
                 this.$nextTick(() => document.getElementById(`row-${this.feedRows[this.feedRows.length - 1].key}-title`)?.focus());
+            },
+            // Append the feeds of an OPML file as unsaved rows; the file is read here and never uploaded
+            async importOpml(event) {
+                const file = event.target.files[0];
+                event.target.value = '';
+                if (!file) {
+                    return;
+                }
+                if (file.size > MAX_OPML_BYTES) {
+                    this.message = 'The OPML file is too large (at most 1 MB).';
+                    this.messageIsError = true;
+                    return;
+                }
+
+                const result = parseOpml(await file.text(), this.feedRows.map(row => row.url));
+                if (!result.opml) {
+                    this.message = 'This file is not an OPML feed list.';
+                    this.messageIsError = true;
+                    return;
+                }
+                this.feedRows.push(...editableRows(result.rows));
+                this.message = importSummary(result);
+                this.messageIsError = false;
             },
             removeRow(index) {
                 this.feedRows.splice(index, 1);

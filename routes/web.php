@@ -31,6 +31,7 @@ Route::middleware(['auth', 'auth.session', LimitOidcRememberedSessions::class])-
         Route::get('/t/{tag}', [PostViewController::class, 'tag']);
         Route::get('/starred', [PostViewController::class, 'starred']);
         Route::get('/share', [SharePostController::class, 'index']);
+        Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
         Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);

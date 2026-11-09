@@ -13,12 +13,17 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use XMLWriter;
 
 class SettingsController extends Controller
 {
+    // Namespace of the attributes that make an OPML export lossless for this application
+    protected const string OPML_NAMESPACE = 'urn:rss-reader:opml:1';
+
     private const CSS_NAMED_COLORS = ' aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato transparent turquoise violet wheat white whitesmoke yellow yellowgreen currentcolor ';
 
     public function show(AppSettings $settings, string $section = 'general')
@@ -242,6 +247,80 @@ class SettingsController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    /**
+     * Download the saved feed list as OPML 2.0. Consecutive feeds with the same first tag share a folder, so the
+     * document keeps the saved order. All tags, the colour and the hidden flag go into attributes of an own
+     * namespace, so a re-import into this application is lossless.
+     */
+    public function exportOpml(Request $request): Response
+    {
+        $user = $request->user();
+        if (!$user instanceof User) {
+            abort(401);
+        }
+
+        $folders = [];
+        foreach ($user->feeds()->with('feed')->get() as $userFeed) {
+            $folder = $userFeed->tags[0] ?? '';
+            if ($folders === [] || $folders[array_key_last($folders)][0] !== $folder) {
+                $folders[] = [$folder, []];
+            }
+            $folders[array_key_last($folders)][1][] = $userFeed;
+        }
+
+        $xml = new XMLWriter();
+        $xml->openMemory();
+        $xml->setIndent(true);
+        $xml->startDocument('1.0', 'UTF-8');
+        $xml->startElement('opml');
+        $xml->writeAttribute('version', '2.0');
+        $xml->writeAttribute('xmlns:rss', self::OPML_NAMESPACE);
+        $xml->startElement('head');
+        $xml->writeElement('title', config('app.name') . ' feeds');
+        $xml->writeElement('dateCreated', now()->toRfc2822String());
+        $xml->endElement();
+        $xml->startElement('body');
+        foreach ($folders as [$folder, $userFeeds]) {
+            if ($folder !== '') {
+                $xml->startElement('outline');
+                $xml->writeAttribute('text', $folder);
+                $xml->writeAttribute('title', $folder);
+            }
+            foreach ($userFeeds as $userFeed) {
+                $xml->startElement('outline');
+                $xml->writeAttribute('type', 'rss');
+                $xml->writeAttribute('text', $userFeed->name);
+                $xml->writeAttribute('title', $userFeed->name);
+                $xml->writeAttribute('xmlUrl', $userFeed->feed->url);
+                if ($userFeed->site !== '') {
+                    $xml->writeAttribute('htmlUrl', $userFeed->site);
+                }
+                $xml->writeAttribute('category', implode(',', array_map(fn (string $tag) => '/' . $tag, $userFeed->tags)));
+                $xml->writeAttribute('rss:tags', implode(',', $userFeed->tags));
+                if ($userFeed->color !== '') {
+                    $xml->writeAttribute('rss:color', $userFeed->color);
+                }
+                if ($userFeed->hidden) {
+                    $xml->writeAttribute('rss:hidden', 'true');
+                }
+                $xml->endElement();
+            }
+            if ($folder !== '') {
+                $xml->endElement();
+            }
+        }
+        $xml->endElement();
+        $xml->endElement();
+        $xml->endDocument();
+
+        $name = Str::slug((string) config('app.name')) . '-feeds-' . now()->format('Y-m-d') . '.opml';
+
+        return response($xml->outputMemory(), 200, [
+            'Content-Type' => 'text/x-opml; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $name . '"',
+        ]);
     }
 
     /**

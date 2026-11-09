@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0">
+    <head>
+        <title>Stephan subscriptions in feedly Cloud</title>
+    </head>
+    <body>
+        <outline text="Tech News" title="Tech News">
+            <outline type="rss" text="Ars Technica" title="Ars Technica" xmlUrl="https://feeds.arstechnica.com/arstechnica/index" htmlUrl="https://arstechnica.com"/>
+            <outline type="rss" text="The Verge" title="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml" htmlUrl="https://www.theverge.com"/>
+        </outline>
+        <outline text="Cooking" title="Cooking">
+            <outline type="rss" text="Serious Eats" title="Serious Eats" xmlUrl="https://www.seriouseats.com/feeds/all" htmlUrl="https://www.seriouseats.com"/>
+        </outline>
+    </body>
+</opml>

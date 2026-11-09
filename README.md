@@ -212,6 +212,14 @@ Each feed is one row:
 
 Title, tags and URL are required. Use "+ Add feed" for a new row and the remove button to delete one, then save. Invalid rows are marked and nothing is saved until they are fixed.
 
+### Moving Feeds Between Readers (OPML)
+
+- **Export OPML** downloads your saved feed list as an OPML 2.0 file, in its saved order. Unsaved changes in the editor are not included. Feeds are grouped in folders named after their first tag. All tags, the colour, the hidden flag and the picture origin are kept in extra attributes, so importing the file here again gives the same list.
+- **Import OPML** reads an OPML file from another reader (Feedly, Inoreader, NetNewsWire, Miniflux, FreshRSS and others) and adds its feeds as new rows. The file is read in your browser and never uploaded, and it can be at most 1 MB.
+  - Folder names and categories become tags, with spaces turned into `-`. A feed without folder or category gets the tag `imported`.
+  - Feeds already in the list and feeds without an `http` or `https` URL are skipped. A summary such as "Added 8 feeds. Skipped 3 already in your list and 1 invalid." tells you what happened.
+  - Nothing is saved until you click "Save", so you can check and change the rows first. Saving applies the usual checks and the feed limit.
+
 Feeds are stored per user in the database within `/app/storage`. When several users follow the same URL, it is fetched once and its posts are stored once, while each user keeps their own title, tags, colour and hidden flag for it. A feed that no user follows any more is no longer fetched.
 
 ## App Configuration

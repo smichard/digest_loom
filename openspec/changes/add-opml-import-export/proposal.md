@@ -30,7 +30,7 @@ People evaluating a feed reader arrive with a list of feeds from another reader,
   - A new authenticated `GET /settings/feeds/opml` export route and its controller method.
   - Import parsing and mapping in a new frontend module.
   - Two buttons and an import summary notice in the Feeds menu of `Settings.vue`.
-- **Dependencies:** none. Export uses PHP's XML writer; import uses the browser's `DOMParser`.
+- **Dependencies:** none at runtime. Export uses PHP's XML writer; import uses the browser's `DOMParser`. The import tests use `jsdom` as a new dev dependency.
 - **Security:**
   - Import adds no server endpoint, so there is no server-side XML parsing of user files.
   - The export contains only the user's own saved rows.
