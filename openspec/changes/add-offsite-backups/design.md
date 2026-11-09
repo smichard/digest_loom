@@ -77,6 +77,10 @@ The scheduler uses `->withoutOverlapping()` and `->onOneServer()`, harmless on o
 - `rss:backup:verify` weekly, on Sundays one hour after `BACKUP_TIME`
 
 ### 6. Restore
+The backup's header carries a key check derived from the passphrase. A wrong passphrase is therefore reported as such before any data is read, and a chunk that fails to authenticate is reported as "Checksum mismatch", like a file that doesn't match the manifest.
+
+Whether the operator set `APP_KEY` can't be read from the environment inside the container, because `run.sh` exports the key for every process. The rule uses the volume instead: an installation without its own `APP_KEY` has a generated `storage/app.key`. When that file exists, the backup's key file replaces it, and the command asks for a container restart, because running processes keep the old key. Without it, the backup's key is only stored next to the pre-restore copy, with a warning.
+
 1. Download to the storage volume.
 2. Decrypt and extract into `storage/restore-tmp`.
 3. Verify the manifest checksums and `PRAGMA integrity_check`.

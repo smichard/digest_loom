@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Backups\BackupReader;
+use App\Backups\Backups;
+use Illuminate\Console\Command;
+use Illuminate\Support\Number;
+use Throwable;
+
+class BackupListCommand extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'rss:backup:list';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'List the stored backups, newest first';
+
+    /**
+     * Execute the console command.
+     */
+    public function handle(BackupReader $reader): int
+    {
+        if (!Backups::configured()) {
+            $this->error('Backups are not configured. Set ' . implode(', ', Backups::missingSettings()) . '.');
+            return self::FAILURE;
+        }
+
+        try {
+            $backups = $reader->list();
+        } catch (Throwable $exception) {
+            $this->error('The backups could not be listed: ' . $exception->getMessage());
+            return self::FAILURE;
+        }
+
+        if ($backups === []) {
+            $this->info('There are no backups yet.');
+            return self::SUCCESS;
+        }
+
+        $this->table(['Name', 'Size', 'Created'], array_map(
+            fn (string $name, array $backup) => [$name, Number::fileSize($backup['size'], 1), $backup['time']->copy()->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s T')],
+            array_keys($backups),
+            $backups,
+        ));
+
+        return self::SUCCESS;
+    }
+}

@@ -19,9 +19,9 @@
 
 ## 4. List, verify and restore
 
-- [ ] 4.1 Add `rss:backup:list`. Verify the "List" scenario against the S3 service
-- [ ] 4.2 Add `rss:backup:verify [name|latest]` (download, decrypt, check checksums and integrity in a temp directory, record the run) and its weekly schedule. Verify the "Corrupted object" scenario by altering an object in the S3 service
-- [ ] 4.3 Add `rss:backup:restore <name|latest> [--force]` with verify-before-change, maintenance mode, the pre-restore copy, the key file rule, migrations and rollback on failure (design §6). Verify the "Restore latest", "Older schema", "Wrong passphrase" and "Restored key" scenarios in feature tests on a scratch storage path
+- [x] 4.1 Add `rss:backup:list`. Verify the "List" scenario against the S3 service
+- [x] 4.2 Add `rss:backup:verify [name|latest]` (download, decrypt, check checksums and integrity in a temp directory, record the run) and its weekly schedule. Verify the "Corrupted object" scenario by altering an object in the S3 service
+- [x] 4.3 Add `rss:backup:restore <name|latest> [--force]` with verify-before-change, maintenance mode, the pre-restore copy, the key file rule, migrations and rollback on failure (design §6). Verify the "Restore latest", "Older schema", "Wrong passphrase" and "Restored key" scenarios in feature tests on a scratch storage path
 
 ## 5. Documentation and checks
 
