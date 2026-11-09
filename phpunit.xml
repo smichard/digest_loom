@@ -40,6 +40,7 @@
         <env name="AUTH_EMAIL_ALLOWED" value=""/>
         <env name="AUTH_EMAIL_ALLOW_ALL" value="false"/>
         <env name="DIGEST_ENABLED" value="false"/>
+        <env name="BILLING_ENABLED" value="false"/>
     </php>
     <source>
         <include>

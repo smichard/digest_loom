@@ -47,7 +47,7 @@ class SettingsController extends Controller
             'autoplayIntervals' => AppSettings::AUTOPLAY_INTERVALS,
             'rows' => $this->feedRows(),
             // 0 when unlimited, then no count is shown
-            'feedLimit' => Quota::limit('feeds'),
+            'feedLimit' => $this->feedLimit(),
             'account' => $this->account(),
             // The saved API key is never sent to the browser, only whether there is one
             'ai' => [
@@ -254,12 +254,12 @@ class SettingsController extends Controller
         });
 
         $rows = $validator->validate()['rows'];
-        $quota->ensureCanSaveFeeds(count($rows));
 
         $user = $request->user();
         if (!$user instanceof User) {
             abort(401);
         }
+        $quota->ensureCanSaveFeeds($user, count($rows));
 
         DB::transaction(function () use ($rows, $tagsPerRow, $user): void {
             $previousFeedIds = $user->feeds()->pluck('feed_id')->all();
@@ -396,6 +396,12 @@ class SettingsController extends Controller
             'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
             'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
         ];
+    }
+
+    protected function feedLimit(): int
+    {
+        $user = Auth::user();
+        return $user instanceof User ? Quota::limitFor($user, 'feeds') : 0;
     }
 
     /**

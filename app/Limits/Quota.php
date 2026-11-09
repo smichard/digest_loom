@@ -2,21 +2,23 @@
 
 namespace App\Limits;
 
+use App\Billing\Entitlements;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * Per-user count limits from config/limits.php, checked where rows are created. A limit of 0 means unlimited.
- * Lowering a limit never deletes anything; it only refuses adding more.
+ * Per-user count limits, checked where rows are created: the LIMIT_* values of config/limits.php, or with billing the
+ * limits of the user's plan. A limit of 0 means unlimited. Lowering a limit or ending a plan never deletes anything;
+ * it only refuses adding more.
  */
 class Quota
 {
     /**
      * @throws QuotaExceeded
      */
-    public function ensureCanSaveFeeds(int $newTotal): void
+    public function ensureCanSaveFeeds(User $user, int $newTotal): void
     {
-        $limit = self::limit('feeds');
+        $limit = self::limitFor($user, 'feeds');
         if ($limit > 0 && $newTotal > $limit) {
             throw new QuotaExceeded("You can follow at most {$limit} feeds.", 'feeds');
         }
@@ -28,7 +30,7 @@ class Quota
     public function ensureCanStar(User $user): void
     {
         if ($this->starsLeft($user) === 0) {
-            throw new QuotaExceeded('You can star at most ' . self::limit('starred') . ' posts. Unstar some to add more.', 'starred');
+            throw new QuotaExceeded('You can star at most ' . self::limitFor($user, 'starred') . ' posts. Unstar some to add more.', 'starred');
         }
     }
 
@@ -37,7 +39,7 @@ class Quota
      */
     public function starsLeft(User $user): ?int
     {
-        $limit = self::limit('starred');
+        $limit = self::limitFor($user, 'starred');
         return $limit > 0 ? max(0, $limit - $user->starredPosts()->count()) : null;
     }
 
@@ -46,7 +48,7 @@ class Quota
      */
     public function ensureCanShare(User $user): void
     {
-        $limit = self::limit('shared');
+        $limit = self::limitFor($user, 'shared');
         if ($limit > 0 && $user->sharedPosts()->count() >= $limit) {
             throw new QuotaExceeded("Your share list can hold at most {$limit} posts.", 'shared');
         }
@@ -59,7 +61,7 @@ class Quota
      */
     public function useGeneration(User $user): void
     {
-        $limit = self::limit('ai_generations_per_day');
+        $limit = self::limitFor($user, 'ai_generations_per_day');
         if ($limit === 0) {
             return;
         }
@@ -76,7 +78,7 @@ class Quota
      */
     public function generationsLeft(User $user): ?int
     {
-        $limit = self::limit('ai_generations_per_day');
+        $limit = self::limitFor($user, 'ai_generations_per_day');
         return $limit > 0 ? RateLimiter::remaining(self::generationKey($user), $limit) : null;
     }
 
@@ -93,8 +95,8 @@ class Quota
         return 'ai-gen:' . $user->id;
     }
 
-    public static function limit(string $name): int
+    public static function limitFor(User $user, string $name): int
     {
-        return max(0, (int) config("limits.{$name}"));
+        return Entitlements::for($user)->limit($name);
     }
 }

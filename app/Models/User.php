@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -21,6 +22,7 @@ use Illuminate\Support\Str;
  * @property string $auth_subject
  * @property string $feed_token
  * @property string|null $remember_token
+ * @property string|null $paddle_customer_id
  * @property Carbon|null $last_login_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -86,6 +88,15 @@ class User extends Authenticatable
     public function digestDeliveries(): HasMany
     {
         return $this->hasMany(DigestDelivery::class);
+    }
+
+    /**
+     * The account's Paddle subscription, when it ever had one.
+     * @return HasOne<Subscription, $this>
+     */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
     }
 
     /**

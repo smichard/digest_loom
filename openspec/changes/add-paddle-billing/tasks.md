@@ -2,10 +2,10 @@
 
 ## 1. Plans and entitlements
 
-- [ ] 1.1 Add billing config (`BILLING_ENABLED`, `BILLING_PLAN_NAME`, `BILLING_PREMIUM_PLAN_NAME`, `PADDLE_*` with four prices, `PLAN_FREE_*`, `PLAN_PAID_FEEDS`, `PLAN_PREMIUM_FEEDS`) and a `Billing::active()` check that logs missing settings once. Verify the "Self-hosted" and "Incomplete settings" scenarios with unit tests
-- [ ] 1.2 Add the `subscriptions` table, `users.paddle_customer_id` and a `Subscription` model with `isEntitling()` per design §5. Verify unit tests for every status, and a scheduled cancel before and after its date
-- [ ] 1.3 Add `Entitlements::for(User)` (design §1, §9) with a request-scoped memo. Verify unit tests: billing inactive gives `LIMIT_*` and all features, a free user gets 2 feeds, a Pro price 30 feeds, a Premium price unlimited feeds, an unknown price Pro
-- [ ] 1.4 Replace `Quota::limit()` with `Quota::limitFor($user, …)` and update every caller. Verify the existing quota tests pass unchanged and that the new `resource-limits` scenarios "Free plan limit", "Plan ends" and "Free plan count" pass
+- [x] 1.1 Add billing config (`BILLING_ENABLED`, `BILLING_PLAN_NAME`, `BILLING_PREMIUM_PLAN_NAME`, `PADDLE_*` with four prices, `PLAN_FREE_*`, `PLAN_PAID_FEEDS`, `PLAN_PREMIUM_FEEDS`) and a `Billing::active()` check that logs missing settings once. Verify the "Self-hosted" and "Incomplete settings" scenarios with unit tests
+- [x] 1.2 Add the `subscriptions` table, `users.paddle_customer_id` and a `Subscription` model with `isEntitling()` per design §5. Verify unit tests for every status, and a scheduled cancel before and after its date
+- [x] 1.3 Add `Entitlements::for(User)` (design §1, §9) with a request-scoped memo. Verify unit tests: billing inactive gives `LIMIT_*` and all features, a free user gets 2 feeds, a Pro price 30 feeds, a Premium price unlimited feeds, an unknown price Pro
+- [x] 1.4 Replace `Quota::limit()` with `Quota::limitFor($user, …)` and update every caller. Verify the existing quota tests pass unchanged and that the new `resource-limits` scenarios "Free plan limit", "Plan ends" and "Free plan count" pass
 
 ## 2. Paddle API client
 

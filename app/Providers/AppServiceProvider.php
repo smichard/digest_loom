@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedProvider;
 use App\Models\User;
@@ -38,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
 
             return ConfiguredFeedProvider::forUser($user);
         });
+
+        // The subscription lookups are memoised per request (and per queue job)
+        $this->app->scoped(Entitlements::class);
 
         $this->app->bind(DnsResolver::class, SystemDnsResolver::class);
         // The allowlist is parsed once per process

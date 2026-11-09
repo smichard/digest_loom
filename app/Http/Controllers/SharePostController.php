@@ -48,7 +48,7 @@ class SharePostController extends Controller
             'mastodon_instance' => $settings->mastodonInstance() ?: null,
             'generations' => [
                 // 0 when unlimited, then nothing is shown
-                'limit' => Quota::limit('ai_generations_per_day'),
+                'limit' => Quota::limitFor($user, 'ai_generations_per_day'),
                 'left' => $left,
                 'next_in' => $left === 0 ? $this->quota->nextGenerationIn($user) : null,
             ],
