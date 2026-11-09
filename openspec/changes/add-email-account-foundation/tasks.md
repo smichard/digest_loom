@@ -2,11 +2,11 @@
 
 ## 1. Transactional email foundation
 
-- [ ] 1.1 Add `'configured' => env('MAIL_MAILER') !== null && env('MAIL_FROM_ADDRESS') !== null` to `config/mail.php` (design §7) and verify with a test that it is false without `MAIL_*` and true with both set, also after `php artisan config:cache`
-- [ ] 1.2 Add a helper that builds absolute links from `config('app.url')` and ignores the request host and forwarded headers (design §8). Verify with a test that a request with a forged `Host`/`X-Forwarded-Host` still yields `APP_URL` links
-- [ ] 1.3 Create a shared Blade mail layout (HTML with inline styles plus a plain-text counterpart) that names `APP_NAME`, states why the mail was sent and loads no remote resources. Verify with a test that rendered HTML contains no `src="http` and no `<img`
-- [ ] 1.4 Give mailables a common base: queued, `tries = 3` with backoff, and logging of failures without the body or link. Verify with a test that a mailer exception during the job logs the recipient and mail type but not the token
-- [ ] 1.5 Document `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` and the queue requirement in README and `.env.example`. Verify the README example with `MAIL_MAILER=log` writes a mail to the log
+- [x] 1.1 Add `'configured' => env('MAIL_MAILER') !== null && env('MAIL_FROM_ADDRESS') !== null` to `config/mail.php` (design §7) and verify with a test that it is false without `MAIL_*` and true with both set, also after `php artisan config:cache` (deviation: it also requires `APP_URL`, which `config/app.php` now reads; see design §7)
+- [x] 1.2 Add a helper that builds absolute links from `config('app.url')` and ignores the request host and forwarded headers (design §8). Verify with a test that a request with a forged `Host`/`X-Forwarded-Host` still yields `APP_URL` links
+- [x] 1.3 Create a shared Blade mail layout (HTML with inline styles plus a plain-text counterpart) that names `APP_NAME`, states why the mail was sent and loads no remote resources. Verify with a test that rendered HTML contains no `src="http` and no `<img`
+- [x] 1.4 Give mailables a common base: queued, `tries = 3` with backoff, and logging of failures without the body or link. Verify with a test that a mailer exception during the job logs the recipient and mail type but not the token
+- [x] 1.5 Document `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` and the queue requirement in README and `.env.example`. Verify the README example with `MAIL_MAILER=log` writes a mail to the log
 
 ## 2. Account data model
 

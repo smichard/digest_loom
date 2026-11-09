@@ -135,7 +135,9 @@ return [
     |
     */
 
-    'url' => '',
+    // Only for links that leave the request, such as links in email. Pages keep using the request's host and
+    // X-Forwarded-Prefix, so sub-path hosting works without it
+    'url' => env('APP_URL', ''),
     'asset_url' => '',
 
     /*

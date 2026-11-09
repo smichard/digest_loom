@@ -18,6 +18,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Transactional Email
+    |--------------------------------------------------------------------------
+    |
+    | Account email (sign-in links, confirmations, notices) is only sent when
+    | the operator chose a mailer and a sender, and links in it need APP_URL.
+    | The log mailer above is just the framework's fallback, so it doesn't
+    | count. Evaluated when config is built, so it survives config:cache.
+    |
+    */
+
+    'configured' => filled(env('MAIL_MAILER')) && filled(env('MAIL_FROM_ADDRESS')) && filled(env('APP_URL')),
+
+    /*
+    |--------------------------------------------------------------------------
     | Mailer Configurations
     |--------------------------------------------------------------------------
     |
@@ -105,7 +119,7 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', 'Example'),
+        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'RSS')),
     ],
 
 ];

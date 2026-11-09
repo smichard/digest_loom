@@ -298,6 +298,11 @@ HSTS_MAX_AGE=31536000
 # OIDC_CLIENT_SECRET=...
 # OIDC_ALLOWED_GROUPS=rss
 
+# Sending account email, see the Email section.
+# APP_URL=https://rss.example.com
+# MAIL_MAILER=smtp
+# MAIL_FROM_ADDRESS=rss@example.com
+
 # Force the Secure flag on the session and XSRF cookies on (true) or off (false).
 # When unset, cookies are Secure for HTTPS requests and not for plain HTTP.
 # SESSION_SECURE_COOKIE=true
@@ -420,6 +425,31 @@ access_control:
     - domain: rss.example.com
       policy: one_factor
 ```
+
+## Email
+
+The app can send account email, such as sign-in links and confirmations. It is off until you choose a mailer and a sender and set the public URL of the site. Without these, nothing offers to send email and everything else works as before.
+
+```bash
+# The public URL of the site. Links in email always use it, never the host of the request
+APP_URL=https://rss.example.com
+# Any Laravel mailer: smtp, sendmail, ses, postmark, log, ...
+MAIL_MAILER=smtp
+MAIL_FROM_ADDRESS=rss@example.com
+# Optional, defaults to APP_NAME
+# MAIL_FROM_NAME="RSS"
+# For smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=rss@example.com
+MAIL_PASSWORD=...
+# MAIL_ENCRYPTION=tls
+```
+
+- Email is sent by the queue worker, not during the request. The Docker image starts the worker automatically. In a manual install, `php artisan queue:work` must be running, otherwise no email leaves.
+- Each email has a plain-text and a simple HTML part and loads no images or other remote content.
+- A delivery that fails is tried 3 times. After that the log notes "Account email could not be sent" with the type of email, the recipient and the error, without the content or its link. The queue keeps failed jobs in its `failed_jobs` table, including the email, so it can hold a sign-in link until that link expires.
+- To try it without a mail server, set `MAIL_MAILER=log` (with `MAIL_FROM_ADDRESS` and `APP_URL`): every email is written to the application log instead of being sent.
 
 ## Settings
 

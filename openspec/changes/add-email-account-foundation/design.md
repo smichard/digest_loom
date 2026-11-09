@@ -76,8 +76,10 @@ Generalize `LimitOidcRememberedSessions` into `LimitRememberedSessions`. The day
 ### 7. "Mail configured" is decided in config
 `config/mail.php` gets `'configured' => env('MAIL_MAILER') !== null && env('MAIL_FROM_ADDRESS') !== null`. It is evaluated when config is built, so it survives `config:cache` in the image. Development can set `MAIL_MAILER=log` explicitly to see links in the log.
 
+*Implemented as* `filled(env('MAIL_MAILER')) && filled(env('MAIL_FROM_ADDRESS')) && filled(env('APP_URL'))`. `filled()` treats an empty `MAIL_MAILER=` like an unset one. `APP_URL` is required too, because links in email need it (Decision 8) and the app had no `APP_URL` before: `config/app.php` hard-coded `'url' => ''` for sub-path hosting. It now reads `env('APP_URL', '')`. Laravel uses `app.url` only on the console, so pages keep their request-based URLs and `X-Forwarded-Prefix` still works. `MAIL_FROM_NAME` now defaults to `APP_NAME` instead of Laravel's `Example`.
+
 ### 8. Mail content and links
-Each message is a queued `Mailable` with its own Blade `html` and `text` views. It does not use Laravel's markdown components, because their default header can load a remote logo. Links are built from `config('app.url')` with a small helper, never from the current request. Links are built in the web request (where the plain token exists), so the helper ignores the request host and forwarded headers. Messages:
+Each message is a queued `Mailable` with its own Blade `html` and `text` views. It does not use Laravel's markdown components, because their default header can load a remote logo. Links are built from `config('app.url')` with a small helper, never from the current request. Links are built in the web request (where the plain token exists), so the helper ignores the request host and forwarded headers. The helper is `App\Mail\MailUrl::to($path)`. It keeps a sub-path in `APP_URL` and throws when `APP_URL` is empty. Mailables extend `App\Mail\AccountMail` (queued, `tries = 3`, backoff 60 s and 300 s, `failed()` logs type, recipient and error only), and their views extend `mail.layout` / `mail.layout-text` with the sections `content` and `reason`. Messages:
 - sign-in link
 - email-change confirmation
 - "your email was changed" (to the old address)
