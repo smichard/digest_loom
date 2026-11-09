@@ -30,8 +30,8 @@
 
 ## 6. Feature gating
 
-- [ ] 6.1 Gate AI share texts by the `ai` feature in `SharePostController::store` and `retry` (design §7). Verify the "Share on free" and "Plan without AI" scenarios
-- [ ] 6.2 Gate digests by the `digest` feature in the digest eligibility query and `SendDigestJob`, and show the upgrade note in the Digest and Social Media menus. Verify the "Digest on free" scenario
+- [x] 6.1 Gate AI share texts by the `ai` feature in `SharePostController::store` and `retry` (design §7). Verify the "Share on free" and "Plan without AI" scenarios
+- [x] 6.2 Gate digests by the `digest` feature in the digest eligibility query and `SendDigestJob`, and show the upgrade note in the Digest and Social Media menus. Verify the "Digest on free" scenario
 
 ## 7. Account deletion
 

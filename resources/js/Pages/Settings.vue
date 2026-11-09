@@ -153,6 +153,9 @@
             </form>
             <form v-if="section === 'ai'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveAi">
                 <p class="text-sm text-gray-600 dark:text-gray-500">Used to write a post for each selected network in the share list.</p>
+                <p v-if="ai.upgrade" class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+                    {{ ai.upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
+                </p>
 
                 <div>
                     <fieldset>
@@ -254,6 +257,9 @@
             </form>
             <form v-if="section === 'digest' && digest" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveDigest">
                 <p class="text-sm text-gray-600 dark:text-gray-500">A regular email of the new posts from your feeds, sent to your account email. Nothing is sent when there is nothing new.</p>
+                <p v-if="digest.upgrade" class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+                    {{ digest.upgrade }} No digest is sent on your current plan. <Link href="settings/plan" class="font-bold underline">See plans</Link>
+                </p>
 
                 <div>
                     <label class="flex items-center justify-between gap-3 max-w-xs text-gray-900 dark:text-gray-400"
@@ -586,9 +592,9 @@
             menu() {
                 return MENU.filter(item => (item.section !== 'digest' || this.digest) && (item.section !== 'plan' || this.billing));
             },
-            // An unverified email can't turn the digest on, but a digest that is on can still be turned off
+            // An unverified email or a plan without the digest can't turn it on, but a digest that is on can still be turned off
             digestSwitchLocked() {
-                return !this.digest.email_verified && !this.digestForm.enabled;
+                return (!this.digest.email_verified || Boolean(this.digest.upgrade)) && !this.digestForm.enabled;
             },
             currentLabel() {
                 return MENU.find(item => item.section === this.section)?.label || '';

@@ -42,7 +42,8 @@
 
                         <div v-if="textStatus(post, network) === 'failed'"
                              class="rounded-sm border border-red-300 dark:border-red-900 bg-red-50 dark:bg-dark-surface px-3 py-2 text-sm text-red-700 dark:text-red-400">
-                            <p>{{ post.texts[network.value].error || 'The text could not be generated.' }}</p>
+                            <p>{{ post.texts[network.value].error || 'The text could not be generated.' }}
+                                <Link v-if="upgrade && post.texts[network.value].error === upgrade" href="settings/plan" class="font-bold underline">See plans</Link></p>
                             <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
                                     :disabled="entry(post).busy" @click="generate(post, network)">Retry</button>
                         </div>
@@ -106,6 +107,11 @@
             generations: {
                 type: Object,
                 default: () => ({limit: 0, left: null, next_in: null}),
+            },
+            // The refusal of a plan without AI share texts, or null
+            upgrade: {
+                type: String,
+                default: null,
             },
         },
         data() {

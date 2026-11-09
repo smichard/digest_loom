@@ -3,6 +3,7 @@
 namespace App\Limits;
 
 use App\Billing\Entitlements;
+use App\Billing\Plan;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -55,12 +56,17 @@ class Quota
     }
 
     /**
-     * Count one AI generation (a new share list entry or a retry) in the user's 24-hour window.
-     * The queue's own retries after transient errors don't come through here, so they don't count.
+     * Count one AI generation (a share text, a retry or a digest summary) in the user's 24-hour window. Refused
+     * without counting when the user's plan has no AI. The queue's own retries after transient errors don't come
+     * through here, so they don't count.
      * @throws QuotaExceeded
      */
     public function useGeneration(User $user): void
     {
+        if (!Entitlements::for($user)->has('ai')) {
+            throw new QuotaExceeded(Plan::aiMessage(), 'plan');
+        }
+
         $limit = self::limitFor($user, 'ai_generations_per_day');
         if ($limit === 0) {
             return;

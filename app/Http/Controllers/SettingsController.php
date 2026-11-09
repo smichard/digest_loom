@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Billing\Billing;
 use App\Billing\Entitlements;
 use App\Billing\PaddleClient;
+use App\Billing\Plan;
 use App\Config\AppSettings;
 use App\Digest\Digests;
 use App\Limits\Quota;
@@ -67,6 +68,8 @@ class SettingsController extends Controller
                 'default_system_prompts' => $this->networkMap(fn (Network $network) => $network->defaultPrompt()),
                 'fixed_endpoints' => AppSettings::AI_ENDPOINTS,
                 'default_models' => AppSettings::AI_DEFAULT_MODELS,
+                // The upgrade note when the user's plan has no AI share texts
+                'upgrade' => $this->planNote('ai', Plan::aiMessage()),
             ],
             // Null when the installation has no digests, then the menu is not shown
             'digest' => Digests::available() ? $this->digest($settings) : null,
@@ -189,6 +192,13 @@ class SettingsController extends Controller
         $user = $request->user();
         if ($data['enabled'] && !($user instanceof User && $user->email !== null && $user->email_verified_at !== null)) {
             throw ValidationException::withMessages(['enabled' => self::DIGEST_NEEDS_EMAIL]);
+        }
+        $plan = $user instanceof User ? Entitlements::for($user) : null;
+        if ($data['enabled'] && !$plan?->has('digest')) {
+            throw ValidationException::withMessages(['enabled' => Plan::digestMessage()]);
+        }
+        if ($data['ai_summary'] && !$plan?->has('ai')) {
+            throw ValidationException::withMessages(['ai_summary' => Plan::aiMessage()]);
         }
         if ($data['ai_summary'] && !$settings->hasAiProvider()) {
             throw ValidationException::withMessages(['ai_summary' => 'Set up an AI provider in Social Media to include a summary.']);
@@ -453,6 +463,15 @@ class SettingsController extends Controller
         ];
     }
 
+    /**
+     * The note when the user's plan lacks the feature, else null.
+     */
+    protected function planNote(string $feature, string $note): ?string
+    {
+        $user = Auth::user();
+        return $user instanceof User && !Entitlements::for($user)->has($feature) ? $note : null;
+    }
+
     protected function feedLimit(): int
     {
         $user = Auth::user();
@@ -478,7 +497,9 @@ class SettingsController extends Controller
             'tags' => array_values(array_intersect($settings->digestTags(), $this->userTags())),
             'available_tags' => $this->userTags(),
             'ai_summary' => $settings->digestAiSummary(),
-            'ai_ready' => $settings->hasAiProvider(),
+            'ai_ready' => $settings->hasAiProvider() && $this->planNote('ai', '') === null,
+            // The upgrade note when the user's plan has no digest
+            'upgrade' => $this->planNote('digest', Plan::digestMessage()),
             'email_verified' => $user instanceof User && $user->email !== null && $user->email_verified_at !== null,
         ];
     }

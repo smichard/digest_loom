@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeed;
 use App\Config\ConfiguredFeedList;
@@ -68,8 +69,9 @@ class SendDigestJob implements ShouldQueue
 
         $user = $delivery->user;
         $settings = new AppSettings($user);
-        // Turned off or no longer verified since it was queued: nothing is sent for this period
-        if (!Digests::available() || !$settings->digestEnabled() || $user->email === null || $user->email_verified_at === null) {
+        // Turned off, no longer verified or no longer in the plan since it was queued: nothing is sent for this period
+        if (!Digests::available() || !$settings->digestEnabled() || $user->email === null || $user->email_verified_at === null
+            || !Entitlements::for($user)->has('digest')) {
             $delivery->delete();
             return;
         }

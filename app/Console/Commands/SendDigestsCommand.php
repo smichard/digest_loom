@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Digest\Digests;
 use App\Digest\DigestSchedule;
@@ -48,7 +49,8 @@ class SendDigestsCommand extends Command
             ->whereNotNull('email_verified_at');
 
         $users->orderBy('id')->each(function (User $user) use ($now, &$queued): void {
-            if ($this->queueDue($user, $now)) {
+            // A plan without the digest (billing's free plan) sends none, but keeps the settings for an upgrade
+            if (Entitlements::for($user)->has('digest') && $this->queueDue($user, $now)) {
                 $queued++;
             }
         });

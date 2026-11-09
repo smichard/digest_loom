@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Entitlements;
+use App\Billing\Plan;
 use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
 use App\Limits\Quota;
@@ -34,6 +36,7 @@ class SharePostController extends Controller
     {
         $user = $this->currentUser();
         $left = $this->quota->generationsLeft($user);
+        $hasAi = Entitlements::for($user)->has('ai');
 
         // The texts of every network, also of deselected ones: the view shows those of the selected networks
         $posts = $user->sharedPosts()->with('texts')->orderByDesc('shared_at')->orderByDesc('id')->get()
@@ -47,11 +50,13 @@ class SharePostController extends Controller
             'networks' => Network::options($settings->shareNetworks()),
             'mastodon_instance' => $settings->mastodonInstance() ?: null,
             'generations' => [
-                // 0 when unlimited, then nothing is shown
-                'limit' => Quota::limitFor($user, 'ai_generations_per_day'),
+                // 0 when unlimited or not in the plan, then nothing is shown
+                'limit' => $hasAi ? Quota::limitFor($user, 'ai_generations_per_day') : 0,
                 'left' => $left,
-                'next_in' => $left === 0 ? $this->quota->nextGenerationIn($user) : null,
+                'next_in' => $hasAi && $left === 0 ? $this->quota->nextGenerationIn($user) : null,
             ],
+            // The refusal of a plan without AI share texts, which failed texts link to the Plan menu with
+            'upgrade' => $hasAi ? null : Plan::aiMessage(),
         ]);
     }
 
@@ -86,7 +91,8 @@ class SharePostController extends Controller
             'shared_at' => time(),
         ]);
 
-        // Each text is one generation. Over the limit a text is still added, as failed with the reason and a Retry button
+        // Each text is one generation. Over the limit, or on a plan without AI, a text is still added, as failed with
+        // the reason and a Retry button
         foreach ($settings->shareNetworks() as $network) {
             try {
                 $this->quota->useGeneration($user);
