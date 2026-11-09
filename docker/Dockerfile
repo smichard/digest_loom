@@ -45,7 +45,7 @@ RUN set -xe && \
         apk add --no-cache supervisor caddy \
                 php85 php85-common php85-curl php85-dom php85-fileinfo php85-fpm \
                 php85-mbstring php85-openssl php85-pdo php85-pdo_sqlite php85-phar \
-                php85-session  php85-simplexml  php85-sqlite3 php85-tokenizer php85-xml && \
+                php85-session  php85-simplexml  php85-sodium php85-sqlite3 php85-tokenizer php85-xml && \
     cp docker/.env.container /app/.env && \
     cp docker/php-fpm.conf /etc/php85/php-fpm.d/zz-container.conf && \
     chmod +x /app/docker/run.sh && \

@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "rss-test",
+      "credentials": [
+        {"accessKey": "rss-test-key", "secretKey": "rss-test-secret"}
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}
