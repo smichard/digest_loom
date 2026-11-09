@@ -2,7 +2,22 @@
 
 namespace App\Jobs;
 
+use App\Config\AppSettings;
+use App\Config\ConfiguredFeed;
+use App\Config\ConfiguredFeedList;
+use App\Config\ConfiguredFeedProvider;
+use App\Digest\Digests;
+use App\Digest\DigestSchedule;
+use App\Mail\DigestMail;
 use App\Models\DigestDelivery;
+use App\Models\Post;
+use App\Models\User;
+use App\Rss\PostProvider;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -36,12 +51,48 @@ class SendDigestJob implements ShouldQueue
     ) {
     }
 
-    public function handle(): void
+    public const int MAX_ITEMS = 30;
+    protected const int DESCRIPTION_LENGTH = 200;
+
+    public function handle(PostProvider $postProvider): void
     {
         $delivery = $this->pendingDelivery();
         if ($delivery === null) {
             return;
         }
+
+        $user = $delivery->user;
+        $settings = new AppSettings($user);
+        // Turned off or no longer verified since it was queued: nothing is sent for this period
+        if (!Digests::available() || !$settings->digestEnabled() || $user->email === null || $user->email_verified_at === null) {
+            $delivery->delete();
+            return;
+        }
+
+        ['posts' => $posts, 'more' => $more] = $this->content($postProvider, $delivery, $settings);
+        if ($posts->isEmpty()) {
+            $delivery->update(['status' => DigestDelivery::SKIPPED_EMPTY]);
+            return;
+        }
+
+        $timezone = $settings->digestTimezone();
+        $items = $posts->map(fn (Post $post) => [
+            'title' => $post->title,
+            // Stored post links are http(s), anything else is shown without a link
+            'url' => preg_match('#^https?://#i', $post->url) ? $post->url : null,
+            'feed' => $post->getAttribute('feed') instanceof ConfiguredFeed ? $post->getAttribute('feed')->name : '',
+            'date' => ((int) $post->published_at > 0 ? Carbon::createFromTimestamp((int) $post->published_at) : $post->created_at)->setTimezone($timezone)->format('D j M, H:i'),
+            'description' => Str::limit($post->description, self::DESCRIPTION_LENGTH),
+        ])->values()->all();
+
+        // Sent here, not queued again, so the delivery is sent only once the mailer accepted the message
+        Mail::to($user->email)->sendNow(new DigestMail($settings->digestFrequency(), $items, $more));
+
+        $delivery->update([
+            'status' => DigestDelivery::SENT,
+            'item_count' => count($items),
+            'sent_at' => now(),
+        ]);
     }
 
     /**
@@ -51,6 +102,53 @@ class SendDigestJob implements ShouldQueue
     {
         Log::warning('Digest could not be sent', ['delivery_id' => $this->deliveryId, 'error' => $exception?->getMessage()]);
         DigestDelivery::query()->whereKey($this->deliveryId)->where('status', DigestDelivery::PENDING)->update(['status' => DigestDelivery::FAILED]);
+    }
+
+    /**
+     * The newest posts first seen in the period: after the previous sent digest's due time (or one period back for
+     * the first digest) and up to this one's. Posts of quiet periods are therefore in the next digest that is sent.
+     * @return array{posts: Collection<int, Post>, more: int}
+     */
+    protected function content(PostProvider $postProvider, DigestDelivery $delivery, AppSettings $settings): array
+    {
+        $end = $delivery->period_start;
+        $start = $delivery->user->digestDeliveries()
+            ->where('status', DigestDelivery::SENT)
+            ->where('period_start', '<', $end)
+            ->max('period_start');
+        $start = $start !== null
+            ? Carbon::parse($start)
+            : DigestSchedule::previous($settings->digestFrequency(), $settings->digestHour(), $settings->digestTimezone(), $end);
+
+        $feeds = $this->feeds($delivery->user, $settings);
+        $condition = fn (Builder $query) => $query->where('created_at', '>', $start)->where('created_at', '<=', $end);
+
+        ['posts' => $posts, 'hasMore' => $hasMore] = $postProvider->getLatest($feeds, self::MAX_ITEMS, 1, $condition);
+        $more = $hasMore ? Post::query()->where($condition)->whereIn('feed_id', $feeds->getFeedIds())->count() - self::MAX_ITEMS : 0;
+
+        return ['posts' => $posts, 'more' => $more];
+    }
+
+    /**
+     * The home page feeds, or the feeds with any of the chosen tags, as in the app. Reading them is not an access,
+     * so a digest doesn't keep otherwise unused posts alive.
+     */
+    protected function feeds(User $user, AppSettings $settings): ConfiguredFeedList
+    {
+        $provider = ConfiguredFeedProvider::forUser($user, trackAccess: false);
+        $tags = $settings->digestTags();
+        if ($tags === []) {
+            return $provider->getVisible();
+        }
+
+        $feeds = [];
+        foreach ($tags as $tag) {
+            foreach ($provider->getForTag('#' . $tag) as $feed) {
+                $feeds[$feed->feed->id] = $feed;
+            }
+        }
+
+        return new ConfiguredFeedList(array_values($feeds));
     }
 
     protected function pendingDelivery(): ?DigestDelivery

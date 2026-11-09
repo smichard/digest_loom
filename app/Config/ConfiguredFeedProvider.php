@@ -18,7 +18,11 @@ class ConfiguredFeedProvider
     ) {
     }
 
-    public static function forUser(User $user): self
+    /**
+     * @param bool $trackAccess False for reads that aren't a user looking, such as a digest, so they don't keep
+     *                          otherwise unused posts alive
+     */
+    public static function forUser(User $user, bool $trackAccess = true): self
     {
         $userFeeds = UserFeed::query()
             ->with('feed')
@@ -39,7 +43,7 @@ class ConfiguredFeedProvider
 
         return new self(
             $userFeeds->map(fn (UserFeed $userFeed) => self::configuredFeed($userFeed, $sites[$userFeed->feed_id] ?? ''))->all(),
-            true,
+            $trackAccess,
         );
     }
 

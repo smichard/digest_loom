@@ -1,0 +1,69 @@
+<?php
+
+namespace Tests\Feature\Mail;
+
+use App\Mail\DigestMail;
+use Tests\TestCase;
+
+final class DigestMailTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.name' => 'DigestLoom', 'app.url' => 'https://digest.example/rss']);
+    }
+
+    protected function item(array $overrides = []): array
+    {
+        return array_merge([
+            'title' => 'Kernel 7.0 & friends',
+            'url' => 'https://example.com/kernel?a=1&b=2',
+            'feed' => 'Tech News',
+            'date' => 'Mon 9 Nov, 06:30',
+            'description' => 'What changed in the new kernel.',
+        ], $overrides);
+    }
+
+    public function test_items_link_to_their_posts_with_feed_date_and_description(): void
+    {
+        $mail = new DigestMail('daily', [$this->item(), $this->item(['title' => 'No link', 'url' => null, 'description' => ''])]);
+
+        $mail->assertHasSubject('Your daily digest: 2 new posts')
+            ->assertSeeInHtml('<a href="https://example.com/kernel?a=1&amp;b=2" style="color: #111827;">Kernel 7.0 &amp; friends</a>', false)
+            ->assertSeeInHtml('Tech News · Mon 9 Nov, 06:30', false)
+            ->assertSeeInHtml('What changed in the new kernel.')
+            ->assertSeeInText("Kernel 7.0 & friends\nTech News · Mon 9 Nov, 06:30\nhttps://example.com/kernel?a=1&b=2\nWhat changed in the new kernel.", false)
+            ->assertSeeInText("No link\nTech News · Mon 9 Nov, 06:30\n\n", false)
+            ->assertDontSeeInHtml('and 0 more');
+        $this->assertStringNotContainsString('<a href="" ', $mail->render());
+    }
+
+    public function test_links_to_the_app_and_the_digest_menu_on_app_url(): void
+    {
+        $mail = new DigestMail('weekly', [$this->item()], 15);
+
+        $mail->assertHasSubject('Your weekly digest: 16 new posts')
+            ->assertSeeInHtml('href="https://digest.example/rss/" style="color: #374151;">and 15 more</a>', false)
+            ->assertSeeInHtml('href="https://digest.example/rss/" style="display: inline-block;', false)
+            ->assertSeeInHtml('Open DigestLoom')
+            ->assertSeeInHtml('<a href="https://digest.example/rss/settings/digest" style="color: #6b7280;">Change it in the Digest menu</a>', false)
+            ->assertSeeInHtml("because you turned on the weekly digest", false)
+            ->assertSeeInText('and 15 more: https://digest.example/rss/')
+            ->assertSeeInText('Change it in the Digest menu: https://digest.example/rss/settings/digest');
+    }
+
+    public function test_single_post_subject(): void
+    {
+        (new DigestMail('daily', [$this->item()]))->assertHasSubject('Your daily digest: 1 new post');
+    }
+
+    public function test_loads_no_remote_resources(): void
+    {
+        $html = (new DigestMail('daily', [$this->item()], 3, 'A short overview.'))->render();
+
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringNotContainsString('src=', $html);
+        $this->assertStringNotContainsString('<link', $html);
+        $this->assertStringNotContainsString('url(', $html);
+    }
+}

@@ -13,13 +13,13 @@
 - [x] 2.1 Add the `digest_deliveries` migration with the unique `(user_id, period_start)` index and a `DigestDelivery` model. Verify that the migration round-trips
 - [x] 2.2 Add a `DigestSchedule::latestDue(settings, now)` helper for daily and weekly due times in the user's time zone, including DST gaps and overlaps (design §2). Verify unit tests for Berlin spring-forward and fall-back days, weekly wrap-around, and "not due yet"
 - [x] 2.3 Add `rss:send-digests` (every 15 minutes in `routes/console.php`). It selects eligible users, inserts `pending` deliveries, catches unique violations, skips periods older than one period, and queues `SendDigestJob`. Verify feature tests: two runs in one period queue one job; a user without a verified email or with digests off is skipped; `schedule:list` shows the command
-- [ ] 2.4 Verify with a test that the "Due time" scenario sends exactly one digest when the command runs at 07:00 and 07:15 and the job runs twice (simulated retry)
+- [x] 2.4 Verify with a test that the "Due time" scenario sends exactly one digest when the command runs at 07:00 and 07:15 and the job runs twice (simulated retry). (The test needs the mail, so it was committed with group 3.)
 
 ## 3. Content and mail
 
-- [ ] 3.1 Implement content selection in `SendDigestJob` (scope from `forUser()` without access tracking, `getLatest()` with the `created_at` boundary, 30 items and "and N more"; design §3). Verify feature tests for the "Scope by tag", "More than 30 posts", "Hidden feeds" and "No empty digests" scenarios, including that a quiet period's posts appear in the next digest
-- [ ] 3.2 Add `DigestMail` (HTML + text on the foundation's layout, subject per frequency, item title, feed, date and description, links to the app and the Digest menu). Verify render tests check the links and that no remote resources are loaded
-- [ ] 3.3 Mark deliveries `sent`, `skipped_empty` or `failed` with `item_count` and `sent_at`. Verify tests for each status and that `last_accessed_at` of the feeds is not changed by a digest
+- [x] 3.1 Implement content selection in `SendDigestJob` (scope from `forUser()` without access tracking, `getLatest()` with the `created_at` boundary, 30 items and "and N more"; design §3). Verify feature tests for the "Scope by tag", "More than 30 posts", "Hidden feeds" and "No empty digests" scenarios, including that a quiet period's posts appear in the next digest
+- [x] 3.2 Add `DigestMail` (HTML + text on the foundation's layout, subject per frequency, item title, feed, date and description, links to the app and the Digest menu). Verify render tests check the links and that no remote resources are loaded
+- [x] 3.3 Mark deliveries `sent`, `skipped_empty` or `failed` with `item_count` and `sent_at`. Verify tests for each status and that `last_accessed_at` of the feeds is not changed by a digest
 
 ## 4. AI summary
 

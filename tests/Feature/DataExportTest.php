@@ -207,4 +207,21 @@ final class DataExportTest extends TestCase
             ->where('account.name', 'admin'));
         $this->get('/settings/account/export')->assertOk();
     }
+
+    public function test_digest_settings_and_deliveries(): void
+    {
+        $user = $this->actingAsUser();
+        (new AppSettings($user))->save(['digest_enabled' => '1', 'digest_frequency' => 'weekly', 'digest_tags' => '["news"]']);
+        $user->digestDeliveries()->create(['period_start' => Carbon::parse('2026-11-09 06:00', 'UTC'), 'status' => 'sent', 'item_count' => 12, 'summary_included' => true, 'sent_at' => Carbon::parse('2026-11-09 06:01:30', 'UTC')]);
+        $user->digestDeliveries()->create(['period_start' => Carbon::parse('2026-11-02 06:00', 'UTC'), 'status' => 'skipped_empty']);
+        User::factory()->create()->digestDeliveries()->create(['period_start' => Carbon::parse('2026-11-09 06:00', 'UTC'), 'status' => 'sent']);
+
+        $export = $this->export();
+
+        $this->assertEquals(['digest_enabled' => '1', 'digest_frequency' => 'weekly', 'digest_tags' => '["news"]'], $export['settings']);
+        $this->assertEquals([
+            ['period_start' => '2026-11-02T06:00:00+00:00', 'status' => 'skipped_empty', 'item_count' => 0, 'summary_included' => false, 'sent_at' => null],
+            ['period_start' => '2026-11-09T06:00:00+00:00', 'status' => 'sent', 'item_count' => 12, 'summary_included' => true, 'sent_at' => '2026-11-09T06:01:30+00:00'],
+        ], $export['digest_deliveries']);
+    }
 }

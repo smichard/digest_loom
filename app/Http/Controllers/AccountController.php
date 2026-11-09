@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Config\AppSettings;
 use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
+use App\Models\DigestDelivery;
 use App\Models\Feed;
 use App\Models\SharedPost;
 use App\Models\ShareText;
@@ -40,7 +41,8 @@ class AccountController extends Controller
     }
 
     /**
-     * Download a copy of the signed-in user's data as JSON. Secrets (the AI API key, the feed token, sign-in and
+     * Download a copy of the signed-in user's data as JSON, including the digest settings and the history of sent
+     * digests. Secrets (the AI API key, the feed token, sign-in and
      * session tokens) and image files are not part of it. The quotas keep it small enough to build in memory.
      */
     public function export(Request $request, AppSettings $settings): JsonResponse
@@ -82,6 +84,13 @@ class AccountController extends Controller
                 ])->all(),
             ])->all(),
             'settings' => (object) $settings->exportable(),
+            'digest_deliveries' => $user->digestDeliveries()->orderBy('period_start')->get()->map(fn (DigestDelivery $delivery) => [
+                'period_start' => $delivery->period_start->toIso8601String(),
+                'status' => $delivery->status,
+                'item_count' => $delivery->item_count,
+                'summary_included' => $delivery->summary_included,
+                'sent_at' => $delivery->sent_at?->toIso8601String(),
+            ])->all(),
         ];
 
         $name = Str::slug((string) config('app.name')) . '-export-' . now()->format('Y-m-d') . '.json';

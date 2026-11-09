@@ -23,6 +23,7 @@ A digest that arrives on its own is what turns a feed reader people must remembe
 
 ### Modified Capabilities
 - `authentication`: the digest unsubscribe link joins the routes that need no session. The delta builds on the version from `add-email-account-foundation`, so this change is archived after it.
+- `data-export`: the export also lists the user's digest deliveries. The digest settings are saved settings, so they are already in it. (Added during implementation.)
 
 Digest summaries count against the existing "AI generations per day" limit, as that requirement already covers AI generations in general. The Digest menu is defined in `email-digest`.
 

@@ -114,3 +114,13 @@ Deviations from the plan above, found while implementing it on the current code.
 - `rss:send-digests` is always scheduled (every 15 minutes, without overlapping) and exits at once while digests are not available, so `schedule:list` shows it on every installation.
 - The digest deliveries are deleted with the account through the foreign key (`cascadeOnDelete`); the account deletion test checks this.
 - Task 2.4 (exactly one mail across two scheduler runs and a retried job) needs the mail, so its test is part of group 3.
+
+### Content and mail (group 3)
+- A digest covers the posts first seen after the previous `sent` digest's due time **and up to its own due time** (`created_at <= period_start`). The upper bound was added so a post stored between the due time and the moment the job runs isn't listed twice; it goes into the next digest instead.
+- `ConfiguredFeedProvider::forUser()` got a `trackAccess` parameter (default `true`). The job passes `false`, so a digest doesn't touch `last_accessed_at`.
+- The tag scope uses `getForTag()` like the tag page, so a hidden feed with a chosen tag is included, as on that page. Only the home scope leaves hidden feeds out.
+- "and N more" counts the posts of the period minus the 30 fetched ones, before duplicates are collapsed, so N can be slightly higher than the stories not shown. The subject counts listed plus N.
+- `DigestMail` extends `AccountMail` for the layout, the sender and the queue settings, but the job sends it with `sendNow()`, as planned: a plain `send()` of a `ShouldQueue` mailable would queue it again and the delivery could be marked sent before the mailer accepted it. Post links that are not http(s) are shown as text.
+- When the digest was turned off, or the email is no longer verified, between queueing and sending, the job deletes the pending row and sends nothing. There is no status for this; without the row, turning the digest on again in the same period lets the next tick queue it.
+- Post dates are shown in the digest's time zone as `Mon 9 Nov, 07:30` (Carbon `format()`, since the image has no intl).
+- The data export lists the digest deliveries (`digest_deliveries`), and the README says so; this adds a `data-export` delta. The digest settings were already in the export as saved settings.
