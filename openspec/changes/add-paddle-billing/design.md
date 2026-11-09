@@ -9,11 +9,13 @@
   - the digest job from `add-email-digest`
 - **CSP:** the policy is set by Caddy for every response (`docker/Caddyfile`, built in `docker/run.sh`). Laravel sets no CSP.
 - **External services:** OIDC already talks to an operator-configured service with Laravel's HTTP client directly rather than `SafeHttp`, because the host is fixed configuration, not user input.
-- **Account deletion** comes from `add-email-account-foundation` (`DELETE /settings/account`).
+- **Account deletion** comes from `add-email-account-foundation`: `AccountController::destroy` behind `DELETE /settings/account`.
+- **Share texts** come from `add-share-targets`: adding a post creates one text per selected network, and each text is one AI generation through `Quota::useGeneration`. The digest's AI summary uses the same call.
 - **Paddle Billing (v2 API) facts this design relies on:**
   - Transactions are created server-side, and Paddle.js opens their checkout on the operator's "default payment link" page via `?_ptxn=`.
   - Subscriptions carry the transaction's `custom_data`.
   - Customer portal sessions are created through the API.
+  - A subscription's price is changed with `PATCH /subscriptions/{id}` (new `items` and a `proration_billing_mode`); Paddle then sends `subscription.updated`.
   - Webhooks are signed with `Paddle-Signature: ts=…;h1=…`, an HMAC-SHA256 over `"{ts}:{raw body}"`.
 
 ## Goals / Non-Goals
@@ -24,7 +26,7 @@
 - Paddle.js runs only on one page, under a policy that adds only Paddle's origins.
 
 **Non-Goals:**
-- Several paid tiers, seats, coupons managed in the app, metered billing. Coupons can be used in Paddle's checkout without app changes.
+- More than two paid tiers, seats, coupons managed in the app, metered billing. Coupons can be used in Paddle's checkout without app changes.
 - An in-app invoice list. Paddle's portal and emails provide invoices.
 - Trials. Paddle can add them per price later; `trialing` already counts as entitled.
 - Admin plan overrides. They belong to `add-admin-console`, which builds on `Entitlements`.
@@ -32,15 +34,15 @@
 ## Decisions
 
 ### 1. `Entitlements` resolves a user's plan; `Quota` asks it
-A new `Entitlements::for(User)` returns the plan (`free` or `paid`), its limits (`feeds`, `starred`, `shared`, `ai_generations_per_day`) and its features (`ai`, `digest`).
-- Billing inactive → always `paid` with today's `LIMIT_*` values and every feature. Self-hosted behaviour is unchanged by construction.
-- Billing active → `paid` when the user's subscription is entitling (Decision 5), otherwise `free` with the `PLAN_FREE_*` values.
+A new `Entitlements::for(User)` returns the plan (`self_hosted`, `free`, `pro` or `premium`, Decision 9), its limits (`feeds`, `starred`, `shared`, `ai_generations_per_day`) and its features (`ai`, `digest`).
+- Billing inactive → always `self_hosted` with today's `LIMIT_*` values and every feature. Self-hosted behaviour is unchanged by construction.
+- Billing active → the plan of the user's entitling subscription (Decision 5), chosen by its price (Decision 9), otherwise `free` with the `PLAN_FREE_*` values.
 
-`Quota::limit($name)` becomes `Quota::limitFor(User $user, string $name)`, and every caller passes the user. A request-scoped memo avoids repeated subscription queries.
+`Quota::limit($name)` becomes `Quota::limitFor(User $user, string $name)`, and every caller passes the user. A request-scoped memo (a `scoped` container binding) avoids repeated subscription queries; it memoises only the subscription lookup, so limits always reflect the current config, and saving or deleting a `Subscription` forgets the user's entry.
 - *Alternative: write the plan's limits into per-user columns on webhook events.* Rejected. Changing `PLAN_FREE_*` would then need a data migration, and entitlement would drift from subscription state.
 
 ### 2. Data model
-- `users.paddle_customer_id` (nullable, unique): one Paddle customer per account.
+- `users.paddle_customer_id` (nullable, indexed, not unique): the account's Paddle customer. Account emails are not unique (a local and an OIDC account can share one) and Paddle keeps one customer per email, so two accounts can share a customer. Webhooks therefore identify the user by `custom_data.user_id` first and fall back to the customer ID only when exactly one account has it.
 - `subscriptions`:
   - `user_id` (unique, cascade)
   - `paddle_subscription_id` (unique), `status`, `price_id`
@@ -50,7 +52,7 @@ A new `Entitlements::for(User)` returns the plan (`free` or `paid`), its limits 
   - `event_id` (unique), `event_type`, `occurred_at`, `processed_at`
   - No payload is stored, to keep personal and payment data out of the database.
 
-One subscription row per user is enough for one paid plan. A new subscription for the same user replaces the row.
+One subscription row per user is enough, because switching between the paid plans changes the price of the same subscription. A new subscription for the same user replaces the row, except that an event of an older, non-entitling subscription never replaces an entitling one.
 
 ### 3. Paddle API client
 `PaddleClient` wraps Laravel's HTTP client:
@@ -60,11 +62,13 @@ One subscription row per user is enough for one paid plan. A new subscription fo
 It provides:
 - `ensureCustomer(User)`: create by verified email. On Paddle's "customer already exists" conflict, look the customer up by email. The ID is stored.
 - `createTransaction(customerId, priceId, userId)`, with `custom_data: {user_id}`.
+- `changePrice(subscriptionId, priceId)`: `PATCH /subscriptions/{id}` with the one new item and `proration_billing_mode: prorated_immediately`.
 - `portalSession(customerId)`
 - `cancelNow(subscriptionId)`
+- `price(priceId)`: amount, currency and interval for the Plan menu, cached for an hour; a failure only hides the amount.
 
 ### 4. Checkout flow
-1. "Upgrade" is a plain link to `GET /billing/checkout?interval=monthly|yearly` (authenticated). A GET navigation sidesteps `form-action 'self'` restrictions on cross-origin redirects.
+1. "Upgrade" is a plain link to `GET /billing/checkout?plan=pro|premium&interval=monthly|yearly` (authenticated). A GET navigation sidesteps `form-action 'self'` restrictions on cross-origin redirects.
 2. The controller requires a verified email, ensures the customer, creates the transaction and redirects to the transaction's `checkout.url`. That is the default payment link configured in Paddle as `<APP_URL>/billing/pay`, with `?_ptxn=txn_…`.
 3. `GET /billing/pay` (authenticated) renders a minimal Blade page. It loads `https://cdn.paddle.com/paddle/v2/paddle.js` and the app's own `billing.js` module, which reads the client token, environment and success URL from `data-` attributes, so there is no inline script. It calls `Paddle.Initialize` and lets Paddle.js pick up `_ptxn`.
 4. After payment Paddle.js redirects to `/settings/plan?checkout=success`. While the user has no entitling subscription, that page shows "Payment received, activating…" and reloads its props every few seconds for up to a minute.
@@ -79,11 +83,7 @@ It provides:
 3. Insert `paddle_events.event_id`. A unique violation means the event was already processed → 200.
 4. For `subscription.*` events: find the user by `custom_data.user_id`, falling back to `paddle_customer_id`, and upsert the subscription only if `occurred_at > last_event_at`. Unknown users or event types are acknowledged with 200 and logged.
 
-A subscription is entitling when:
-- `status ∈ {active, trialing, past_due}`, or
-- it has a scheduled cancel whose effective date is still in the future.
-
-`paused` and `canceled` are not entitling.
+A subscription is entitling when `status ∈ {active, trialing, past_due}` and it has no scheduled cancel whose effective date has passed. A subscription cancelled at the end of the period stays `active` with a scheduled cancel at Paddle until that date, so it keeps its plan until then, and it loses it at that date even if the `subscription.canceled` webhook is late. `paused` and `canceled` are not entitling. (The original wording, "status in the set, *or* a future scheduled cancel", would have let a late webhook keep the plan past the end; the spec's "only until that end has passed" says the same as this rule.)
 
 Processing runs synchronously within the request. It is fast and avoids a lost-event window. Paddle retries non-2xx responses.
 
@@ -96,12 +96,30 @@ Processing runs synchronously within the request. It is fast and avoids a lost-e
 The Caddyfile sets it for `path /billing/pay` only, replacing the global header with Caddy's `header` ordering. `CSP_EXTRA` applies to both. The exact origins are checked against Paddle's published CSP guidance during implementation (task 4.3). Changing them doesn't change the spec, which says "the sources Paddle's checkout needs, and nothing else".
 
 ### 7. Feature gating
-- `SharePostController::store` and `retry` check `Entitlements` for `ai` before `Quota::useGeneration`. Without it, the entry is stored as failed with the plan message, and a retry is refused with the same message.
+- `Quota::useGeneration` checks `Entitlements` for `ai` before counting and throws `QuotaExceeded` with the plan message. Every caller goes through it: `SharePostController::store` creates one text per selected network and stores each as failed with that message, `retry` is refused with it, and the digest's AI summary is left out. Without the `ai` feature no generation is counted and no AI request is made.
 - The digest's eligibility query and `SendDigestJob` check `digest`.
 - The Digest and Social Media menus show the upgrade note from the props.
 
 ### 8. Deletion hook
-The account deletion action calls `Billing::beforeAccountDeletion($user)`. If the user has an entitling subscription, it calls `cancelNow()`. A `BillingException` aborts the deletion with the spec's message. After a successful cancel, the deletion proceeds, and the later `subscription.canceled` webhook finds no user and is acknowledged.
+`AccountController::destroy` calls `Billing::beforeAccountDeletion($user)` after the name confirmation and before anything is deleted. If the user has an entitling subscription, it calls `cancelNow()`. A `BillingException` aborts the deletion with the spec's message. After a successful cancel, the deletion proceeds, and the later `subscription.canceled` webhook finds no user and is acknowledged.
+
+### 9. Three plans, the paid plan by price (requirement change during implementation)
+The user changed the plan model during implementation, before anything was committed: one free and *two* paid plans instead of free plus one paid.
+- **Free:** `PLAN_FREE_FEEDS` (default 2, was 20), `PLAN_FREE_STARRED`, `PLAN_FREE_SHARED`, no AI or digest unless `PLAN_FREE_AI`/`PLAN_FREE_DIGEST`.
+- **Pro** (`BILLING_PLAN_NAME`): `PLAN_PAID_FEEDS` (default 30), the other `LIMIT_*` values, all features. Prices `PADDLE_PRICE_PRO_MONTHLY`/`_YEARLY`.
+- **Premium** (`BILLING_PREMIUM_PLAN_NAME`): `PLAN_PREMIUM_FEEDS` (default 0 = unlimited), the other `LIMIT_*` values, all features. Prices `PADDLE_PRICE_PREMIUM_MONTHLY`/`_YEARLY`.
+
+The single `PADDLE_PRICE_MONTHLY`/`_YEARLY` are replaced, and all four prices are required for billing to be active. The plan is derived from the entitling subscription's `price_id`: a premium price gives Premium, anything else Pro. An unknown price (for example one retired in Paddle) falls back to Pro, the cheaper paid plan, and is logged.
+
+Switching between Pro and Premium is `POST /billing/change {plan, interval}`: it calls `changePrice` on the existing subscription, prorated immediately, and the menu then polls like the "activating…" state until the webhook reports the new price. It is never a second checkout, so a customer never pays two subscriptions. A downgrade to a plan with a lower feed limit deletes nothing; the existing quota rule refuses saving more rows than the new limit.
+- *Alternative: a second subscription per tier.* Rejected: double billing, and the one-row data model would have to track several subscriptions.
+- *Alternative: configurable tier list.* Rejected as speculative; two named tiers cover the request.
+
+## Implementation notes and deviations
+
+Recorded while implementing; each names the task group it belongs to.
+
+- **Plan (before group 1):** the `authentication` delta was checked against the current main requirement (email-link and digest-unsubscribe exceptions) and only adds the Paddle webhook. To keep every main requirement under 500 bytes after archiving, the billing parts of `resource-limits` ("Plans set the quotas when billing is active") and `web-security` ("The checkout page allows Paddle's checkout") became ADDED requirements next to minimally modified ones, and the export of the subscription became a new `data-export` delta with an ADDED requirement.
 
 ## Risks / Trade-offs
 
@@ -115,7 +133,7 @@ The account deletion action calls `Billing::beforeAccountDeletion($user)`. If th
 
 1. Migrations: `users.paddle_customer_id`, `subscriptions`, `paddle_events`.
 2. Paddle setup (README):
-   - prices for monthly and yearly
+   - monthly and yearly prices for Pro and for Premium
    - the default payment link `<APP_URL>/billing/pay`
    - a notification destination `<APP_URL>/billing/paddle/webhook` for `subscription.*` and `transaction.completed`
    - a client-side token
