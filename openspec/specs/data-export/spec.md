@@ -28,6 +28,7 @@ The export SHALL contain a format version, the export time, and the following:
 - the starred posts, with their star time
 - the share list, with its texts and statuses
 - the saved settings
+- the digest deliveries, with their period, status, number of posts, whether a summary was included and send time
 
 #### Scenario: Feeds and stars
 - **WHEN** a user follows two feeds and has starred one post, then downloads their data
@@ -36,6 +37,10 @@ The export SHALL contain a format version, the export time, and the following:
 #### Scenario: Share text
 - **WHEN** a user's share list holds a post with a generated text
 - **THEN** the export contains that post's URL, title, text and status
+
+#### Scenario: Digest history
+- **WHEN** a user with a weekly digest got one digest of 12 posts, then downloads their data
+- **THEN** the export contains the digest settings and that delivery with its period, status `sent`, 12 posts and send time
 
 ### Requirement: Secrets stay out of the export
 The export SHALL NOT contain the AI API key, the feed token, or any session or sign-in token, and SHALL NOT include image files.
