@@ -4,8 +4,9 @@ namespace Tests\Feature\Jobs;
 
 use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
-use App\Models\SharedPost;
+use App\Models\ShareText;
 use App\Models\User;
+use App\Share\Network;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -26,17 +27,18 @@ final class GenerateShareTextJobTest extends TestCase
         $this->user = User::factory()->create();
     }
 
-    protected function makeEntry(array $overrides = [], ?User $user = null): SharedPost
+    protected function makeEntry(array $overrides = [], ?User $user = null): ShareText
     {
-        return ($user ?? $this->user)->sharedPosts()->create(array_merge([
+        $post = ($user ?? $this->user)->sharedPosts()->create([
             'url' => self::URL,
             'title' => 'An article',
             'description' => 'About it',
             'feed' => ['name' => 'Tech News'],
             'feeds' => [],
-            'status' => SharedPost::PENDING,
             'shared_at' => time(),
-        ], $overrides));
+        ]);
+
+        return $post->texts()->create(array_merge(['network' => Network::LinkedIn, 'status' => ShareText::PENDING], $overrides));
     }
 
     protected function withKey(): void
@@ -52,9 +54,9 @@ final class GenerateShareTextJobTest extends TestCase
 
         GenerateShareTextJob::dispatch($entry->id);
 
-        $entry = SharedPost::query()->first();
+        $entry = ShareText::query()->first();
         $this->assertEquals('Generated post', $entry->text);
-        $this->assertEquals(SharedPost::READY, $entry->status);
+        $this->assertEquals(ShareText::READY, $entry->status);
         $this->assertNull($entry->error);
     }
 
@@ -62,12 +64,12 @@ final class GenerateShareTextJobTest extends TestCase
     {
         $this->withKey();
         Http::fake();
-        $entry = $this->makeEntry(['status' => SharedPost::READY, 'text' => 'Edited text']);
+        $entry = $this->makeEntry(['status' => ShareText::READY, 'text' => 'Edited text']);
 
         GenerateShareTextJob::dispatch($entry->id);
 
         Http::assertNothingSent();
-        $this->assertEquals('Edited text', SharedPost::query()->first()->text);
+        $this->assertEquals('Edited text', ShareText::query()->first()->text);
     }
 
     public function test_removed_entry_is_not_generated(): void
@@ -75,12 +77,12 @@ final class GenerateShareTextJobTest extends TestCase
         $this->withKey();
         Http::fake();
         $entry = $this->makeEntry();
-        $entry->delete();
+        $entry->sharedPost->delete();
 
         GenerateShareTextJob::dispatch($entry->id);
 
         Http::assertNothingSent();
-        $this->assertEquals(0, SharedPost::query()->count());
+        $this->assertEquals(0, ShareText::query()->count());
     }
 
     public function test_rejected_key_marks_the_entry_failed(): void
@@ -91,8 +93,8 @@ final class GenerateShareTextJobTest extends TestCase
 
         GenerateShareTextJob::dispatch($entry->id);
 
-        $entry = SharedPost::query()->first();
-        $this->assertEquals(SharedPost::FAILED, $entry->status);
+        $entry = ShareText::query()->first();
+        $this->assertEquals(ShareText::FAILED, $entry->status);
         $this->assertStringContainsString('rejected the API key', $entry->error);
         $this->assertNull($entry->text);
     }
@@ -103,8 +105,8 @@ final class GenerateShareTextJobTest extends TestCase
 
         GenerateShareTextJob::dispatch($entry->id);
 
-        $entry = SharedPost::query()->first();
-        $this->assertEquals(SharedPost::FAILED, $entry->status);
+        $entry = ShareText::query()->first();
+        $this->assertEquals(ShareText::FAILED, $entry->status);
         $this->assertEquals('Set up an AI provider in Settings → Social Media.', $entry->error);
     }
 
@@ -114,8 +116,8 @@ final class GenerateShareTextJobTest extends TestCase
 
         (new GenerateShareTextJob($entry->id))->failed(new RuntimeException('Timed out'));
 
-        $entry = SharedPost::query()->first();
-        $this->assertEquals(SharedPost::FAILED, $entry->status);
+        $entry = ShareText::query()->first();
+        $this->assertEquals(ShareText::FAILED, $entry->status);
         $this->assertEquals('The text could not be generated.', $entry->error);
     }
 
@@ -154,7 +156,20 @@ final class GenerateShareTextJobTest extends TestCase
 
         Http::assertNothingSent();
         $entry->refresh();
-        $this->assertEquals(SharedPost::FAILED, $entry->status);
+        $this->assertEquals(ShareText::FAILED, $entry->status);
         $this->assertEquals('Set up an AI provider in Settings → Social Media.', $entry->error);
+    }
+
+    public function test_text_uses_its_networks_instructions(): void
+    {
+        $this->withKey();
+        (new AppSettings($this->user))->save(['ai_system_prompt' => 'LinkedIn style.', 'ai_system_prompt_threads' => 'Threads style.']);
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => 'Short post']]]])]);
+        $entry = $this->makeEntry(['network' => Network::Threads]);
+
+        GenerateShareTextJob::dispatch($entry->id);
+
+        $this->assertEquals('Short post', $entry->fresh()->text);
+        Http::assertSent(fn (Request $request) => $request['messages'][0] === ['role' => 'system', 'content' => 'Threads style.']);
     }
 }

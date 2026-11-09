@@ -6,6 +6,7 @@ use App\Config\AppSettings;
 use App\Models\SharedPost;
 use App\Models\User;
 use App\Net\AddressPolicy;
+use App\Share\Network;
 use App\Share\ShareTextException;
 use App\Share\ShareTextGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,7 +48,7 @@ final class ShareTextGeneratorTest extends TestCase
 
     protected function generate(): string
     {
-        return app(ShareTextGenerator::class)->generate($this->sharedPost());
+        return app(ShareTextGenerator::class)->generate($this->sharedPost(), Network::LinkedIn);
     }
 
     protected function assertUserMessage(string $message): void

@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
 use App\Models\SharedPost;
+use App\Models\ShareText;
 use App\Models\StarredPost;
 use App\Models\User;
+use App\Share\Network;
 use App\Share\ShareTextGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -45,18 +47,35 @@ final class SharePostControllerTest extends TestCase
         ], $overrides));
     }
 
-    protected function share(int $n, array $overrides = [], ?User $user = null): SharedPost
+    /**
+     * A share list entry with a text per network, by default a generated LinkedIn text.
+     * @param array<string, array<string, mixed>> $texts
+     */
+    protected function share(int $n, array $texts = ['linkedin' => []], ?User $user = null): SharedPost
     {
-        return ($user ?? $this->user)->sharedPosts()->create(array_merge([
+        $post = ($user ?? $this->user)->sharedPosts()->create([
             'url' => "https://example.com/{$n}",
             'title' => "Post {$n}",
             'description' => 'About it',
             'feed' => ['name' => 'Feed A'],
             'feeds' => [],
-            'status' => SharedPost::READY,
-            'text' => 'Generated',
             'shared_at' => 1000 + $n,
-        ], $overrides));
+        ]);
+        foreach ($texts as $network => $overrides) {
+            $post->texts()->create(array_merge(['network' => $network, 'status' => ShareText::READY, 'text' => 'Generated'], $overrides));
+        }
+
+        return $post;
+    }
+
+    protected function text(int $n, string $network = 'linkedin', ?User $user = null): ?ShareText
+    {
+        return ($user ?? $this->user)->sharedPosts()->where('url', "https://example.com/{$n}")->sole()->texts()->where('network', $network)->first();
+    }
+
+    protected function selectNetworks(string ...$networks): void
+    {
+        (new AppSettings($this->user))->save(['share_networks' => implode(',', $networks)]);
     }
 
     public function test_adding_a_starred_post_copies_it_and_queues_generation(): void
@@ -69,12 +88,14 @@ final class SharePostControllerTest extends TestCase
         $entry = SharedPost::query()->sole();
         $this->assertEquals('Post 1', $entry->title);
         $this->assertEquals('Feed A', $entry->feed['name']);
-        $this->assertEquals(SharedPost::PENDING, $entry->status);
-        $this->assertNull($entry->text);
+        $text = $entry->texts()->sole();
+        $this->assertEquals(Network::LinkedIn, $text->network);
+        $this->assertEquals(ShareText::PENDING, $text->status);
+        $this->assertNull($text->text);
         $this->assertEquals('shared/' . $this->user->id . '-' . sha1('https://example.com/1') . '.jpg', $entry->thumbnail);
         Storage::disk('public')->assertExists($entry->thumbnail);
         Queue::assertPushed(GenerateShareTextJob::class, 1);
-        Queue::assertPushed(fn (GenerateShareTextJob $job) => $job->sharedPostId === $entry->id);
+        Queue::assertPushed(fn (GenerateShareTextJob $job) => $job->shareTextId === $text->id);
     }
 
     public function test_only_starred_posts_can_be_added(): void
@@ -113,36 +134,43 @@ final class SharePostControllerTest extends TestCase
     {
         $this->share(1);
 
-        $this->putJson('/share', ['url' => 'https://example.com/1', 'text' => 'My version'])->assertNoContent();
+        $this->share(2, ['linkedin' => [], 'bluesky' => []]);
 
-        $this->assertEquals('My version', SharedPost::query()->sole()->text);
+        $this->putJson('/share', ['url' => 'https://example.com/2', 'network' => 'bluesky', 'text' => 'My version'])->assertNoContent();
+
+        $this->assertEquals('My version', $this->text(2, 'bluesky')->text);
+        $this->assertEquals('Generated', $this->text(2)->text);
+        $this->assertEquals('Generated', $this->text(1)->text);
     }
 
     public function test_edit_is_rejected_while_pending_or_empty(): void
     {
-        $this->share(1, ['status' => SharedPost::PENDING, 'text' => null]);
+        $this->share(1, ['linkedin' => ['status' => ShareText::PENDING, 'text' => null]]);
         $this->share(2);
 
-        $this->putJson('/share', ['url' => 'https://example.com/1', 'text' => 'Too early'])->assertUnprocessable()->assertJsonValidationErrors('text');
-        $this->putJson('/share', ['url' => 'https://example.com/2', 'text' => ''])->assertUnprocessable()->assertJsonValidationErrors('text');
-        $this->putJson('/share', ['url' => 'https://example.com/3', 'text' => 'Unknown'])->assertUnprocessable()->assertJsonValidationErrors('url');
+        $this->putJson('/share', ['url' => 'https://example.com/1', 'network' => 'linkedin', 'text' => 'Too early'])->assertUnprocessable()->assertJsonValidationErrors('text');
+        $this->putJson('/share', ['url' => 'https://example.com/2', 'network' => 'linkedin', 'text' => ''])->assertUnprocessable()->assertJsonValidationErrors('text');
+        $this->putJson('/share', ['url' => 'https://example.com/2', 'network' => 'threads', 'text' => 'Never generated'])->assertUnprocessable()->assertJsonValidationErrors('text');
+        $this->putJson('/share', ['url' => 'https://example.com/2', 'network' => 'x', 'text' => 'Unknown'])->assertUnprocessable()->assertJsonValidationErrors('network');
+        $this->putJson('/share', ['url' => 'https://example.com/3', 'network' => 'linkedin', 'text' => 'Unknown'])->assertUnprocessable()->assertJsonValidationErrors('url');
 
-        $this->assertNull(SharedPost::query()->where('url', 'https://example.com/1')->value('text'));
-        $this->assertEquals('Generated', SharedPost::query()->where('url', 'https://example.com/2')->value('text'));
+        $this->assertNull($this->text(1)->text);
+        $this->assertEquals('Generated', $this->text(2)->text);
+        $this->assertNull($this->text(2, 'threads'));
     }
 
     public function test_retry_is_only_allowed_after_a_failure(): void
     {
         $this->share(1);
-        $this->share(2, ['status' => SharedPost::FAILED, 'text' => null, 'error' => 'No key']);
+        $this->share(2, ['linkedin' => ['status' => ShareText::FAILED, 'text' => null, 'error' => 'No key']]);
 
-        $this->postJson('/share/retry', ['url' => 'https://example.com/1'])->assertUnprocessable();
+        $this->postJson('/share/retry', ['url' => 'https://example.com/1', 'network' => 'linkedin'])->assertUnprocessable();
         Queue::assertNothingPushed();
 
-        $this->postJson('/share/retry', ['url' => 'https://example.com/2'])->assertNoContent();
-        $entry = SharedPost::query()->where('url', 'https://example.com/2')->sole();
-        $this->assertEquals(SharedPost::PENDING, $entry->status);
-        $this->assertNull($entry->error);
+        $this->postJson('/share/retry', ['url' => 'https://example.com/2', 'network' => 'linkedin'])->assertNoContent();
+        $text = $this->text(2);
+        $this->assertEquals(ShareText::PENDING, $text->status);
+        $this->assertNull($text->error);
         Queue::assertPushed(GenerateShareTextJob::class, 1);
     }
 
@@ -150,11 +178,12 @@ final class SharePostControllerTest extends TestCase
     {
         $this->star(1);
         Storage::disk('public')->put('shared/x.jpg', 'image');
-        $this->share(1, ['thumbnail' => 'shared/x.jpg']);
+        $this->share(1)->update(['thumbnail' => 'shared/x.jpg']);
 
         $this->deleteJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
 
         $this->assertEquals(0, SharedPost::query()->count());
+        $this->assertEquals(0, ShareText::query()->count());
         Storage::disk('public')->assertMissing('shared/x.jpg');
         $this->assertEquals(1, StarredPost::query()->count());
     }
@@ -162,15 +191,16 @@ final class SharePostControllerTest extends TestCase
     public function test_share_view_lists_newest_first(): void
     {
         $this->share(1);
-        $this->share(2, ['status' => SharedPost::FAILED, 'text' => null, 'error' => 'No key']);
+        $this->share(2, ['linkedin' => ['status' => ShareText::FAILED, 'text' => null, 'error' => 'No key']]);
 
         $this->get('/share')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Share')
             ->has('posts', 2)
             ->where('posts.0.url', 'https://example.com/2')
-            ->where('posts.0.status', 'failed')
-            ->where('posts.0.error', 'No key')
-            ->where('posts.1.text', 'Generated'));
+            ->where('posts.0.texts.linkedin', ['text' => null, 'status' => 'failed', 'error' => 'No key'])
+            ->where('posts.1.texts.linkedin.text', 'Generated')
+            ->where('networks', [['value' => 'linkedin', 'label' => 'LinkedIn']])
+            ->where('mastodon_instance', null));
     }
 
     public function test_request_without_csrf_token_is_rejected(): void
@@ -185,7 +215,7 @@ final class SharePostControllerTest extends TestCase
     public function test_share_view_lists_only_the_users_own_entries(): void
     {
         $other = User::factory()->create();
-        $this->share(1, [], $other);
+        $this->share(1, ['linkedin' => []], $other);
         $this->share(2);
 
         $this->get('/share')->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -207,16 +237,16 @@ final class SharePostControllerTest extends TestCase
     public function test_another_users_entry_can_not_be_changed(): void
     {
         $other = User::factory()->create();
-        $this->share(1, [], $other);
-        $this->share(2, ['status' => SharedPost::FAILED, 'text' => null], $other);
+        $this->share(1, ['linkedin' => []], $other);
+        $this->share(2, ['linkedin' => ['status' => ShareText::FAILED, 'text' => null]], $other);
 
         $this->deleteJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
-        $this->putJson('/share', ['url' => 'https://example.com/1', 'text' => 'Mine now'])->assertUnprocessable();
-        $this->postJson('/share/retry', ['url' => 'https://example.com/2'])->assertUnprocessable();
+        $this->putJson('/share', ['url' => 'https://example.com/1', 'network' => 'linkedin', 'text' => 'Mine now'])->assertUnprocessable();
+        $this->postJson('/share/retry', ['url' => 'https://example.com/2', 'network' => 'linkedin'])->assertUnprocessable();
 
         $this->assertEquals(2, $other->sharedPosts()->count());
-        $this->assertEquals('Generated', $other->sharedPosts()->where('url', 'https://example.com/1')->value('text'));
-        $this->assertEquals(SharedPost::FAILED, $other->sharedPosts()->where('url', 'https://example.com/2')->value('status'));
+        $this->assertEquals('Generated', $this->text(1, 'linkedin', $other)->text);
+        $this->assertEquals(ShareText::FAILED, $this->text(2, 'linkedin', $other)->status);
         Queue::assertNothingPushed();
     }
 
@@ -272,8 +302,8 @@ final class SharePostControllerTest extends TestCase
             $this->postJson('/share', ['url' => "https://example.com/{$n}"])->assertNoContent();
         }
 
-        $third = $this->user->sharedPosts()->where('url', 'https://example.com/3')->sole();
-        $this->assertEquals(SharedPost::FAILED, $third->status);
+        $third = $this->text(3);
+        $this->assertEquals(ShareText::FAILED, $third->status);
         $this->assertEquals("You have used today's 2 AI generations. Try again later.", $third->error);
         Queue::assertPushed(GenerateShareTextJob::class, 2);
     }
@@ -283,13 +313,13 @@ final class SharePostControllerTest extends TestCase
         config(['limits.ai_generations_per_day' => 1]);
         $this->star(1);
         $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
-        $this->share(2, ['status' => SharedPost::FAILED, 'text' => null, 'error' => 'No key']);
+        $this->share(2, ['linkedin' => ['status' => ShareText::FAILED, 'text' => null, 'error' => 'No key']]);
 
-        $this->postJson('/share/retry', ['url' => 'https://example.com/2'])
+        $this->postJson('/share/retry', ['url' => 'https://example.com/2', 'network' => 'linkedin'])
             ->assertUnprocessable()
             ->assertJsonPath('message', "You have used today's 1 AI generations. Try again later.");
 
-        $this->assertEquals(SharedPost::FAILED, $this->user->sharedPosts()->where('url', 'https://example.com/2')->value('status'));
+        $this->assertEquals(ShareText::FAILED, $this->text(2)->status);
         Queue::assertPushed(GenerateShareTextJob::class, 1);
     }
 
@@ -306,7 +336,7 @@ final class SharePostControllerTest extends TestCase
         Queue::pushed(GenerateShareTextJob::class)->each(fn (GenerateShareTextJob $job) => $job->handle(app(ShareTextGenerator::class)));
 
         Http::assertSentCount(1);
-        $this->assertEquals(SharedPost::FAILED, $this->user->sharedPosts()->where('url', 'https://example.com/2')->value('status'));
+        $this->assertEquals(ShareText::FAILED, $this->text(2)->status);
     }
 
     public function test_queue_retries_of_a_job_do_not_count(): void
@@ -314,7 +344,7 @@ final class SharePostControllerTest extends TestCase
         config(['limits.ai_generations_per_day' => 5]);
         $this->star(1);
         $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
-        $entry = $this->user->sharedPosts()->sole();
+        $entry = $this->text(1);
         Http::fake(['*' => Http::response([], 503)]);
         (new AppSettings($this->user))->save(['ai_api_key' => 'sk-1']);
 
@@ -355,5 +385,93 @@ final class SharePostControllerTest extends TestCase
         $this->get('/share')->assertInertia(fn (Assert $page) => $page
             ->where('generations.limit', 0)
             ->where('generations.left', null));
+    }
+
+    public function test_a_text_is_generated_for_each_selected_network(): void
+    {
+        config(['limits.ai_generations_per_day' => 10]);
+        $this->selectNetworks('linkedin', 'threads');
+        $this->star(1);
+
+        $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
+
+        $this->assertEquals(['linkedin', 'threads'], $this->user->sharedPosts()->sole()->texts()->orderBy('network')->pluck('network')->map->value->all());
+        $this->assertEquals(ShareText::PENDING, $this->text(1, 'threads')->status);
+        Queue::assertPushed(GenerateShareTextJob::class, 2);
+        $this->assertEquals(8, RateLimiter::remaining('ai-gen:' . $this->user->id, 10));
+    }
+
+    public function test_limit_reached_part_way(): void
+    {
+        config(['limits.ai_generations_per_day' => 1]);
+        $this->selectNetworks('bluesky', 'linkedin', 'threads');
+        $this->star(1);
+
+        $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
+
+        $this->assertEquals(ShareText::PENDING, $this->text(1, 'bluesky')->status);
+        foreach (['linkedin', 'threads'] as $network) {
+            $this->assertEquals(ShareText::FAILED, $this->text(1, $network)->status);
+            $this->assertEquals("You have used today's 1 AI generations. Try again later.", $this->text(1, $network)->error);
+        }
+        Queue::assertPushed(GenerateShareTextJob::class, 1);
+    }
+
+    public function test_generate_a_text_for_a_network_selected_later(): void
+    {
+        $this->share(1);
+        $this->selectNetworks('bluesky', 'linkedin');
+
+        $this->get('/share')->assertInertia(fn (Assert $page) => $page
+            ->where('networks', [['value' => 'bluesky', 'label' => 'Bluesky'], ['value' => 'linkedin', 'label' => 'LinkedIn']])
+            ->missing('posts.0.texts.bluesky'));
+        Queue::assertNothingPushed();
+
+        $this->postJson('/share/retry', ['url' => 'https://example.com/1', 'network' => 'bluesky'])->assertNoContent();
+
+        $text = $this->text(1, 'bluesky');
+        $this->assertEquals(ShareText::PENDING, $text->status);
+        Queue::assertPushed(fn (GenerateShareTextJob $job) => $job->shareTextId === $text->id);
+    }
+
+    public function test_generate_is_refused_for_a_network_that_is_not_selected(): void
+    {
+        $this->share(1);
+
+        $this->postJson('/share/retry', ['url' => 'https://example.com/1', 'network' => 'threads'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['network' => 'Threads is not selected in Settings → Social Media.']);
+
+        $this->assertNull($this->text(1, 'threads'));
+        Queue::assertNothingPushed();
+    }
+
+    public function test_one_failed_text_leaves_the_others(): void
+    {
+        $this->selectNetworks('linkedin', 'mastodon');
+        $this->share(1, ['linkedin' => [], 'mastodon' => ['status' => ShareText::FAILED, 'text' => null, 'error' => 'Timeout']]);
+
+        $this->postJson('/share/retry', ['url' => 'https://example.com/1', 'network' => 'mastodon'])->assertNoContent();
+
+        $this->assertEquals('Generated', $this->text(1)->text);
+        $this->assertEquals(ShareText::READY, $this->text(1)->status);
+        $this->assertEquals(ShareText::PENDING, $this->text(1, 'mastodon')->status);
+    }
+
+    public function test_share_view_includes_texts_of_deselected_networks(): void
+    {
+        $this->selectNetworks('mastodon');
+        (new AppSettings($this->user))->save(['mastodon_instance' => 'https://mastodon.social']);
+        $this->share(1, ['linkedin' => [], 'mastodon' => ['text' => 'Toot']]);
+
+        $this->get('/share')->assertInertia(fn (Assert $page) => $page
+            ->where('networks', [['value' => 'mastodon', 'label' => 'Mastodon']])
+            ->where('mastodon_instance', 'https://mastodon.social')
+            ->where('posts.0.texts.linkedin.text', 'Generated')
+            ->where('posts.0.texts.mastodon.text', 'Toot')
+            ->missing('posts.0.id')
+            ->missing('posts.0.user_id')
+            ->missing('posts.0.texts.mastodon.id')
+            ->missing('posts.0.texts.mastodon.shared_post_id'));
     }
 }

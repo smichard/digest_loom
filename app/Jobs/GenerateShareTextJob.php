@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Models\SharedPost;
+use App\Models\ShareText;
 use App\Share\ShareTextException;
 use App\Share\ShareTextGenerator;
 use Illuminate\Bus\Queueable;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Generate the share text of a share list entry. The text is written only while the entry is pending,
+ * Generate one network's share text of a share list entry. The text is written only while it is pending,
  * so a generated text is never replaced.
  */
 class GenerateShareTextJob implements ShouldQueue
@@ -30,26 +30,26 @@ class GenerateShareTextJob implements ShouldQueue
     public int $timeout = 90;
 
     public function __construct(
-        public readonly int $sharedPostId
+        public readonly int $shareTextId
     ) {
     }
 
     public function handle(ShareTextGenerator $generator): void
     {
-        $post = $this->pendingPost();
-        if (!$post) {
+        $shareText = $this->pendingText();
+        if (!$shareText) {
             return;
         }
 
         try {
-            $text = $generator->generate($post);
+            $text = $generator->generate($shareText->sharedPost, $shareText->network);
         } catch (ShareTextException $exception) {
             $this->markFailed($exception->getMessage());
             return;
         }
 
         // Read again: the entry may have been removed while the provider was answering
-        $this->pendingPost()?->update(['text' => $text, 'status' => SharedPost::READY, 'error' => null]);
+        $this->pendingText()?->update(['text' => $text, 'status' => ShareText::READY, 'error' => null]);
     }
 
     /**
@@ -58,18 +58,18 @@ class GenerateShareTextJob implements ShouldQueue
     public function failed(?Throwable $exception): void
     {
         if ($exception) {
-            Log::error('Share text generation failed', ['shared_post_id' => $this->sharedPostId, 'exception' => $exception->getMessage()]);
+            Log::error('Share text generation failed', ['share_text_id' => $this->shareTextId, 'exception' => $exception->getMessage()]);
         }
         $this->markFailed('The text could not be generated.');
     }
 
     protected function markFailed(string $error): void
     {
-        $this->pendingPost()?->update(['status' => SharedPost::FAILED, 'error' => mb_substr($error, 0, 500)]);
+        $this->pendingText()?->update(['status' => ShareText::FAILED, 'error' => mb_substr($error, 0, 500)]);
     }
 
-    protected function pendingPost(): ?SharedPost
+    protected function pendingText(): ?ShareText
     {
-        return SharedPost::query()->with('user')->whereKey($this->sharedPostId)->where('status', SharedPost::PENDING)->first();
+        return ShareText::query()->with('sharedPost.user')->whereKey($this->shareTextId)->where('status', ShareText::PENDING)->first();
     }
 }

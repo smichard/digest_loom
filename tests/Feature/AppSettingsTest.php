@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Config\AppSettings;
 use App\Models\User;
+use App\Share\Network;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -86,7 +87,7 @@ final class AppSettingsTest extends TestCase
         $this->assertEquals('https://api.openai.com/v1', $this->settings()->aiEndpoint());
         $this->assertEquals('gpt-5-mini', $this->settings()->aiModel());
         $this->assertFalse($this->settings()->hasAiApiKey());
-        $this->assertEquals(AppSettings::DEFAULT_AI_SYSTEM_PROMPT, $this->settings()->aiSystemPrompt());
+        $this->assertEquals(AppSettings::DEFAULT_AI_SYSTEM_PROMPT, $this->settings()->aiSystemPrompt(Network::LinkedIn));
     }
 
     public function test_effective_endpoint_is_fixed_or_the_trimmed_entered_endpoint(): void
@@ -118,7 +119,43 @@ final class AppSettingsTest extends TestCase
         $this->assertEquals('gpt-test', $this->settings()->aiModel());
         $this->assertEquals('sk-1', $this->settings()->aiApiKey());
         $this->assertTrue($this->settings()->hasAiApiKey());
-        $this->assertEquals('Be brief.', $this->settings()->aiSystemPrompt());
+        $this->assertEquals('Be brief.', $this->settings()->aiSystemPrompt(Network::LinkedIn));
+        $this->assertEquals(AppSettings::DEFAULT_THREADS_SYSTEM_PROMPT, $this->settings()->aiSystemPrompt(Network::Threads));
+    }
+
+    public function test_share_networks_default_to_linkedin(): void
+    {
+        $this->assertEquals([Network::LinkedIn], $this->settings()->shareNetworks());
+
+        $this->settings()->save(['share_networks' => 'threads,x,bluesky']);
+        $this->assertEquals([Network::Bluesky, Network::Threads], $this->settings()->shareNetworks());
+
+        $this->settings()->save(['share_networks' => 'x']);
+        $this->assertEquals([Network::LinkedIn], $this->settings()->shareNetworks());
+    }
+
+    public function test_network_prompts(): void
+    {
+        $this->assertEquals([Network::Bluesky, Network::LinkedIn, Network::Mastodon, Network::Threads], Network::cases());
+        $this->assertEquals('ai_system_prompt', Network::LinkedIn->promptKey());
+        $this->assertEquals('ai_system_prompt_bluesky', Network::Bluesky->promptKey());
+        $this->assertStringContainsString('at most 300 characters', Network::Bluesky->defaultPrompt());
+        $this->assertStringContainsString('at most 500 characters', Network::Mastodon->defaultPrompt());
+        $this->assertStringContainsString('at most 500 characters', Network::Threads->defaultPrompt());
+
+        $this->settings()->save(['ai_system_prompt_threads' => 'Threads style.']);
+        $this->assertEquals('Threads style.', $this->settings()->aiSystemPrompt(Network::Threads));
+        $this->assertEquals(AppSettings::DEFAULT_AI_SYSTEM_PROMPT, $this->settings()->aiSystemPrompt(Network::LinkedIn));
+    }
+
+    public function test_mastodon_instance_is_normalized(): void
+    {
+        $this->assertEquals('', $this->settings()->mastodonInstance());
+        $this->assertEquals('https://mastodon.social', AppSettings::normalizeMastodonInstance(' https://Mastodon.social/ '));
+        $this->assertEquals('https://social.example:8443', AppSettings::normalizeMastodonInstance('https://social.example:8443'));
+        $this->assertNull(AppSettings::normalizeMastodonInstance('http://mastodon.social'));
+        $this->assertNull(AppSettings::normalizeMastodonInstance('https://mastodon.social/share'));
+        $this->assertNull(AppSettings::normalizeMastodonInstance('https://mastodon.social//'));
     }
 
     public function test_theme_and_ai_key_are_isolated_between_users(): void

@@ -2,19 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
 use App\Limits\Quota;
 use App\Limits\QuotaExceeded;
 use App\Models\SharedPost;
+use App\Models\ShareText;
 use App\Models\StarredPost;
+use App\Share\Network;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * The share list: starred posts picked for sharing, each with an AI-generated text.
+ * The share list: starred posts picked for sharing, each with an AI-generated text per selected network.
  * Each user has their own list, keyed by post URL.
  */
 class SharePostController extends Controller
@@ -26,13 +30,22 @@ class SharePostController extends Controller
     ) {
     }
 
-    public function index()
+    public function index(AppSettings $settings)
     {
         $user = $this->currentUser();
         $left = $this->quota->generationsLeft($user);
 
+        // The texts of every network, also of deselected ones: the view shows those of the selected networks
+        $posts = $user->sharedPosts()->with('texts')->orderByDesc('shared_at')->orderByDesc('id')->get()
+            ->map(fn (SharedPost $post) => [
+                ...$post->toArray(),
+                'texts' => (object) $post->texts->mapWithKeys(fn (ShareText $text) => [$text->network->value => $text->toArray()])->all(),
+            ]);
+
         return Inertia::render('Share', [
-            'posts' => $user->sharedPosts()->orderByDesc('shared_at')->orderByDesc('id')->get(),
+            'posts' => $posts,
+            'networks' => Network::options($settings->shareNetworks()),
+            'mastodon_instance' => $settings->mastodonInstance() ?: null,
             'generations' => [
                 // 0 when unlimited, then nothing is shown
                 'limit' => Quota::limit('ai_generations_per_day'),
@@ -43,9 +56,10 @@ class SharePostController extends Controller
     }
 
     /**
-     * Add one of the user's starred posts. The post details are copied from the star, so the entry outlives unstarring.
+     * Add one of the user's starred posts and start generating a text for each selected network.
+     * The post details are copied from the star, so the entry outlives unstarring.
      */
-    public function store(Request $request): Response
+    public function store(Request $request, AppSettings $settings): Response
     {
         $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
 
@@ -60,16 +74,6 @@ class SharePostController extends Controller
         }
         $this->quota->ensureCanShare($user);
 
-        // Over the generation limit the post is still added, as failed with the reason and a Retry button
-        try {
-            $this->quota->useGeneration($user);
-            $status = SharedPost::PENDING;
-            $error = null;
-        } catch (QuotaExceeded $exception) {
-            $status = SharedPost::FAILED;
-            $error = $exception->getMessage();
-        }
-
         $post = $user->sharedPosts()->create([
             'url' => $starred->url,
             'title' => $starred->title,
@@ -79,12 +83,19 @@ class SharePostController extends Controller
             'source' => $starred->source,
             'feed' => $starred->feed,
             'feeds' => $starred->feeds,
-            'status' => $status,
-            'error' => $error,
             'shared_at' => time(),
         ]);
-        if ($status === SharedPost::PENDING) {
-            GenerateShareTextJob::dispatch($post->id);
+
+        // Each text is one generation. Over the limit a text is still added, as failed with the reason and a Retry button
+        foreach ($settings->shareNetworks() as $network) {
+            try {
+                $this->quota->useGeneration($user);
+            } catch (QuotaExceeded $exception) {
+                $post->texts()->create(['network' => $network, 'status' => ShareText::FAILED, 'error' => $exception->getMessage()]);
+                continue;
+            }
+            $text = $post->texts()->create(['network' => $network, 'status' => ShareText::PENDING]);
+            GenerateShareTextJob::dispatch($text->id);
         }
 
         return response()->noContent();
@@ -97,32 +108,42 @@ class SharePostController extends Controller
     {
         $data = $request->validate([
             'url' => ['required', 'string', 'max:2048'],
+            'network' => ['required', 'string', Rule::enum(Network::class)],
             'text' => ['required', 'string', 'max:' . self::MAX_TEXT_LENGTH],
         ]);
 
-        $post = $this->findOrFail($data['url']);
-        if ($post->status !== SharedPost::READY) {
+        $text = $this->findOrFail($data['url'])->texts()->where('network', $data['network'])->first();
+        if ($text?->status !== ShareText::READY) {
             throw ValidationException::withMessages(['text' => 'The text can be edited once it has been generated.']);
         }
-        $post->update(['text' => $data['text']]);
+        $text->update(['text' => $data['text']]);
 
         return response()->noContent();
     }
 
     /**
-     * Generate again after a failure. A generated text is never replaced.
+     * Generate a network's text again after a failure, or for the first time for a network selected after adding.
+     * A generated text is never replaced.
      */
-    public function retry(Request $request): Response
+    public function retry(Request $request, AppSettings $settings): Response
     {
-        $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
+        $data = $request->validate([
+            'url' => ['required', 'string', 'max:2048'],
+            'network' => ['required', 'string', Rule::enum(Network::class)],
+        ]);
 
-        $post = $this->findOrFail($url);
-        if ($post->status !== SharedPost::FAILED) {
+        $network = Network::from($data['network']);
+        if (!in_array($network, $settings->shareNetworks(), true)) {
+            throw ValidationException::withMessages(['network' => "{$network->label()} is not selected in Settings → Social Media."]);
+        }
+        $post = $this->findOrFail($data['url']);
+        $text = $post->texts()->where('network', $network)->first();
+        if ($text && $text->status !== ShareText::FAILED) {
             throw ValidationException::withMessages(['url' => 'Only a failed text can be generated again.']);
         }
         $this->quota->useGeneration($this->currentUser());
-        $post->update(['status' => SharedPost::PENDING, 'error' => null]);
-        GenerateShareTextJob::dispatch($post->id);
+        $text = $post->texts()->updateOrCreate(['network' => $network], ['status' => ShareText::PENDING, 'error' => null]);
+        GenerateShareTextJob::dispatch($text->id);
 
         return response()->noContent();
     }

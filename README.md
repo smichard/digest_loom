@@ -24,7 +24,7 @@ This project is a fork of [danb/rss](https://codeberg.org/danb/rss). On top of t
 - **Starred posts RSS feed.** Each user's starred posts are published as an RSS feed at a personal `/favorites?token=…` URL, including thumbnails.
 - **Time filter.** Listings can be limited to the last 24 hours, 7 days or 30 days.
 - **Settings page.** Theme, dark background, auto-advance, the feed list and the AI provider are set per user in the browser at `/settings`. Changes are kept across container restarts (see [Settings](#settings)).
-- **Share list with AI-written LinkedIn posts.** Starred posts can be added to a share list, where an AI provider drafts a LinkedIn post for each one that you can edit and hand to LinkedIn (see [Share List](#share-list)).
+- **Share list with AI-written social media posts.** Starred posts can be added to a share list, where an AI provider drafts a post for each network you share to (Bluesky, LinkedIn, Mastodon, Threads) that you can edit and hand to that network (see [Share List](#share-list)).
 - **Login.** A local account from environment variables and/or single sign-on through any OIDC provider (Authelia, Keycloak, Authentik, …), with group or email allowlists and "Stay signed in" for kiosks (see [Authentication](#authentication)).
 - **Container listens on port 8080.** The image serves on the unprivileged port 8080 instead of 80, so it also runs under rootless podman. Existing port mappings need the container side changed from `80` to `8080` (see [Docker Usage](#docker-usage)).
 
@@ -53,7 +53,7 @@ The following features are built into the application:
 - Settings page for the theme, dark background, auto-advance, feeds and AI provider, per user (see [Settings](#settings)).
 - Starred / read-later posts, stored on the server per user and shared by all of that user's devices. They survive old posts being pruned.
 - RSS feed of each user's starred posts at a personal `/favorites?token=…` URL (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
-- Share list for starred posts with AI-drafted, editable LinkedIn posts (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
+- Share list for starred posts with AI-drafted, editable posts for Bluesky, LinkedIn, Mastodon and Threads (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
 - Ready-to-use docker image.
 - Mobile screen compatible.
 - Built-in support to prune old post data, on by default after 90 days.
@@ -423,11 +423,13 @@ The left pane lists the menus and the right side shows the selected one.
   - Dark background: the page background of the dark theme, or "Use default".
   - Auto-advance: whether flip view turns its pages automatically, and how often (10 s, 15 s, 30 s, 45 s, 1 min or 2 min).
 - **Feeds**: the feed list, see [Feed Configuration](#feed-configuration).
-- **Social Media**: the AI provider that drafts the posts in the [share list](#share-list).
+- **Social Media**: the networks you share to and the AI provider that drafts the posts in the [share list](#share-list).
+  - Networks: tick the networks you share to: `Bluesky`, `LinkedIn`, `Mastodon` and `Threads`. Only `LinkedIn` is ticked until you change it, and at least one must stay ticked. A text is generated for each ticked network, so every network costs one AI generation per post.
+  - Mastodon instance: shown while `Mastodon` is ticked. Enter only the address of your instance, such as `https://mastodon.social`; the app adds the share path itself. Only `https://` addresses without a path are accepted.
   - Provider: `OpenAI`, `Anthropic`, `OpenRouter` or `OpenAI compatible`. The first three use their official API endpoint (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://openrouter.ai/api/v1`). For `OpenAI compatible`, enter the base URL of any API that speaks the OpenAI chat completions format, for example `http://ollama:11434/v1`. Such an endpoint may run without a key. An endpoint on a private address, such as a local Ollama, must be listed in `FETCH_ALLOWED_HOSTS` (for example `FETCH_ALLOWED_HOSTS=ollama:11434`, see [Outbound Requests](#outbound-requests)).
   - Model: the model name sent to the provider, for example `gpt-5-mini` or `claude-sonnet-5-5`.
   - API key: stored encrypted in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key". The key is bound to the endpoint it was saved for: changing the provider or endpoint removes the saved key unless a new one is entered in the same save, and the menu warns about this before saving. Requests to the provider don't follow redirects, so an endpoint can't pass the key on to another host; a redirect shows up as a provider error.
-  - Instructions: the instructions (system prompt) for every generated post. The default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The post details are sent with the labels of its "Input" section. "Use default" goes back to it.
+  - Instructions: one tab per ticked network with the instructions (system prompt) for that network's posts. The LinkedIn default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The Bluesky, Mastodon and Threads defaults follow the same rules with that network's length limit, link included: 300 characters for Bluesky, 500 for Mastodon and Threads. The post details are sent with the labels of the "Input" section. "Use default" goes back to the tab's default. Instructions saved before there were several networks are the LinkedIn instructions, and the instructions of an unticked network are kept.
 
 How settings behave:
 
@@ -461,17 +463,18 @@ Every page announces it in its HTML head, so browsers and feed readers can find 
 
 ## Share List
 
-Starred posts can be collected in a share list, with a LinkedIn post drafted by AI for each one.
+Starred posts can be collected in a share list, with a post drafted by AI for each one and each network ticked in Settings → Social Media.
 
 1. Set up an AI provider in Settings → Social Media (see [Settings](#settings)).
 2. Click the share button left of the star on a starred post. The button only appears on starred posts. Clicking it again removes the post from the share list, together with its text.
 3. Open the share list with the "Share List" link below "Starred" in the sidebar, or at `/share`. "« Back" returns to the starred view or the home page, depending on where you came from.
 
-In the share list each post is shown as in the list view, with its LinkedIn text next to it:
+In the share list each post is shown as in the list view, with one tab per ticked network next to it, each holding that network's text:
 
-- The text is generated in the background right after the post is added, and appears on its own once it is ready. It is generated only once per post. If generation fails, for example because no key is saved, the reason is shown with a "Retry" button.
-- Edit the text in the box. Changes are saved automatically and kept for every device.
-- "Share on LinkedIn" copies the text to the clipboard and opens LinkedIn's post composer with the text filled in. If LinkedIn leaves the box empty, paste the text.
+- The texts are generated in the background right after the post is added, one per ticked network, and appear on their own once ready. Each is generated only once. If one fails, for example because no key is saved, its tab shows the reason with a "Retry" button; the other texts are not affected.
+- Ticking a network later doesn't generate texts for posts already in the list. Their tab for that network offers "Generate" instead. Unticking a network hides its tab and button but keeps its texts.
+- Edit a text in its box. Changes are saved automatically and kept for every device.
+- "Share on Bluesky", "Share on LinkedIn", "Share on Mastodon" and "Share on Threads", one per ticked network, copy that network's text to the clipboard and open the network's post composer with the text filled in. If the composer stays empty, paste the text. The networks' own composers show when a text is too long for them. Mastodon opens the `/share` page of your instance, which Mastodon itself provides; other Fediverse servers may not have it, but the text is on the clipboard either way.
 - "Remove" deletes the post and its text from the share list. The post stays starred, and adding it again generates a new text.
 
 The share list keeps its own copy of each post, so unstarring a post does not remove it. Like the stars, every user has their own share list, stored in the database within `/app/storage`. Only your own starred posts can be added, and the texts are generated with your own AI settings.
@@ -660,7 +663,7 @@ Each user is limited in how much of the server they can use. The defaults are ge
 | `APP_PRUNE_POSTS_AFTER_DAYS` | 90 | Age in days after which posts and their thumbnails are deleted, `false` to keep them |
 
 - **Quotas:** an action that would go over a quota is refused with a message naming the limit, for example "You can follow at most 300 feeds." Lowering a limit never deletes anything: a user over the new limit keeps their data and can save at most as many feeds as the limit allows. Settings → Feeds shows "42 of 300 feeds". When an old browser's stars are imported, as many as fit are added.
-- **AI generations:** a post added to the share list beyond the daily limit appears as failed with "You have used today's 100 AI generations. Try again later." and a Retry button. The share list shows how many generations are left and, once none are, when the next one is available. The queue's own retries after a temporary provider error don't count.
+- **AI generations:** each network's text is one generation, so a post added with three networks ticked uses three. A text beyond the daily limit appears as failed with "You have used today's 100 AI generations. Try again later." and a Retry button. The share list shows how many generations are left and, once none are, when the next one is available. The queue's own retries after a temporary provider error don't count.
 - **Rate limits:** requests without a session (the login page, single sign-on) are limited by client IP, which needs correct forwarded headers behind a proxy (see [Security Headers](#security-headers)). Over a limit the server answers 429 with `Retry-After`, and the app shows "Too many requests, try again in a moment."
 - **Cleanup:** posts older than `APP_PRUNE_POSTS_AFTER_DAYS` are deleted daily with their thumbnails. Starred posts and share list entries are copies and stay. A feed nobody follows any more is deleted 7 days after the last user removed it, with its posts, thumbnails and favicon; adding it again within those 7 days keeps it.
 

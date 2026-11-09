@@ -147,7 +147,28 @@
                 </div>
             </form>
             <form v-if="section === 'ai'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveAi">
-                <p class="text-sm text-gray-600 dark:text-gray-500">Used to write a LinkedIn post for each post in the share list.</p>
+                <p class="text-sm text-gray-600 dark:text-gray-500">Used to write a post for each selected network in the share list.</p>
+
+                <div>
+                    <fieldset>
+                        <legend class="font-bold mb-2 dark:text-gray-400">Networks</legend>
+                        <div class="space-y-1">
+                            <label v-for="network in ai.networks" :key="network.value" class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                                <input type="checkbox" :value="network.value" v-model="aiForm.networks"> {{ network.label }}
+                            </label>
+                        </div>
+                        <p v-if="errors.networks" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.networks }}</p>
+                    </fieldset>
+
+                    <label v-if="aiForm.networks.includes('mastodon')" class="mt-4 block">
+                        <span class="block font-bold mb-1 dark:text-gray-400">Mastodon instance *</span>
+                        <input type="url" v-model="aiForm.mastodonInstance" placeholder="https://mastodon.social" :aria-invalid="errors.mastodon_instance ? 'true' : null"
+                               class="w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
+                               :class="errors.mastodon_instance ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                        <span class="mt-1 block text-sm text-gray-600 dark:text-gray-500">Only the address of your instance is needed, the app adds the rest.</span>
+                        <span v-if="errors.mastodon_instance" class="mt-1 block text-sm text-red-600 dark:text-red-400">{{ errors.mastodon_instance }}</span>
+                    </label>
+                </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="block">
@@ -194,16 +215,28 @@
                     <p v-if="errors.api_key" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.api_key }}</p>
                 </div>
 
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label for="ai-system-prompt" class="font-bold dark:text-gray-400">Instructions</label>
-                        <button type="button" class="text-sm font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300 disabled:opacity-50"
-                                :disabled="aiForm.systemPrompt === ai.default_system_prompt"
-                                @click="aiForm.systemPrompt = ai.default_system_prompt">Use default</button>
+                <div v-if="selectedNetworks.length">
+                    <h3 id="ai-instructions" class="font-bold mb-1 dark:text-gray-400">Instructions</h3>
+                    <div role="tablist" aria-labelledby="ai-instructions" class="flex flex-wrap gap-4 mb-2 border-b border-gray-200 dark:border-dark-raised">
+                        <button v-for="network in selectedNetworks" :key="network.value" type="button" role="tab"
+                                :id="`ai-prompt-tab-${network.value}`" :aria-controls="`ai-prompt-panel-${network.value}`"
+                                :aria-selected="network.value === aiForm.promptTab ? 'true' : 'false'"
+                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-black dark:hover:text-gray-300"
+                                :class="network.value === aiForm.promptTab ? 'border-gray-800 text-black dark:border-gray-300 dark:text-gray-300' : 'border-transparent text-gray-600 dark:text-gray-500'"
+                                @click="aiForm.promptTab = network.value">{{ network.label }}</button>
                     </div>
-                    <textarea id="ai-system-prompt" v-model="aiForm.systemPrompt" rows="20" spellcheck="false"
-                              class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page font-mono text-xs leading-relaxed"></textarea>
-                    <p v-if="errors.system_prompt" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.system_prompt }}</p>
+                    <div v-for="network in selectedNetworks" v-show="network.value === aiForm.promptTab" :key="network.value"
+                         role="tabpanel" :id="`ai-prompt-panel-${network.value}`" :aria-labelledby="`ai-prompt-tab-${network.value}`">
+                        <div class="flex items-center justify-between mb-1">
+                            <label :for="`ai-system-prompt-${network.value}`" class="text-sm text-gray-600 dark:text-gray-500">{{ network.label }} instructions</label>
+                            <button type="button" class="text-sm font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300 disabled:opacity-50"
+                                    :disabled="aiForm.systemPrompts[network.value] === ai.default_system_prompts[network.value]"
+                                    @click="aiForm.systemPrompts[network.value] = ai.default_system_prompts[network.value]">Use default</button>
+                        </div>
+                        <textarea :id="`ai-system-prompt-${network.value}`" v-model="aiForm.systemPrompts[network.value]" rows="20" spellcheck="false"
+                                  class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page font-mono text-xs leading-relaxed"></textarea>
+                        <p v-if="errors[`system_prompts.${network.value}`]" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors[`system_prompts.${network.value}`] }}</p>
+                    </div>
                 </div>
 
                 <div class="flex items-center gap-4">
@@ -274,7 +307,11 @@
             model: ai.model,
             apiKey: '',
             forgetApiKey: false,
-            systemPrompt: ai.system_prompt,
+            networks: [...ai.share_networks],
+            mastodonInstance: ai.mastodon_instance,
+            // Prompts of all networks, so edits survive unticking and ticking a network again
+            systemPrompts: {...ai.system_prompts},
+            promptTab: ai.share_networks[0] || null,
         };
     }
 
@@ -363,6 +400,10 @@
                 return this.ai.has_api_key && !this.aiForm.apiKey.trim() && !this.aiForm.forgetApiKey
                     && this.savedEffectiveEndpoint !== this.formEffectiveEndpoint;
             },
+            // Ticked networks in display order, whatever order they were ticked in
+            selectedNetworks() {
+                return this.ai.networks.filter(network => this.aiForm.networks.includes(network.value));
+            },
             pickerColor() {
                 return expandColor(this.form.useDefaultBackground ? this.general.default_dark_background : this.form.darkBackground);
             },
@@ -372,7 +413,17 @@
                 this.feedRows = editableRows(rows);
             },
             ai(ai) {
+                const promptTab = this.aiForm.promptTab;
                 this.aiForm = aiFormFrom(ai);
+                if (ai.share_networks.includes(promptTab)) {
+                    this.aiForm.promptTab = promptTab;
+                }
+            },
+            // Open the first selected network's instructions once the open tab is unticked
+            selectedNetworks(networks) {
+                if (!networks.some(network => network.value === this.aiForm.promptTab)) {
+                    this.aiForm.promptTab = networks[0]?.value || null;
+                }
             },
         },
         methods: {
@@ -444,7 +495,9 @@
                     model: this.aiForm.model,
                     api_key: this.aiForm.forgetApiKey ? null : this.aiForm.apiKey,
                     forget_api_key: this.aiForm.forgetApiKey,
-                    system_prompt: this.aiForm.systemPrompt,
+                    networks: this.selectedNetworks.map(network => network.value),
+                    mastodon_instance: this.aiForm.mastodonInstance,
+                    system_prompts: Object.fromEntries(this.selectedNetworks.map(network => [network.value, this.aiForm.systemPrompts[network.value]])),
                 });
                 this.saving = false;
                 this.showResult(result, 'Saved.');

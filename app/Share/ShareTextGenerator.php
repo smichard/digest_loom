@@ -11,9 +11,9 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Asks the configured AI provider for a LinkedIn post about a shared post.
+ * Asks the configured AI provider for a post about a shared post, written for one network.
  * Anthropic gets its messages API, every other provider the OpenAI chat completions API.
- * The provider, key and prompt are the settings of the user who owns the share list entry.
+ * The provider, key and the network's prompt are the settings of the user who owns the share list entry.
  */
 class ShareTextGenerator
 {
@@ -29,7 +29,7 @@ class ShareTextGenerator
     /**
      * @throws ShareTextException
      */
-    public function generate(SharedPost $post): string
+    public function generate(SharedPost $post, Network $network): string
     {
         $settings = new AppSettings($post->user);
         $provider = $settings->aiProvider();
@@ -46,9 +46,10 @@ class ShareTextGenerator
             throw new ShareTextException('Set up an AI provider in Settings → Social Media.');
         }
 
+        $systemPrompt = $settings->aiSystemPrompt($network);
         $text = $provider === 'anthropic'
-            ? $this->anthropic($endpoint, $model, $key, $settings->aiSystemPrompt(), $post)
-            : $this->openAi($endpoint, $model, $key, $settings->aiSystemPrompt(), $post);
+            ? $this->anthropic($endpoint, $model, $key, $systemPrompt, $post)
+            : $this->openAi($endpoint, $model, $key, $systemPrompt, $post);
 
         $text = trim($text);
         if ($text === '') {

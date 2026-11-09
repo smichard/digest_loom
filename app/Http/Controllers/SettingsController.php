@@ -7,12 +7,14 @@ use App\Limits\Quota;
 use App\Models\Feed;
 use App\Models\User;
 use App\Models\UserFeed;
+use App\Share\Network;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class SettingsController extends Controller
@@ -43,8 +45,11 @@ class SettingsController extends Controller
                 'model' => $settings->aiModel(),
                 'has_api_key' => $settings->hasAiApiKey(),
                 'api_key_unreadable' => $settings->hasUnreadableAiApiKey(),
-                'system_prompt' => $settings->aiSystemPrompt(),
-                'default_system_prompt' => AppSettings::DEFAULT_AI_SYSTEM_PROMPT,
+                'networks' => Network::options(),
+                'share_networks' => array_map(fn (Network $network) => $network->value, $settings->shareNetworks()),
+                'mastodon_instance' => $settings->mastodonInstance(),
+                'system_prompts' => $this->networkMap(fn (Network $network) => $settings->aiSystemPrompt($network)),
+                'default_system_prompts' => $this->networkMap(fn (Network $network) => $network->defaultPrompt()),
                 'fixed_endpoints' => AppSettings::AI_ENDPOINTS,
                 'default_models' => AppSettings::AI_DEFAULT_MODELS,
             ],
@@ -73,6 +78,7 @@ class SettingsController extends Controller
     /**
      * Save the AI settings. An empty key keeps the saved key unless the effective endpoint changes;
      * a prompt equal to the default is not saved, so a later change of the default applies.
+     * Prompts of networks that aren't sent are kept, so a deselected network keeps its instructions.
      */
     public function updateAi(Request $request, AppSettings $settings): Response
     {
@@ -82,17 +88,44 @@ class SettingsController extends Controller
             'model' => ['required', 'string', 'max:200'],
             'api_key' => ['nullable', 'string', 'max:1000'],
             'forget_api_key' => ['nullable', 'boolean'],
-            'system_prompt' => ['nullable', 'string', 'max:10000'],
+            'networks' => ['sometimes', 'array', 'min:1'],
+            'networks.*' => ['string', Rule::enum(Network::class)],
+            'mastodon_instance' => ['nullable', 'string', 'max:300'],
+            'system_prompts' => ['nullable', 'array:' . implode(',', array_column(Network::cases(), 'value'))],
+            'system_prompts.*' => ['nullable', 'string', 'max:10000'],
         ], [
             'endpoint.required_if' => 'The endpoint is required for an OpenAI compatible provider.',
             'endpoint.regex' => 'The endpoint must start with http:// or https:// and contain no spaces.',
+            'networks.min' => 'Select at least one network.',
         ]);
+
+        // Without "networks" the saved selection is kept
+        $networks = isset($data['networks'])
+            ? array_values(array_filter(Network::cases(), fn (Network $network) => in_array($network->value, $data['networks'], true)))
+            : $settings->shareNetworks();
+        // An empty address keeps the saved one, which stays when Mastodon is deselected
+        $enteredInstance = trim((string) ($data['mastodon_instance'] ?? ''));
+        $mastodonInstance = AppSettings::normalizeMastodonInstance($enteredInstance);
+        if ($enteredInstance !== '' && $mastodonInstance === null) {
+            throw ValidationException::withMessages(['mastodon_instance' => 'Enter only https:// and the address of your instance, e.g. https://mastodon.social.']);
+        }
+        if (in_array(Network::Mastodon, $networks, true) && $enteredInstance === '' && $settings->mastodonInstance() === '') {
+            throw ValidationException::withMessages(['mastodon_instance' => 'Enter the address of your Mastodon instance.']);
+        }
 
         $values = [
             'ai_provider' => $data['provider'],
             'ai_model' => trim($data['model']),
-            'ai_system_prompt' => $this->customPrompt($data['system_prompt'] ?? null),
+            'share_networks' => implode(',', array_map(fn (Network $network) => $network->value, $networks)),
         ];
+        if ($mastodonInstance !== null) {
+            $values['mastodon_instance'] = $mastodonInstance;
+        }
+        foreach (Network::cases() as $network) {
+            if (array_key_exists($network->value, $data['system_prompts'] ?? [])) {
+                $values[$network->promptKey()] = $this->customPrompt($network, $data['system_prompts'][$network->value]);
+            }
+        }
         if ($data['provider'] === 'openai_compatible') {
             $values['ai_endpoint'] = rtrim($data['endpoint'], '/');
         }
@@ -228,10 +261,20 @@ class SettingsController extends Controller
         ];
     }
 
-    protected function customPrompt(?string $prompt): ?string
+    protected function customPrompt(Network $network, ?string $prompt): ?string
     {
         $prompt = trim((string) $prompt);
-        return $prompt === '' || $prompt === AppSettings::DEFAULT_AI_SYSTEM_PROMPT ? null : $prompt;
+        return $prompt === '' || $prompt === $network->defaultPrompt() ? null : $prompt;
+    }
+
+    /**
+     * A value per network, keyed by the network's value.
+     * @param callable(Network): string $value
+     * @return array<string, string>
+     */
+    protected function networkMap(callable $value): array
+    {
+        return array_combine(array_column(Network::cases(), 'value'), array_map($value, Network::cases()));
     }
 
     /**

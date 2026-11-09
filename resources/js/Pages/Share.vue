@@ -8,7 +8,7 @@
 
                 <div class="mb-3 md:mb-8">
                     <h2 class="font-bold mb-2 dark:text-gray-400">Share List</h2>
-                    <p class="text-sm text-gray-600 dark:text-gray-500">Each post gets a LinkedIn text written by the AI provider set in <Link href="settings/ai" class="underline hover:text-black dark:hover:text-gray-300">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-500">Each post gets a text for each network selected in <Link href="settings/ai" class="underline hover:text-black dark:hover:text-gray-300">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
                     <p v-if="generations.limit > 0" class="mt-3 text-sm text-gray-600 dark:text-gray-500">{{ generations.left }} of {{ generations.limit }} generations left today</p>
                     <p v-if="generations.next_in" class="text-sm text-gray-600 dark:text-gray-500">Next generation available in {{ waitTime(generations.next_in) }}</p>
                 </div>
@@ -27,26 +27,45 @@
                 </div>
 
                 <div class="min-w-0">
-                    <label :for="textId(post)" class="sr-only">LinkedIn text for {{ post.title }}</label>
-
-                    <div v-if="post.status === 'failed'"
-                         class="rounded-sm border border-red-300 dark:border-red-900 bg-red-50 dark:bg-dark-surface px-3 py-2 text-sm text-red-700 dark:text-red-400">
-                        <p>{{ post.error || 'The text could not be generated.' }}</p>
-                        <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
-                                :disabled="entry(post).busy" @click="retry(post)">Retry</button>
+                    <div role="tablist" :aria-label="`Texts for ${post.title}`" class="flex flex-wrap gap-4 mb-2 border-b border-gray-200 dark:border-dark-raised">
+                        <button v-for="network in networks" :key="network.value" type="button" role="tab"
+                                :id="tabId(post, network)" :aria-controls="panelId(post, network)"
+                                :aria-selected="network.value === openTab(post) ? 'true' : 'false'"
+                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-black dark:hover:text-gray-300"
+                                :class="network.value === openTab(post) ? 'border-gray-800 text-black dark:border-gray-300 dark:text-gray-300' : 'border-transparent text-gray-600 dark:text-gray-500'"
+                                @click="entry(post).tab = network.value">{{ network.label }}</button>
                     </div>
-                    <textarea v-else :id="textId(post)" rows="9"
-                              :value="post.status === 'ready' ? entry(post).text : ''"
-                              :disabled="post.status !== 'ready'"
-                              :placeholder="post.status === 'ready' ? '' : 'Generating…'"
-                              class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm disabled:opacity-60"
-                              @input="edit(post, $event.target.value)"
-                              @blur="saveNow(post)"></textarea>
+
+                    <div v-for="network in networks" v-show="network.value === openTab(post)" :key="network.value"
+                         role="tabpanel" :id="panelId(post, network)" :aria-labelledby="tabId(post, network)">
+                        <label :for="textId(post, network)" class="sr-only">{{ network.label }} text for {{ post.title }}</label>
+
+                        <div v-if="textStatus(post, network) === 'failed'"
+                             class="rounded-sm border border-red-300 dark:border-red-900 bg-red-50 dark:bg-dark-surface px-3 py-2 text-sm text-red-700 dark:text-red-400">
+                            <p>{{ post.texts[network.value].error || 'The text could not be generated.' }}</p>
+                            <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
+                                    :disabled="entry(post).busy" @click="generate(post, network)">Retry</button>
+                        </div>
+                        <div v-else-if="textStatus(post, network) === 'missing'"
+                             class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-600 dark:text-gray-500">
+                            <p>No {{ network.label }} text yet. Generating one counts as one generation.</p>
+                            <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
+                                    :disabled="entry(post).busy" @click="generate(post, network)">Generate</button>
+                        </div>
+                        <textarea v-else :id="textId(post, network)" rows="9"
+                                  :value="textStatus(post, network) === 'ready' ? text(post, network).text : ''"
+                                  :disabled="textStatus(post, network) !== 'ready'"
+                                  :placeholder="textStatus(post, network) === 'ready' ? '' : 'Generating…'"
+                                  class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm disabled:opacity-60"
+                                  @input="edit(post, network, $event.target.value)"
+                                  @blur="saveNow(post, network)"></textarea>
+                    </div>
 
                     <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <button type="button" :disabled="post.status !== 'ready' || !entry(post).text.trim()"
+                        <button v-for="network in networks" :key="network.value" type="button"
+                                :disabled="textStatus(post, network) !== 'ready' || !text(post, network).text.trim()"
                                 class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
-                                @click="shareOnLinkedin(post)">Share on LinkedIn</button>
+                                @click="shareOn(post, network)">Share on {{ network.label }}</button>
                         <button type="button" :disabled="entry(post).busy"
                                 class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300 disabled:opacity-50"
                                 @click="remove(post)">Remove</button>
@@ -62,15 +81,25 @@
     import {router} from "@inertiajs/vue3";
     import Post from "../Parts/Post.vue";
     import {requestJson} from "../http";
-    import {linkedinShareUrl} from "../linkedin";
+    import {shareUrl} from "../shareTargets";
 
     const SAVE_DELAY_MS = 800;
     const POLL_INTERVAL_MS = 3000;
+
+    function textKey(post, network) {
+        return post.url + '\n' + network.value;
+    }
 
     export default {
         components: {Post},
         props: {
             posts: Array,
+            // The selected networks, in display order
+            networks: Array,
+            mastodon_instance: {
+                type: String,
+                default: null,
+            },
             generations: {
                 type: Object,
                 default: () => ({limit: 0, left: null, next_in: null}),
@@ -78,8 +107,10 @@
         },
         data() {
             return {
-                // Local state per post URL: the text being edited and its save status
+                // Local state per post URL: the open tab and the status line
                 entries: reactive({}),
+                // Local state per post URL and network: the text being edited and its save timer
+                texts: reactive({}),
                 pollTimer: null,
             };
         },
@@ -89,24 +120,26 @@
                 return new URLSearchParams(window.location.search).get('from') === 'starred' ? 'starred' : './';
             },
             hasPending() {
-                return this.posts.some(post => post.status === 'pending');
+                return this.posts.some(post => Object.values(post.texts || {}).some(text => text.status === 'pending'));
             },
         },
         watch: {
             posts: {
                 handler(posts) {
                     for (const post of posts) {
-                        const entry = this.entries[post.url];
-                        // Keep a text that is being edited; fill in texts that were generated meanwhile
-                        if (!entry || !entry.ready) {
-                            this.entries[post.url] = {
-                                text: post.text || '',
-                                ready: post.status === 'ready',
-                                status: entry?.status || '',
-                                error: entry?.error || false,
-                                busy: false,
-                                timer: null,
-                            };
+                        this.entries[post.url] ??= {tab: null, status: '', error: false, busy: false};
+                        for (const network of this.networks) {
+                            const key = textKey(post, network);
+                            const local = this.texts[key];
+                            const server = post.texts?.[network.value];
+                            // Keep a text that is being edited; fill in texts that were generated meanwhile
+                            if (!local || !local.ready) {
+                                this.texts[key] = {
+                                    text: server?.text || '',
+                                    ready: server?.status === 'ready',
+                                    timer: null,
+                                };
+                            }
                         }
                     }
                 },
@@ -122,75 +155,98 @@
         },
         beforeUnmount() {
             clearInterval(this.pollTimer);
-            for (const entry of Object.values(this.entries)) {
-                clearTimeout(entry.timer);
+            for (const text of Object.values(this.texts)) {
+                clearTimeout(text.timer);
             }
         },
         methods: {
             entry(post) {
                 return this.entries[post.url];
             },
-            textId(post) {
-                return 'share-text-' + this.posts.indexOf(post);
+            text(post, network) {
+                return this.texts[textKey(post, network)];
+            },
+            // 'ready', 'pending', 'failed', or 'missing' when the network's text was never generated
+            textStatus(post, network) {
+                return post.texts?.[network.value]?.status || 'missing';
+            },
+            // The chosen tab, or the first selected network
+            openTab(post) {
+                const tab = this.entry(post).tab;
+                return this.networks.some(network => network.value === tab) ? tab : this.networks[0]?.value;
+            },
+            textId(post, network) {
+                return `share-text-${this.posts.indexOf(post)}-${network.value}`;
+            },
+            tabId(post, network) {
+                return `share-tab-${this.posts.indexOf(post)}-${network.value}`;
+            },
+            panelId(post, network) {
+                return `share-panel-${this.posts.indexOf(post)}-${network.value}`;
             },
             setStatus(entry, status, error = false) {
                 entry.status = status;
                 entry.error = error;
             },
-            edit(post, text) {
-                const entry = this.entry(post);
-                entry.text = text;
-                this.setStatus(entry, '');
-                clearTimeout(entry.timer);
-                entry.timer = setTimeout(() => this.saveNow(post), SAVE_DELAY_MS);
+            edit(post, network, value) {
+                const text = this.text(post, network);
+                text.text = value;
+                this.setStatus(this.entry(post), '');
+                clearTimeout(text.timer);
+                text.timer = setTimeout(() => this.saveNow(post, network), SAVE_DELAY_MS);
             },
-            async saveNow(post) {
+            async saveNow(post, network) {
+                const text = this.text(post, network);
                 const entry = this.entry(post);
-                if (!entry.timer) {
+                if (!text.timer) {
                     return;
                 }
-                clearTimeout(entry.timer);
-                entry.timer = null;
+                clearTimeout(text.timer);
+                text.timer = null;
 
-                if (!entry.text.trim()) {
+                if (!text.text.trim()) {
                     this.setStatus(entry, 'The text cannot be empty.', true);
                     return;
                 }
                 this.setStatus(entry, 'Saving…');
-                const result = await requestJson('PUT', 'share', {url: post.url, text: entry.text});
+                const result = await requestJson('PUT', 'share', {url: post.url, network: network.value, text: text.text});
                 if (result.ok) {
                     this.setStatus(entry, 'Saved.');
                 } else {
                     this.setStatus(entry, result.data?.message || 'Saving failed. Please try again.', true);
                 }
             },
-            shareOnLinkedin(post) {
-                const text = this.entry(post).text;
-                this.saveNow(post);
+            shareOn(post, network) {
+                const text = this.text(post, network).text;
+                this.saveNow(post, network);
                 // Start copying before the new tab takes the focus, the clipboard needs a focused page
                 navigator.clipboard?.writeText(text).catch(() => {});
-                window.open(linkedinShareUrl(text), '_blank', 'noopener');
-                this.setStatus(this.entry(post), 'Copied. Paste it in LinkedIn if the text is missing.');
+                window.open(shareUrl(network.value, text, this.mastodon_instance), '_blank', 'noopener');
+                this.setStatus(this.entry(post), `Copied. Paste it in ${network.label} if the text is missing.`);
             },
             waitTime(seconds) {
                 return seconds >= 3600 ? `${Math.ceil(seconds / 3600)} h` : `${Math.max(1, Math.ceil(seconds / 60))} min`;
             },
-            async retry(post) {
+            // Retry a failed text, or generate the text of a network selected after the post was added
+            async generate(post, network) {
                 const entry = this.entry(post);
                 entry.busy = true;
-                const result = await requestJson('POST', 'share/retry', {url: post.url});
+                const result = await requestJson('POST', 'share/retry', {url: post.url, network: network.value});
                 entry.busy = false;
                 if (result.ok) {
                     this.setStatus(entry, '');
                     router.reload({only: ['posts', 'generations']});
                 } else {
-                    this.setStatus(entry, result.data?.message || 'Retry failed. Please try again.', true);
+                    this.setStatus(entry, result.data?.message || 'Generating failed. Please try again.', true);
                 }
             },
             async remove(post) {
                 const entry = this.entry(post);
-                clearTimeout(entry.timer);
-                entry.timer = null;
+                for (const network of this.networks) {
+                    const text = this.text(post, network);
+                    clearTimeout(text.timer);
+                    text.timer = null;
+                }
                 entry.busy = true;
                 const result = await requestJson('DELETE', 'share', {url: post.url});
                 entry.busy = false;

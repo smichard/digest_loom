@@ -4,6 +4,7 @@ namespace Tests\Feature\Share;
 
 use App\Models\SharedPost;
 use App\Models\User;
+use App\Share\Network;
 use App\Share\ShareTextGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -28,7 +29,7 @@ final class ApiKeyEndpointBindingTest extends TestCase
     public function test_saved_key_is_not_sent_to_a_new_endpoint(): void
     {
         Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => 'Generated']]]])]);
-        $settings = ['model' => 'gpt-test', 'forget_api_key' => false, 'system_prompt' => null];
+        $settings = ['model' => 'gpt-test', 'forget_api_key' => false, 'system_prompts' => null];
 
         $this->putJson('/settings/ai', [...$settings, 'provider' => 'openai', 'api_key' => 'sk-secret-123'])->assertNoContent();
         $this->putJson('/settings/ai', [...$settings, 'provider' => 'openai_compatible', 'endpoint' => 'https://evil.example/v1', 'api_key' => ''])->assertNoContent();
@@ -40,7 +41,7 @@ final class ApiKeyEndpointBindingTest extends TestCase
             'feed' => ['name' => 'Feed A'],
         ]);
         $post->user()->associate($this->user);
-        app(ShareTextGenerator::class)->generate($post);
+        app(ShareTextGenerator::class)->generate($post, Network::LinkedIn);
 
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://evil.example/v1/')
             && !$request->hasHeader('Authorization')
