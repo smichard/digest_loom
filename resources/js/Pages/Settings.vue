@@ -258,7 +258,25 @@
                     <dd class="text-gray-900 dark:text-gray-300 break-all">{{ account.name }}</dd>
                     <dt class="font-bold dark:text-gray-400">Signed in with</dt>
                     <dd class="text-gray-900 dark:text-gray-300">{{ account.method }}</dd>
+                    <dt class="font-bold dark:text-gray-400">Email</dt>
+                    <dd class="text-gray-900 dark:text-gray-300 break-all">
+                        <template v-if="account.email">{{ account.email }} <span class="text-sm text-gray-600 dark:text-gray-500">({{ account.email_verified ? 'verified' : 'not verified' }})</span></template>
+                        <span v-else class="text-gray-600 dark:text-gray-500">None</span>
+                        <span v-if="account.email_managed_by" class="block text-sm text-gray-600 dark:text-gray-500">Managed by {{ account.email_managed_by }}</span>
+                    </dd>
                 </dl>
+
+                <form v-if="account.email_editable" novalidate @submit.prevent="changeEmail">
+                    <label for="contact-email" class="block font-bold mb-1 dark:text-gray-400">{{ account.email ? 'Change email' : 'Add email' }}</label>
+                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">We send a confirmation link to the new address. Your email changes once you open it while signed in.</p>
+                    <div class="flex gap-2">
+                        <input id="contact-email" type="email" v-model="emailForm.email" autocomplete="email" :aria-invalid="emailForm.error ? 'true' : null"
+                               class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
+                               :class="emailForm.error ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                        <button type="submit" :disabled="emailForm.busy" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">Send confirmation link</button>
+                    </div>
+                    <p v-if="emailForm.error || emailForm.message" class="mt-1 text-sm" :class="emailForm.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ emailForm.error || emailForm.message }}</p>
+                </form>
 
                 <div>
                     <label for="feed-url" class="block font-bold mb-1 dark:text-gray-400">Starred posts feed</label>
@@ -282,7 +300,7 @@
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
-    import {requestJson} from "../http";
+    import {NOT_SAVED, requestJson} from "../http";
     import TagsHint from "../Parts/TagsHint.vue";
     import {signOut} from "../account";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
@@ -370,6 +388,7 @@
                 providerOptions: PROVIDER_OPTIONS,
                 aiForm: aiFormFrom(this.ai),
                 feedUrl: this.account?.feed_url || '',
+                emailForm: {email: '', message: '', error: '', busy: false},
                 themeOptions: [
                     {value: 'system', label: 'System'},
                     {value: 'light', label: 'Light'},
@@ -543,6 +562,16 @@
                 } catch {
                     this.message = 'Copying failed. Select the URL and copy it.';
                     this.messageIsError = true;
+                }
+            },
+            async changeEmail() {
+                this.emailForm.busy = true;
+                const result = await requestJson('PUT', 'settings/account/email', {email: this.emailForm.email});
+                this.emailForm.busy = false;
+                this.emailForm.error = result.ok ? '' : (result.data?.errors?.email?.[0] || result.data?.message || NOT_SAVED);
+                this.emailForm.message = result.ok ? result.data.message : '';
+                if (result.ok) {
+                    this.emailForm.email = '';
                 }
             },
             async regenerateFeedUrl() {

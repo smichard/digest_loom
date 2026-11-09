@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AccountEmailController;
 use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\LoginController;
@@ -36,6 +37,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::get('/starred', [PostViewController::class, 'starred']);
         Route::get('/share', [SharePostController::class, 'index']);
         Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
+        Route::get('/settings/account/email/{token}', [AccountEmailController::class, 'show']);
         Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);
@@ -50,6 +52,8 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->gro
         Route::delete('/share', [SharePostController::class, 'destroy']);
         Route::post('/share/retry', [SharePostController::class, 'retry']);
         Route::post('/settings/account/feed-token', [AccountController::class, 'regenerateFeedToken']);
+        Route::put('/settings/account/email', [AccountEmailController::class, 'update']);
+        Route::post('/settings/account/email/{token}', [AccountEmailController::class, 'confirm']);
         Route::put('/settings', [SettingsController::class, 'update']);
         Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);
         Route::put('/settings/ai', [SettingsController::class, 'updateAi']);

@@ -324,7 +324,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * @return array{name: string, method: string, feed_url: string}|null
+     * @return array{name: string, method: string, email: string|null, email_verified: bool, email_editable: bool, email_managed_by: string|null, feed_url: string}|null
      */
     protected function account(): ?array
     {
@@ -333,9 +333,20 @@ class SettingsController extends Controller
             return null;
         }
 
+        $oidcLabel = (string) config('rss_auth.oidc.button_label');
+
         return [
             'name' => $user->name,
-            'method' => $user->auth_provider === User::OIDC ? (string) config('rss_auth.oidc.button_label') : 'Local account',
+            'method' => match ($user->auth_provider) {
+                User::OIDC => $oidcLabel,
+                User::EMAIL => 'Email link',
+                default => 'Local account',
+            },
+            'email' => $user->email,
+            'email_verified' => $user->email !== null && $user->email_verified_at !== null,
+            // A new address needs a confirmation mail, so it can only be entered when mail is configured
+            'email_editable' => (bool) config('mail.configured') && AccountEmailController::editable($user),
+            'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
             'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
         ];
     }
