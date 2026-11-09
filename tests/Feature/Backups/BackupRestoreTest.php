@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Backups;
 
+use App\Console\Commands\BackupListCommand;
 use App\Models\BackupRun;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Number;
 use Tests\InteractsWithBackupBucket;
 use Tests\TestCase;
 
@@ -67,7 +67,7 @@ final class BackupRestoreTest extends TestCase
         $this->backup();
         Storage::disk('backups')->put('notes.txt', 'not a backup');
 
-        $size = fn (string $name) => Number::fileSize(Storage::disk('backups')->size($name), 1);
+        $size = fn (string $name) => BackupListCommand::size(Storage::disk('backups')->size($name));
 
         $this->artisan('rss:backup:list')->assertSuccessful()->expectsTable(['Name', 'Size', 'Created'], [
             ['rss-backup-20261109-033000.tar.gz.enc', $size('rss-backup-20261109-033000.tar.gz.enc'), '2026-11-09 03:30:00 UTC'],
@@ -128,6 +128,11 @@ final class BackupRestoreTest extends TestCase
         $this->assertEquals(['before', 'after'], (new \PDO('sqlite:' . $preRestore . '/database.sqlite'))->query('SELECT value FROM backup_probe ORDER BY id')->fetchAll(\PDO::FETCH_COLUMN));
         $this->assertEquals(BackupRun::SUCCEEDED, BackupRun::query()->where('kind', BackupRun::RESTORE)->sole()->status);
         $this->assertEquals([], File::directories($this->storage . '/restore-tmp'));
+        // The backup's own run was still running in its snapshot; after the restore it shows as succeeded
+        $this->assertEquals(0, BackupRun::query()->where('status', BackupRun::RUNNING)->count());
+        $backupRun = BackupRun::query()->where('kind', BackupRun::BACKUP)->sole();
+        $this->assertEquals(BackupRun::SUCCEEDED, $backupRun->status);
+        $this->assertStringStartsWith('rss-backup-', $backupRun->object_name);
     }
 
     public function test_older_schema(): void

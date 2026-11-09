@@ -106,6 +106,11 @@ class BackupRestorer
         Artisan::call('up');
         File::deleteDirectory($workDir);
         $lock->release();
+        // The snapshot was taken while the backup that made it was still running: that run is this backup
+        BackupRun::query()->where('status', BackupRun::RUNNING)->where('kind', BackupRun::BACKUP)
+            ->update(['status' => BackupRun::SUCCEEDED, 'object_name' => $name, 'finished_at' => BackupRetention::timeOf($name)]);
+        BackupRun::query()->where('status', BackupRun::RUNNING)
+            ->update(['status' => BackupRun::FAILED, 'finished_at' => now(), 'error' => 'Still running when the restored backup was made.']);
         // Recorded in the restored database, which is the live one now
         BackupRun::query()->create([
             'kind' => BackupRun::RESTORE,
