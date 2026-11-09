@@ -448,7 +448,7 @@ MAIL_PASSWORD=...
 
 - Email is sent by the queue worker, not during the request. The Docker image starts the worker automatically. In a manual install, `php artisan queue:work` must be running, otherwise no email leaves.
 - Each email has a plain-text and a simple HTML part and loads no images or other remote content.
-- A delivery that fails is tried 3 times. After that the log notes "Account email could not be sent" with the type of email, the recipient and the error, without the content or its link. The queue keeps failed jobs in its `failed_jobs` table, including the email, so it can hold a sign-in link until that link expires.
+- A delivery that fails is tried 3 times. After that the log notes "Account email could not be sent" with the type of email, the recipient and the error, without the content or its link. Queued and failed emails are stored encrypted with the application key in the `jobs` and `failed_jobs` tables, so a copy of the database alone doesn't reveal a sign-in link.
 - To try it without a mail server, set `MAIL_MAILER=log` (with `MAIL_FROM_ADDRESS` and `APP_URL`): every email is written to the application log instead of being sent.
 
 ## Settings

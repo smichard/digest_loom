@@ -7,7 +7,7 @@ Defines how the application sends account email such as sign-in links, address c
 ## ADDED Requirements
 
 ### Requirement: Email is configured by the operator
-Transactional email SHALL count as configured only when `MAIL_MAILER` names a mailer and `MAIL_FROM_ADDRESS` is set. Without it, features that need to send email SHALL stay off, and the rest of the application SHALL work as before.
+Transactional email SHALL count as configured only when `MAIL_MAILER` names a mailer, `MAIL_FROM_ADDRESS` is set and `APP_URL` is set, because links in mails are built from it. Without it, features that need to send email SHALL stay off, and the rest of the application SHALL work as before.
 
 #### Scenario: Self-hosted without mail
 - **WHEN** an installation sets no `MAIL_*` variables

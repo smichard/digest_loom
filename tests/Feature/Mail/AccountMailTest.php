@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Mail;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Monolog\Handler\TestHandler;
@@ -15,6 +17,8 @@ use Tests\TestCase;
 
 final class AccountMailTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected const string TOKEN = 'secret-token-0123456789abcdefghijklmnopq';
 
     protected function setUp(): void
@@ -36,6 +40,18 @@ final class AccountMailTest extends TestCase
 
         Mail::assertQueued(TestAccountMail::class, fn (TestAccountMail $mail) => $mail->hasTo('dana@example.org') && $mail->tries === 3 && $mail->backoff !== []);
         Mail::assertNothingSent();
+    }
+
+    public function test_queued_job_does_not_store_the_link_in_plain_text(): void
+    {
+        config(['queue.default' => 'database']);
+
+        Mail::to('dana@example.org')->send(new TestAccountMail(self::TOKEN));
+
+        $payload = DB::table('jobs')->value('payload');
+        $this->assertNotNull($payload);
+        $this->assertStringNotContainsString(self::TOKEN, $payload);
+        $this->assertStringNotContainsString('dana@example.org', $payload);
     }
 
     public function test_html_and_text_name_the_app_and_the_reason_and_load_nothing_remote(): void
