@@ -23,9 +23,9 @@
 
 ## 4. AI summary
 
-- [ ] 4.1 Extract the shared provider request code from `ShareTextGenerator` (headers, no redirects, key redaction, error mapping) so both generators use it. Verify that the existing `ShareTextGeneratorTest` and share list tests pass unchanged
-- [ ] 4.2 Add `DigestSummaryGenerator` with the built-in prompt and a 30-second timeout (design §4). Verify tests with faked OpenAI-compatible and Anthropic responses
-- [ ] 4.3 Wire the summary into `SendDigestJob`: `Quota::useGeneration()` first, and on failure or an exceeded quota send without it. Verify the "Summary included", "Provider fails", "Generations used up" and "Markup in the summary" scenarios
+- [x] 4.1 Extract the shared provider request code from `ShareTextGenerator` (headers, no redirects, key redaction, error mapping) so both generators use it. Verify that the existing `ShareTextGeneratorTest` and share list tests pass unchanged
+- [x] 4.2 Add `DigestSummaryGenerator` with the built-in prompt and a 30-second timeout (design §4). Verify tests with faked OpenAI-compatible and Anthropic responses
+- [x] 4.3 Wire the summary into `SendDigestJob`: `Quota::useGeneration()` first, and on failure or an exceeded quota send without it. Verify the "Summary included", "Provider fails", "Generations used up" and "Markup in the summary" scenarios
 
 ## 5. Unsubscribe
 

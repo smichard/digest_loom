@@ -124,3 +124,10 @@ Deviations from the plan above, found while implementing it on the current code.
 - When the digest was turned off, or the email is no longer verified, between queueing and sending, the job deletes the pending row and sends nothing. There is no status for this; without the row, turning the digest on again in the same period lets the next tick queue it.
 - Post dates are shown in the digest's time zone as `Mon 9 Nov, 07:30` (Carbon `format()`, since the image has no intl).
 - The data export lists the digest deliveries (`digest_deliveries`), and the README says so; this adds a `data-export` delta. The digest settings were already in the export as saved settings.
+
+### AI summary (group 4)
+- The shared provider code is a class, `App\Share\AiClient::complete($settings, $systemPrompt, $userMessage, $timeout)`, rather than a trait: setup checks, the OpenAI and Anthropic requests through `SafeHttp` without redirects, key redaction in the log, the error messages and the empty-reply check. `ShareTextGenerator` keeps only its prompt, user message and 60-second timeout; its tests pass unchanged. Failures stay `ShareTextException`, so the name now covers digest summaries too.
+- `DigestSummaryGenerator` lives in `App\Digest` with the other digest code, not in `App\Share`.
+- The job checks `hasAiProvider()` before counting a generation, so a provider removed after the summary was switched on costs nothing and makes no request.
+- The summary is only generated on the job's first attempt. A retry after a mail failure sends the digest without a summary instead of paying for a second one.
+- Without the summary a short info line is logged ("Digest sent without its summary", with the reason), so an operator can see why.

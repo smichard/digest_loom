@@ -5,13 +5,18 @@ namespace Tests\Feature\Digest;
 use App\Config\AppSettings;
 use App\Jobs\SendDigestJob;
 use App\Mail\DigestMail;
+use App\Limits\Quota;
 use App\Models\DigestDelivery;
 use App\Models\Feed;
 use App\Models\Post;
+use App\Models\ShareText;
 use App\Models\User;
 use App\Models\UserFeed;
+use App\Share\Network;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
@@ -372,5 +377,120 @@ final class SendDigestJobTest extends TestCase
         $this->artisan('rss:send-digests')->expectsOutput('Queued 1 digest(s).')->assertSuccessful();
 
         Queue::assertPushed(SendDigestJob::class, fn (SendDigestJob $job) => $job->timeout < (int) config('queue.connections.database.retry_after'));
+    }
+
+    protected function withSummary(string $reply = 'A short overview.', int $status = 200): void
+    {
+        $this->configure(['digest_ai_summary' => '1', 'ai_provider' => 'openai', 'ai_model' => 'gpt-test', 'ai_api_key' => 'sk-1']);
+        Http::fake(['https://api.openai.com/v1/chat/completions' => $status === 200
+            ? Http::response(['choices' => [['message' => ['content' => $reply]]]])
+            : Http::response('{"error":"down"}', $status)]);
+    }
+
+    public function test_summary_included(): void
+    {
+        $this->withSummary("Twelve posts about kernels.\nAnd more.");
+        $feed = $this->follow();
+        foreach (range(1, 12) as $i) {
+            $this->newPost($feed, $i, ['title' => "Kernel story {$i}"]);
+        }
+        $quota = app(Quota::class);
+        $left = $quota->generationsLeft($this->user);
+
+        $this->runJob($delivery = $this->delivery());
+
+        $mail = $this->sentMail();
+        $this->assertSame("Twelve posts about kernels.\nAnd more.", $mail->summary);
+        $html = $mail->render();
+        $this->assertLessThan(strpos($html, 'Kernel story 1'), strpos($html, 'Twelve posts about kernels.'));
+        $mail->assertSeeInText("Twelve posts about kernels.\nAnd more.\n\nKernel story 1", false);
+        $this->assertTrue($delivery->refresh()->summary_included);
+        $this->assertSame($left - 1, $quota->generationsLeft($this->user));
+        Http::assertSent(fn (Request $request) => str_contains($request['messages'][1]['content'], '12. Title: Kernel story 12'));
+    }
+
+    public function test_provider_fails(): void
+    {
+        $this->withSummary(status: 500);
+        $this->newPost($this->follow(), 10);
+        $shared = $this->user->sharedPosts()->create(['url' => 'https://example.com/s', 'title' => 'Shared', 'description' => '', 'published_at' => 0, 'thumbnail' => '', 'source' => '', 'feed' => [], 'feeds' => [], 'shared_at' => 1]);
+        $text = $shared->texts()->create(['network' => Network::LinkedIn, 'text' => 'Ready text', 'status' => ShareText::READY]);
+
+        $this->runJob($delivery = $this->delivery());
+
+        $mail = $this->sentMail();
+        $this->assertNull($mail->summary);
+        $this->assertSame(DigestDelivery::SENT, $delivery->refresh()->status);
+        $this->assertFalse($delivery->summary_included);
+        $this->assertSame(['text' => 'Ready text', 'status' => ShareText::READY, 'error' => null], $text->refresh()->only(['text', 'status', 'error']));
+    }
+
+    public function test_generations_used_up(): void
+    {
+        config(['limits.ai_generations_per_day' => 1]);
+        $this->withSummary();
+        // Used shortly before the digest, within the 24-hour window
+        Carbon::setTestNow(Carbon::parse(self::DUE, 'UTC')->subHour());
+        app(Quota::class)->useGeneration($this->user);
+        $this->newPost($this->follow(), 10);
+
+        $this->runJob($delivery = $this->delivery());
+
+        Http::assertNothingSent();
+        $this->assertNull($this->sentMail()->summary);
+        $this->assertFalse($delivery->refresh()->summary_included);
+    }
+
+    public function test_markup_in_the_summary_is_shown_literally(): void
+    {
+        $this->withSummary('Read this: <a href="https://evil.example">click</a>');
+        $this->newPost($this->follow(), 10);
+
+        $this->runJob($this->delivery());
+
+        $html = $this->sentMail()->render();
+        $this->assertStringContainsString('Read this: &lt;a href=&quot;https://evil.example&quot;&gt;click&lt;/a&gt;', $html);
+        $this->assertStringNotContainsString('href="https://evil.example"', $html);
+    }
+
+    public function test_no_summary_requested_without_the_switch(): void
+    {
+        $this->withSummary();
+        $this->configure(['digest_ai_summary' => '0']);
+        $this->newPost($this->follow(), 10);
+
+        $this->runJob($this->delivery());
+
+        Http::assertNothingSent();
+        $this->assertNull($this->sentMail()->summary);
+    }
+
+    public function test_provider_removed_since_saving_uses_no_generation(): void
+    {
+        $this->withSummary();
+        $this->configure(['ai_api_key' => null]);
+        $this->newPost($this->follow(), 10);
+        $left = app(Quota::class)->generationsLeft($this->user);
+
+        $this->runJob($this->delivery());
+
+        Http::assertNothingSent();
+        $this->assertNull($this->sentMail()->summary);
+        $this->assertSame($left, app(Quota::class)->generationsLeft($this->user));
+    }
+
+    public function test_retry_after_a_mail_failure_sends_without_a_second_summary(): void
+    {
+        $this->withSummary();
+        $this->newPost($this->follow(), 10);
+        $delivery = $this->delivery();
+        $job = (new SendDigestJob($delivery->id))->withFakeQueueInteractions();
+        $job->job->attempts = 2;
+
+        Carbon::setTestNow($delivery->period_start->copy()->addMinutes(2));
+        app()->call([$job, 'handle']);
+
+        Http::assertNothingSent();
+        $this->assertNull($this->sentMail()->summary);
     }
 }

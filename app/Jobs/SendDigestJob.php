@@ -8,11 +8,15 @@ use App\Config\ConfiguredFeedList;
 use App\Config\ConfiguredFeedProvider;
 use App\Digest\Digests;
 use App\Digest\DigestSchedule;
+use App\Digest\DigestSummaryGenerator;
+use App\Limits\Quota;
+use App\Limits\QuotaExceeded;
 use App\Mail\DigestMail;
 use App\Models\DigestDelivery;
 use App\Models\Post;
 use App\Models\User;
 use App\Rss\PostProvider;
+use App\Share\ShareTextException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -54,7 +58,7 @@ class SendDigestJob implements ShouldQueue
     public const int MAX_ITEMS = 30;
     protected const int DESCRIPTION_LENGTH = 200;
 
-    public function handle(PostProvider $postProvider): void
+    public function handle(PostProvider $postProvider, DigestSummaryGenerator $summaries, Quota $quota): void
     {
         $delivery = $this->pendingDelivery();
         if ($delivery === null) {
@@ -85,12 +89,16 @@ class SendDigestJob implements ShouldQueue
             'description' => Str::limit($post->description, self::DESCRIPTION_LENGTH),
         ])->values()->all();
 
+        // Only on the first attempt: a retry after a mail failure doesn't pay for a second summary
+        $summary = $settings->digestAiSummary() && $this->attempts() <= 1 ? $this->summary($summaries, $quota, $user, $settings, $items) : null;
+
         // Sent here, not queued again, so the delivery is sent only once the mailer accepted the message
-        Mail::to($user->email)->sendNow(new DigestMail($settings->digestFrequency(), $items, $more));
+        Mail::to($user->email)->sendNow(new DigestMail($settings->digestFrequency(), $items, $more, $summary));
 
         $delivery->update([
             'status' => DigestDelivery::SENT,
             'item_count' => count($items),
+            'summary_included' => $summary !== null,
             'sent_at' => now(),
         ]);
     }
@@ -102,6 +110,26 @@ class SendDigestJob implements ShouldQueue
     {
         Log::warning('Digest could not be sent', ['delivery_id' => $this->deliveryId, 'error' => $exception?->getMessage()]);
         DigestDelivery::query()->whereKey($this->deliveryId)->where('status', DigestDelivery::PENDING)->update(['status' => DigestDelivery::FAILED]);
+    }
+
+    /**
+     * The AI overview, or null when the provider isn't set up, no generation is left or the provider fails: the
+     * digest then goes out without it. A used up quota makes no request.
+     * @param array<int, array{title: string, url: string|null, feed: string, date: string, description: string}> $items
+     */
+    protected function summary(DigestSummaryGenerator $summaries, Quota $quota, User $user, AppSettings $settings, array $items): ?string
+    {
+        if (!$settings->hasAiProvider()) {
+            return null;
+        }
+
+        try {
+            $quota->useGeneration($user);
+            return $summaries->generate($user, $items);
+        } catch (QuotaExceeded|ShareTextException $exception) {
+            Log::info('Digest sent without its summary', ['delivery_id' => $this->deliveryId, 'reason' => $exception->getMessage()]);
+            return null;
+        }
     }
 
     /**
