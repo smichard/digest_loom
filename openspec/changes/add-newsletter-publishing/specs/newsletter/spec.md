@@ -30,12 +30,50 @@ Renaming SHALL be allowed. The previous handle SHALL stay reserved for the same 
 
 ## MODIFIED Requirements
 
+### Requirement: Each user has one current edition
+Each user SHALL have exactly one current edition, numbered one higher than their last sent edition, starting at 1. Only the current edition SHALL be editable. The newsletter page at `/newsletter` SHALL show the current edition's number, subject, template choice, free text, link section, and the `Preview` and `Send` actions.
+
+#### Scenario: First visit
+- **WHEN** a user who named their newsletter "Running On Clouds" and never sent an edition opens `/newsletter`
+- **THEN** edition 1 is shown with an empty link section, an empty free text and the subject "Running On Clouds #1"
+
+#### Scenario: Before a name
+- **WHEN** a user without a newsletter name opens `/newsletter` for the first time
+- **THEN** edition 1 has the subject "Newsletter #1"
+
+#### Scenario: After sending
+- **WHEN** a user sends edition 3 and opens `/newsletter`
+- **THEN** edition 4 is shown, empty, and edition 3 is listed under past editions
+
+### Requirement: Templates shape the edition
+A user SHALL be able to keep up to four templates in the Newsletter settings menu, each with a template name, a header text, a footer text, an accent colour and a link layout of `List` or `Cards`. The template name SHALL only tell the user's templates apart and SHALL NOT appear in editions. Every edition SHALL be headed with the newsletter name, whatever template it uses. Until one is saved, a built-in `Default` template SHALL be used. The current edition SHALL use the chosen template, the first one by default. Saving a fifth template SHALL be refused.
+
+#### Scenario: Pick a template
+- **WHEN** a user has the templates "Weekly" (layout `List`) and "Deep dive" (layout `Cards`) and picks "Deep dive" for the current edition
+- **THEN** the preview shows the links as cards with pictures, in "Deep dive"'s accent colour, header and footer
+
+#### Scenario: Heading
+- **WHEN** the newsletter "Running On Clouds" previews an edition with the template "Deep dive"
+- **THEN** the edition is headed "Running On Clouds", and "Deep dive" appears nowhere in it
+
+#### Scenario: Fifth template
+- **WHEN** a user with four templates tries to save another one
+- **THEN** it is refused with "You can keep at most 4 templates." and nothing is saved
+
+#### Scenario: Template deleted
+- **WHEN** the template chosen for the current edition is deleted
+- **THEN** the current edition uses the first remaining template, or `Default` when none is left
+
+#### Scenario: Unsafe input
+- **WHEN** a template's header text contains `<script>` or HTML markup
+- **THEN** it is shown as plain text in the mail and the preview, and no markup from it is rendered
+
 ### Requirement: The preview shows the edition as sent
 `Preview` SHALL open the current edition in a new tab as the HTML that recipients will receive, with the chosen template, subject, free text and links. The unsubscribe link SHALL be shown as a placeholder that does nothing. The preview SHALL be visible only to the edition's owner.
 
 #### Scenario: Preview
 - **WHEN** a user with two links and a free text clicks `Preview`
-- **THEN** a new tab shows the newsletter title, header, free text, both links in the template's layout and the footer
+- **THEN** a new tab shows the newsletter name, header, free text, both links in the template's layout and the footer
 
 #### Scenario: Another user
 - **WHEN** user B requests user A's preview URL

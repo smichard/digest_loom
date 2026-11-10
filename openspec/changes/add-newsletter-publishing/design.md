@@ -87,7 +87,7 @@ Each request resolves the handle row:
   - The unsubscribe paragraph is removed and a "← All editions" bar is inserted. Both rely on two HTML comment markers that the edition view gains in this change: `<!--archive-nav-->` right after `<body>`, and `<!--unsubscribe-->…<!--/unsubscribe-->` around the unsubscribe paragraph.
   - For editions sent before this change, which lack the markers, the unsubscribe placeholder link (`[[newsletter-unsubscribe]]`) is replaced by `#`. The paragraph stays but leads nowhere, and the back bar is prepended after `<body …>`.
 
-The response carries `Cache-Control: public, max-age=300`.
+The response carries `Cache-Control: public, no-cache` and an ETag of its content, so caches may store it but revalidate every time (a 304 while unchanged). Hiding an edition, turning the archive off, a suspension or a deletion then takes effect at once, also for cached copies. (A fixed `max-age=300` was the first plan; the browser check showed hidden editions staying visible for cached copies, user decision.) The routes run without the `web` middleware group, like `/health`, so no session starts and no session cookie is set on a response that shared caches may keep. `throttle:read` then limits per client IP.
 
 - *Alternative: render public editions again from the snapshot with a web layout.* Rejected. A later change to the view would make the archive differ from what was sent, which `add-newsletter` ruled out.
 - *Alternative: an Inertia page.* Rejected. The page is public and mostly static, and Inertia would load the app bundle and the user-oriented layout.
@@ -106,7 +106,16 @@ The Newsletter menu gets a first section, "Newsletter":
 
 The section saves through `PUT /settings/newsletter/profile`. The menu and the newsletter page show "Choose a newsletter name first" as a send blocker until a name exists.
 
-### 7. Removing the plain-text links
+### 7. The newsletter name heads every edition
+Added after the first implementation (user decision): with a newsletter name, the template's `title` made a second name that recipients saw as the edition's heading, defaulting to "Newsletter".
+- The migration drops `newsletter_templates.title`. The template form keeps its name field, labelled `Template name`.
+- `NewsletterRenderer::snapshot()` stores the newsletter name as the snapshot's `title`, so the views stay as they are and a sent edition keeps the heading it was sent with. Without a name (only the preview, since sending needs one) the heading is "Newsletter".
+- A new draft's subject is "<newsletter name> #<number>", or "Newsletter #<number>" without a name.
+- The confirmation mail names the newsletter by its name, or "Newsletter" while it has none.
+
+- *Alternative: keep per-template headings and only relabel the fields.* Rejected (user decision): one newsletter has one name, whatever template an edition uses.
+
+### 8. Removing the plain-text links
 The `Plain text` links go from `Newsletter.vue` and `NewsletterEdition.vue`. The `?format=text` handling of the preview and edition view routes goes too, since nothing uses it any more. The plain-text part of sent mails is unchanged.
 
 ## Risks / Trade-offs

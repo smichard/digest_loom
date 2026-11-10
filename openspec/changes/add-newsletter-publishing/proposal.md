@@ -23,6 +23,7 @@ A newsletter has no identity of its own yet. Every edition comes from the instal
 - **Publish / Hide per edition:**
   - While the archive is public, each past edition on the newsletter page has a button. It reads `Hide` for a published edition and `Publish` for a hidden one.
   - Sent editions are published by default. Hiding an edition removes it from the public archive and changes nothing else.
+- **One heading per newsletter:** editions are headed with the newsletter name. Templates lose their `Newsletter title` field and keep a template name, which only tells them apart in the menu and is labelled `Template name`. Sent editions keep the heading they were sent with.
 - **Plain-text links removed:** the newsletter page and the past edition page no longer offer a `Plain text` link. Sent mails keep their plain-text part.
 - **Opt-in unchanged:** newsletters stay off unless the operator sets `NEWSLETTER_ENABLED=true`, also on self-hosted installations. This change adds no new default.
 
@@ -32,7 +33,7 @@ A newsletter has no identity of its own yet. Every edition comes from the instal
 - `newsletter-archive`: the public archive of a newsletter's published editions at `/n/<handle>`, the introduction text, the public toggle, and publishing or hiding single editions.
 
 ### Modified Capabilities
-- `newsletter`: each newsletter gets a unique name and handle; edition mails come from the newsletter's own address when a newsletter domain is configured; sending needs a name; the preview offers no plain-text link; past editions stay read-only apart from their published state; the export includes the name, introduction, public toggle and published states.
+- `newsletter`: each newsletter gets a unique name and handle; editions are headed with that name and templates no longer have a title; edition mails come from the newsletter's own address when a newsletter domain is configured; sending needs a name; the preview offers no plain-text link; past editions stay read-only apart from their published state; the export includes the name, introduction, public toggle and published states.
 - `newsletter-recipients`: the confirmation mail names the newsletter by its name and comes from the newsletter's address.
 - `authentication`: the public newsletter archive joins the pages that need no session.
 
