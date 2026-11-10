@@ -8,7 +8,7 @@
 
 ## 2. Sessions and cache
 
-- [ ] 2.1 Read `SESSION_DRIVER` (default `file`) in `config/session.php` and add the `sessions` table migration (design §3). Verify the "Two instances" scenario with a feature test that signs in under `SESSION_DRIVER=database` and finds the session row, the "Unique jobs across instances" scenario with `CACHE_DRIVER=database`, and that the defaults are unchanged
+- [x] 2.1 Read `SESSION_DRIVER` (default `file`) in `config/session.php` and add the `sessions` table migration (design §3). Verify the "Two instances" scenario with a feature test that signs in under `SESSION_DRIVER=database` and finds the session row, the "Unique jobs across instances" scenario with `CACHE_DRIVER=database`, and that the defaults are unchanged
 
 ## 3. Public file storage
 
