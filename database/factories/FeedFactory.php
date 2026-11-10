@@ -16,9 +16,8 @@ class FeedFactory extends Factory
      */
     public function definition(): array
     {
-        $url = $this->faker->url() . '?query=' . random_int(0, 1000);
         return [
-            'url' => $url,
+            'url' => $this->faker->unique()->url(),
             'last_fetched_at' => now()->subHours(random_int(0, 100))->unix(),
             'last_accessed_at' => time(),
         ];
