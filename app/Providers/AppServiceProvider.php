@@ -6,6 +6,7 @@ use App\Auth\Admins;
 use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedProvider;
+use App\Config\PublicStorage;
 use App\Models\User;
 use App\Monitoring\ErrorReporter;
 use App\Net\AddressPolicy;
@@ -68,6 +69,8 @@ class AppServiceProvider extends ServiceProvider
         Inertia::share('newsletter', fn () => ($user = request()->user()) instanceof User ? Newsletters::availableFor($user) : Newsletters::available());
         // Whether the share list link and the share buttons are shown: the user's plan, and true for guests
         Inertia::share('sharing', fn () => !($user = request()->user()) instanceof User || Entitlements::for($user)->has('sharing'));
+        // Where thumbnails and favicons are linked: the bucket's address, or the site's storage/ as before
+        Inertia::share('storageUrl', fn () => ($url = PublicStorage::bucketUrl('')) !== null ? rtrim($url, '/') : 'storage');
 
         // Requests per minute per signed-in user, or per client IP without a session (config/limits.php, 0 = unlimited)
         RateLimiter::for('read', fn (Request $request) => self::perMinute(config('limits.rate.read'), $request->user()?->id ?: $request->ip()));

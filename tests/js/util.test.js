@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
-import {feedFetchErrorLabel} from '../../resources/js/util.js';
+import {feedFetchErrorLabel, storedFileUrl} from '../../resources/js/util.js';
 
 describe('feedFetchErrorLabel', () => {
     beforeEach(() => {
@@ -18,5 +18,20 @@ describe('feedFetchErrorLabel', () => {
 
     test('says never when the feed never succeeded', () => {
         expect(feedFetchErrorLabel('Invalid feed content', 0)).toBe('Last fetch failed: Invalid feed content · last success never');
+    });
+});
+
+describe('storedFileUrl', () => {
+    test('keeps the site-relative storage path', () => {
+        expect(storedFileUrl('storage', 'thumbs/4/812.jpg')).toBe('storage/thumbs/4/812.jpg');
+    });
+
+    test('links the bucket address', () => {
+        expect(storedFileUrl('https://storage.googleapis.com/rss-images', 'thumbs/4/812.jpg'))
+            .toBe('https://storage.googleapis.com/rss-images/thumbs/4/812.jpg');
+    });
+
+    test('joins an own domain with a trailing slash once', () => {
+        expect(storedFileUrl('https://img.example.com/', 'favicons/7.png')).toBe('https://img.example.com/favicons/7.png');
     });
 });

@@ -85,6 +85,21 @@ final class NewsletterRenderingTest extends TestCase
         $this->assertMailSafe($html);
     }
 
+    public function test_pictures_link_the_bucket(): void
+    {
+        // A local fake with the bucket's address stands in for the S3 disk
+        config(['filesystems.disks.public.driver' => 's3']);
+        Storage::fake('public', ['url' => 'https://storage.googleapis.com/rss-images']);
+        $this->template($this->user, ['layout' => NewsletterTemplate::CARDS]);
+        Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
+        $this->addPost('https://example.com/a', ['thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
+
+        ['html' => $html] = $this->render();
+
+        $this->assertStringContainsString('<img src="https://storage.googleapis.com/rss-images/newsletter/' . $this->user->id . '-' . sha1('https://example.com/a') . '.jpg"', $html);
+        $this->assertStringNotContainsString('news.example/storage', $html);
+    }
+
     public function test_empty_text(): void
     {
         $this->template($this->user, ['header' => 'HEADER-TEXT']);

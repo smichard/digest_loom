@@ -22,7 +22,7 @@
         <div :class="{'flex items-center gap-5': formatList && post.thumbnail}">
             <div v-if="post.thumbnail && !formatCompact" :class="{'w-32': formatList}">
                 <a :href="post.url" target="_blank" class="block overflow-hidden rounded-sm my-2 border dark:border-black">
-                    <img :src="`storage/${post.thumbnail}`"
+                    <img :src="storedFileUrl($page.props.storageUrl, post.thumbnail)"
                          loading="lazy"
                          class="w-full object-cover saturate-50"
                          :class="{'h-16 md:h-16 lg:h-16': formatList, 'h-32 md:h-48 lg:h-64': !formatList}"
@@ -40,7 +40,7 @@
                   <template v-if="!showFavicon">{{ post.title }}</template>
                 </div>
                 <div v-if="showFavicon" class="absolute inset-0 flex items-center justify-center">
-                  <img :src="`storage/${post.feed.favicon}`"
+                  <img :src="storedFileUrl($page.props.storageUrl, post.feed.favicon)"
                        loading="lazy"
                        alt=""
                        class="size-27 max-h-[75%] w-auto aspect-square object-contain rounded-xl bg-white/90 p-2 shadow"
@@ -66,7 +66,7 @@ import Tag from "./Tag.vue";
 import FeedNames from "./FeedNames.vue";
 import StarButton from "./StarButton.vue";
 import ShareButton from "./ShareButton.vue";
-import {timestampToRelativeTime} from "../util";
+import {storedFileUrl, timestampToRelativeTime} from "../util";
 
 export default {
     components: {FeedNames, ShareButton, StarButton, Tag},
@@ -87,6 +87,7 @@ export default {
             faviconFailed: false,
         };
     },
+    methods: {storedFileUrl},
     computed: {
         showFavicon() {
             return !!this.post.feed.favicon && !this.faviconFailed;

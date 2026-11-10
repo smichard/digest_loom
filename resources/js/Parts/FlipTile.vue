@@ -1,7 +1,7 @@
 <template>
     <div class="group relative overflow-hidden bg-gray-200 dark:bg-dark-surface">
         <template v-if="post.thumbnail">
-            <img :src="`storage/${post.thumbnail}`"
+            <img :src="storedFileUrl($page.props.storageUrl, post.thumbnail)"
                  loading="lazy"
                  decoding="async"
                  alt=""
@@ -24,7 +24,7 @@
             </h3>
 
             <div v-if="showFavicon" class="flex-1 min-h-0 flex items-center justify-center">
-                <img :src="`storage/${post.feed.favicon}`"
+                <img :src="storedFileUrl($page.props.storageUrl, post.feed.favicon)"
                      loading="lazy"
                      alt=""
                      class="h-full aspect-square object-contain rounded-xl bg-white/90 p-2 shadow"
@@ -46,7 +46,7 @@
     </div>
 </template>
 <script>
-import {timestampToRelativeTime} from "../util";
+import {storedFileUrl, timestampToRelativeTime} from "../util";
 import FeedNames from "./FeedNames.vue";
 import StarButton from "./StarButton.vue";
 import ShareButton from "./ShareButton.vue";
@@ -87,6 +87,7 @@ export default {
             faviconFailed: false,
         };
     },
+    methods: {storedFileUrl},
     computed: {
         showFavicon() {
             return !this.post.thumbnail && !!this.post.feed.favicon && !this.faviconFailed;

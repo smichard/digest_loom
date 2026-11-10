@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Config\PublicStorage;
 use App\Models\StarredPost;
 use App\Models\User;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -35,7 +36,7 @@ class StarredFeedController extends Controller
                 $image = null;
                 if ($post->thumbnail && $storage->exists($post->thumbnail)) {
                     $image = [
-                        'url' => asset('storage/' . $post->thumbnail),
+                        'url' => PublicStorage::bucketUrl($post->thumbnail) ?? asset('storage/' . $post->thumbnail),
                         'type' => $storage->mimeType($post->thumbnail) ?: 'image/jpeg',
                         'length' => $storage->size($post->thumbnail),
                     ];

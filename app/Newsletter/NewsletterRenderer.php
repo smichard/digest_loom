@@ -2,6 +2,7 @@
 
 namespace App\Newsletter;
 
+use App\Config\PublicStorage;
 use App\Mail\MailUrl;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
@@ -27,7 +28,7 @@ class NewsletterRenderer
 
     /**
      * The snapshot of a draft: the template values it uses now with the newsletter name as title, and copies of its
-     * items, pictures as absolute APP_URL links. A sent edition keeps the title it was sent with after a rename.
+     * items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title it was sent with after a rename.
      * @return array{template: array<string, string>, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
      */
     public static function snapshot(NewsletterEdition $edition): array
@@ -39,7 +40,7 @@ class NewsletterRenderer
                 'title' => $item->title,
                 'description' => $item->description,
                 'feed_name' => $item->feed_name,
-                'picture' => $item->thumbnail !== '' ? MailUrl::to('storage/' . $item->thumbnail) : null,
+                'picture' => $item->thumbnail !== '' ? PublicStorage::bucketUrl($item->thumbnail) ?? MailUrl::to('storage/' . $item->thumbnail) : null,
             ])->all(),
         ];
     }

@@ -143,6 +143,20 @@ final class StarredFeedTest extends TestCase
         }
     }
 
+    public function test_thumbnails_link_the_bucket(): void
+    {
+        // A local fake with the bucket's address stands in for the S3 disk
+        config(['filesystems.disks.public.driver' => 's3']);
+        $storage = Storage::fake('public', ['url' => 'https://storage.googleapis.com/rss-images']);
+        $storage->put('starred/ab12.jpeg', str_repeat('x', 100));
+        $this->star('https://example.com/with', 300, ['thumbnail' => 'starred/ab12.jpeg']);
+
+        $item = $this->fetchFeed()->channel->item[0];
+
+        $this->assertEquals('https://storage.googleapis.com/rss-images/starred/ab12.jpeg', (string) $item->enclosure['url']);
+        $this->assertEquals('https://storage.googleapis.com/rss-images/starred/ab12.jpeg', (string) $item->children('http://search.yahoo.com/mrss/')->content->attributes()['url']);
+    }
+
     public function test_feed_can_be_read_by_the_app_parser(): void
     {
         $this->star('https://example.com/a', 1_790_000_000, ['title' => 'First & best']);

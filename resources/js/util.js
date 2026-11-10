@@ -37,3 +37,13 @@ export function feedFetchErrorLabel(error, succeededAt) {
     const lastSuccess = succeededAt ? `${timestampToRelativeTime(succeededAt)} ago` : 'never';
     return `Last fetch failed: ${error} · last success ${lastSuccess}`;
 }
+
+/**
+ * The address of a stored thumbnail or favicon: the storageUrl page prop (the site's storage/ or a bucket) and the
+ * stored path.
+ * @param {String} storageUrl
+ * @param {String} path
+ */
+export function storedFileUrl(storageUrl, path) {
+    return `${storageUrl.replace(/\/+$/, '')}/${path}`;
+}

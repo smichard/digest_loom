@@ -36,7 +36,20 @@ return [
             'throw' => false,
         ],
 
-        'public' => [
+        // Thumbnails and favicons: the storage volume, or with PUBLIC_STORAGE_DISK=s3 a bucket that everyone can
+        // read, such as Cloud Storage through its S3 API with HMAC keys. No per-object ACL is sent, so buckets with
+        // uniform access work.
+        'public' => env('PUBLIC_STORAGE_DISK', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('PUBLIC_STORAGE_KEY'),
+            'secret' => env('PUBLIC_STORAGE_SECRET'),
+            'region' => 'auto',
+            'bucket' => env('PUBLIC_STORAGE_BUCKET'),
+            'endpoint' => env('PUBLIC_STORAGE_ENDPOINT', 'https://storage.googleapis.com'),
+            'use_path_style_endpoint' => true,
+            'url' => env('PUBLIC_STORAGE_URL', rtrim((string) env('PUBLIC_STORAGE_ENDPOINT', 'https://storage.googleapis.com'), '/') . '/' . env('PUBLIC_STORAGE_BUCKET')),
+            'throw' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => env('APP_URL').'/storage',

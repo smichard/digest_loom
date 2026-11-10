@@ -12,9 +12,9 @@
 
 ## 3. Public file storage
 
-- [ ] 3.1 Make the `public` disk switchable with `PUBLIC_STORAGE_DISK`, `PUBLIC_STORAGE_BUCKET`, `PUBLIC_STORAGE_KEY`, `PUBLIC_STORAGE_SECRET`, `PUBLIC_STORAGE_ENDPOINT` and `PUBLIC_STORAGE_URL`, and make `run.sh` stop on missing bucket settings and skip `storage:link` for `s3` (design §4). Verify the `public-file-storage` scenarios "Self-hosted default" and "Incomplete settings", and "Cloud Storage" against the local SeaweedFS S3 container (star a post, find the copy in the bucket, unstar, find it gone)
-- [ ] 3.2 Link stored images through the disk URL: add the shared prop `storageUrl`, use it in `Post.vue` and `FlipTile.vue`, and use `Storage::disk('public')->url()` in `StarredFeedController` and `NewsletterRenderer` (design §4). Verify the "Thumbnail in the card view", "Picture in a newsletter" and "Own domain" scenarios with feature and vitest tests, that local links are unchanged, and `npm run build`
-- [ ] 3.3 Add the origin of `PUBLIC_STORAGE_URL` to `img-src` in `run.sh` when the disk is `s3` (design §4). Verify the `web-security` scenario "Images from object storage" and that `CSP_EXTRA` still replaces `img-src`, by reading the response headers of the built image with `curl -I`
+- [x] 3.1 Make the `public` disk switchable with `PUBLIC_STORAGE_DISK`, `PUBLIC_STORAGE_BUCKET`, `PUBLIC_STORAGE_KEY`, `PUBLIC_STORAGE_SECRET`, `PUBLIC_STORAGE_ENDPOINT` and `PUBLIC_STORAGE_URL`, and make `run.sh` stop on missing bucket settings and skip `storage:link` for `s3` (design §4). Verify the `public-file-storage` scenarios "Self-hosted default" and "Incomplete settings", and "Cloud Storage" against the local SeaweedFS S3 container (star a post, find the copy in the bucket, unstar, find it gone)
+- [x] 3.2 Link stored images through the disk URL: add the shared prop `storageUrl`, use it in `Post.vue` and `FlipTile.vue`, and use `Storage::disk('public')->url()` in `StarredFeedController` and `NewsletterRenderer` (design §4). Verify the "Thumbnail in the card view", "Picture in a newsletter" and "Own domain" scenarios with feature and vitest tests, that local links are unchanged, and `npm run build`
+- [x] 3.3 Add the origin of `PUBLIC_STORAGE_URL` to `img-src` in `run.sh` when the disk is `s3` (design §4). Verify the `web-security` scenario "Images from object storage" and that `CSP_EXTRA` still replaces `img-src`, by reading the response headers of the built image with `curl -I`
 
 ## 4. Container roles
 

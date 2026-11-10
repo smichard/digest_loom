@@ -1,11 +1,34 @@
 #!/bin/sh
 set -e
 
+# Thumbnails and favicons in a bucket (PUBLIC_STORAGE_DISK=s3) need complete settings, and pages load them from the
+# origin of PUBLIC_STORAGE_URL, by default <endpoint>/<bucket> as in config/filesystems.php
+STORAGE_IMG_SOURCE=""
+case "${PUBLIC_STORAGE_DISK:-local}" in
+    local) ;;
+    s3)
+        for name in PUBLIC_STORAGE_BUCKET PUBLIC_STORAGE_KEY PUBLIC_STORAGE_SECRET; do
+            eval "value=\${$name:-}"
+            if [ -z "$value" ]; then
+                echo "PUBLIC_STORAGE_DISK=s3 needs $name." >&2
+                exit 1
+            fi
+        done
+        storage_endpoint=${PUBLIC_STORAGE_ENDPOINT:-https://storage.googleapis.com}
+        storage_url=${PUBLIC_STORAGE_URL:-${storage_endpoint%/}/${PUBLIC_STORAGE_BUCKET}}
+        STORAGE_IMG_SOURCE=" $(printf '%s' "$storage_url" | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://[^/]+).*#\1#')"
+        ;;
+    *)
+        echo "PUBLIC_STORAGE_DISK must be local or s3." >&2
+        exit 1
+        ;;
+esac
+
 # Builds CSP_HEADER for the Caddyfile from the base policy and CSP_EXTRA ("; directive value; ...").
 # A directive in CSP_EXTRA replaces the base directive of the same name, new ones are appended.
 # X-Frame-Options is dropped when CSP_EXTRA sets frame-ancestors, so framing can be allowed.
 build_csp_header() {
-    base="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    base="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:${STORAGE_IMG_SOURCE}; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     extra=""
     extra_names=" "
     policy=""
@@ -111,7 +134,9 @@ if [ -z "${APP_KEY:-}" ]; then
     export APP_KEY
 fi
 
-php85 artisan storage:link
+if [ "${PUBLIC_STORAGE_DISK:-local}" = "local" ]; then
+    php85 artisan storage:link
+fi
 php85 artisan migrate --force
 php85 artisan config:cache
 php85 artisan view:cache
