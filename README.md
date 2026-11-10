@@ -59,7 +59,7 @@ The following features are built into the application:
 - Mobile screen compatible.
 - Built-in support to prune old post data, on by default after 90 days.
 - Per-user quotas and request rate limits (see [Limits](#limits)).
-- Optional free, Pro and Premium plans through Paddle for hosted installations, off by default (see [Billing](#billing-saas-only)).
+- Optional Starter, Pro and Publisher plans through Paddle for hosted installations, off by default (see [Billing](#billing-saas-only)).
 
 ## Limitations
 
@@ -519,13 +519,13 @@ NEWSLETTER_SEND_PER_MINUTE=60
 NEWSLETTER_FROM_DOMAIN=news.example.com
 ```
 
-- Users then get a **Newsletter** link in the sidebar, an **Add to newsletter** button on each share list entry and a **Newsletter** settings menu for the newsletter's name and online archive, templates (up to four: header and footer text, accent colour, links as a list or as cards with pictures; every edition is headed with the newsletter's name) and recipients. Turning newsletters off hides all of this and keeps the data.
+- Users then get a **Newsletter** link in the sidebar, an **Add to newsletter** button on each share list entry and a **Newsletter** settings menu for the newsletter's name and online archive, templates (up to four: header and footer text, accent colour, links as a list or as cards with pictures; every edition is headed with the newsletter's name) and recipients. Turning newsletters off hides all of this and keeps the data. With [billing](#billing-saas-only) on, newsletters are part of the Publisher plan only.
 - **Name and handle:** each newsletter needs a name (3 to 60 characters) before it can be sent. The handle is derived from it: letters reduced to a-z, lower-cased, spaces and other separators turned into one underscore, other characters dropped, at most 40 characters. "Running On Clouds" gives `running_on_clouds`, "Café, Bar & Co." gives `cafe_bar_co`. Handles are unique on the installation, first come first served. Names whose handle is shorter than 3 characters, or reserved (`postmaster`, `abuse`, `admin`, `administrator`, `hostmaster`, `webmaster`, `root`, `mailer_daemon`, `noreply`, `no_reply`, `security`, `support`, `info` and the local part of `MAIL_FROM_ADDRESS`), are refused. A renamed newsletter's previous handle stays reserved for it for 90 days: nobody else can take it, the newsletter can take it back, and links to its archive redirect to the new handle. After 90 days it is free again. Deleting the account frees its handles at once.
 - Each link is in at most one of a user's editions. Sending freezes an edition: it stays viewable as it was sent, also after its template changes, and the next edition starts empty. **Enhance with AI** rewrites the free text with the user's own provider and counts as one of their [daily AI generations](#limits).
 - **Consent:** recipients are added by the user, never through a public sign-up. Each new address gets a confirmation mail, and only the button on the linked page confirms, so link scanners don't. Links expire after 7 days. The app stores when each recipient was invited, confirmed and unsubscribed, and these times are part of the user's data export. Every edition has a personal unsubscribe link and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing. An address that unsubscribed stays suppressed for that user's newsletter, also after it is removed and added again; the suppression keeps only a keyed hash of the address. The unsubscribe links keep working while newsletters are turned off, and changing `APP_KEY` makes the links in older editions and the suppression hashes invalid.
 - **Content and imprint:** the content, and whether an edition needs an imprint, are the sending user's responsibility. Users can put a sign-off and their imprint into a template's footer text, which every edition with that template shows above the unsubscribe link.
 - **Sender and deliverability:** editions and confirmation mails are sent from `MAIL_FROM_ADDRESS` with the newsletter name as sender name, and replies go to the user's verified email, which is required to send. With `NEWSLETTER_FROM_DOMAIN` set, each newsletter sends from its own address `<handle>@<NEWSLETTER_FROM_DOMAIN>` instead, for example `Running On Clouds <running_on_clouds@news.example.com>`. Your mail provider has to accept any sender address at that domain: domain-verified providers such as SES, Postmark and Mailgun do once the domain is verified, with SPF, DKIM and DMARC for it. The app doesn't receive mail at these addresses. Replies still go to the curator, but decide what happens to mail sent to them directly: a catch-all mailbox, or a null MX record so senders get a bounce at once. A value that isn't a hostname is logged as a warning and ignored, and leaving the variable unset keeps sending from `MAIL_FROM_ADDRESS`, which suits self-hosted installations with one mailbox. Each recipient gets their own message. There are no tracking pixels and no rewritten links. Use a proper mail provider (Postmark, SES, Mailgun or your provider's SMTP) with SPF, DKIM and DMARC for the sending domain, check that its terms allow sending newsletters on behalf of your users, and watch its bounce and complaint rates. Double opt-in, the invitation limit and suppression keep the feature from being usable for spam.
-- **Public archive:** with **Publish past editions online** turned on in Settings → Newsletter (off by default), `<APP_URL>/n/<handle>` lists the newsletter's sent editions, newest first, under its name and an optional introduction, and `/n/<handle>/<number>` shows each edition as it was sent, without the unsubscribe link. The pages need no account and show nothing else: no recipients, delivery counts or drafts. Sent editions are published by default; while the archive is on, each past edition on the newsletter page has a **Hide** button (or **Publish** for a hidden one), which changes nothing but whether the edition is in the archive. The archive returns 404 while newsletters are turned off or the account is suspended, and its pages may be cached but are revalidated on every request, so hiding an edition or turning the archive off takes effect at once.
+- **Public archive:** with **Publish past editions online** turned on in Settings → Newsletter (off by default), `<APP_URL>/n/<handle>` lists the newsletter's sent editions, newest first, under its name and an optional introduction, and `/n/<handle>/<number>` shows each edition as it was sent, without the unsubscribe link. The pages need no account and show nothing else: no recipients, delivery counts or drafts. Sent editions are published by default; while the archive is on, each past edition on the newsletter page has a **Hide** button (or **Publish** for a hidden one), which changes nothing but whether the edition is in the archive. The archive returns 404 while newsletters are turned off, the account is suspended or, with billing on, its plan has no newsletters, and its pages may be cached but are revalidated on every request, so hiding an edition or turning the archive off takes effect at once.
 - **Queue:** messages are sent by the queue worker from a separate `newsletter` queue, at most `NEWSLETTER_SEND_PER_MINUTE` per minute. The Docker image's worker runs `queue:work --queue=default,newsletter`, so feed refreshes, share texts and account mail always come first. In a manual install, start the worker with the same `--queue` option, otherwise no edition leaves. Each recipient gets an edition at most once, also when a job runs twice; a message that failed after its retries is shown as failed on the edition and is not sent again.
 
 ## Settings
@@ -589,7 +589,7 @@ OIDC_ADMIN_GROUPS=rss-admins
   - has a starred posts feed URL that returns 404
   - gets no digest and no other email except the notice that the account was deleted
   - keeps its feeds, stars, share list and settings, and its feeds stay followed. Unsuspending restores normal access with the data unchanged.
-- **Complimentary plan** (only with billing): grant Pro or Premium without a subscription, or remove it. The user's Plan menu shows "Premium (complimentary)". A subscription to a higher plan wins over a lower complimentary one.
+- **Complimentary plan** (only with billing): grant Pro or Publisher without a subscription, or remove it, with the features of that plan. The user's Plan menu shows "Publisher (complimentary)". A subscription to a higher plan wins over a lower complimentary one.
 - **Limits:** override the account's feed, star, share list or daily AI generation limit. The override replaces that one limit of its plan, or of the `LIMIT_*` values without billing; `0` means unlimited. Clearing it brings back the plan's limit and never deletes anything.
 - **Delete account:** type the account's name. It is deleted exactly as when the user deletes it (see Settings → Account): a subscription is cancelled first, and a verified address is notified.
 
@@ -847,17 +847,19 @@ Operators who run the reader as a hosted service can sell plans through [Paddle]
 
 With billing on there are three plans:
 
-| Plan | Feeds | Stars / share list | AI share texts and digest |
-|---|---|---|---|
-| Free | `PLAN_FREE_FEEDS` (2) | `PLAN_FREE_STARRED` (500) / `PLAN_FREE_SHARED` (20) | Only with `PLAN_FREE_AI=true` / `PLAN_FREE_DIGEST=true` |
-| `BILLING_PLAN_NAME` (Pro) | `PLAN_PAID_FEEDS` (30) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes |
-| `BILLING_PREMIUM_PLAN_NAME` (Premium) | `PLAN_PREMIUM_FEEDS` (0 = unlimited) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes |
+| Plan | Feeds | Stars / share list entries | Starring | Sharing (share list with AI share texts) | Email digest | Newsletter |
+|---|---|---|---|---|---|---|
+| `BILLING_FREE_PLAN_NAME` (Starter) | `PLAN_FREE_FEEDS` (3) | `PLAN_FREE_STARRED` (500) / `PLAN_FREE_SHARED` (20) | Yes | Only with `PLAN_FREE_SHARING=true` (AI texts also need `PLAN_FREE_AI=true`) | Only with `PLAN_FREE_DIGEST=true` | No |
+| `BILLING_PLAN_NAME` (Pro) | `PLAN_PAID_FEEDS` (50) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes | Yes | Yes | No |
+| `BILLING_PREMIUM_PLAN_NAME` (Publisher) | `PLAN_PREMIUM_FEEDS` (150) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes | Yes | Yes | Yes, when [newsletters](#newsletter) are enabled |
 
-The daily AI generation limit is `LIMIT_AI_GENERATIONS_PER_DAY` on every plan with AI.
+`0` as a feed limit means unlimited. The daily AI generation limit is `LIMIT_AI_GENERATIONS_PER_DAY` on every plan with AI. The paid plans' features are fixed, so they match what the Paddle catalog sells; only the free plan has switches.
 
-- **Plan menu:** Settings → Plan shows the current plan, the usage against its limits, the renewal or end date and the three plans with their Paddle prices. A free user upgrades through Paddle's checkout (a verified account email is required; it is used to create the Paddle customer). A subscriber switches between Pro and Premium in the menu: the price of the existing subscription is changed at Paddle, prorated, so nobody pays two subscriptions. "Manage subscription" opens Paddle's customer portal for cancelling, payment details and invoices.
-- **The plan follows Paddle's webhooks.** It changes when Paddle confirms the subscription or the new price, usually within seconds; the menu shows "Payment received, activating…" meanwhile. Which plan an account has is decided by the price of its subscription. Past-due subscriptions keep their plan while Paddle retries the payment. A subscription cancelled in the portal keeps its plan until the paid period ends ("Pro until 2027-01-31"). Paused and canceled subscriptions fall back to Free.
-- **Downgrading deletes nothing.** Above the new plan's limits, adding more is refused with the limit message ("You can follow at most 2 feeds."), the digest stops (its settings are kept), and share texts appear as failed with "AI share texts are part of Pro." and a link to the Plan menu.
+> **Breaking:** the feed defaults changed from 2, 30 and unlimited to 3, 50 and 150, the free plan is now called "Starter" and the premium plan "Publisher", the free plan no longer has the share list by default, and newsletters need the premium plan while billing is on. Set `PLAN_FREE_FEEDS`, `PLAN_PAID_FEEDS`, `PLAN_PREMIUM_FEEDS`, `PLAN_FREE_SHARING`, `BILLING_FREE_PLAN_NAME` and `BILLING_PREMIUM_PLAN_NAME` to keep the previous limits, names and free share list; newsletters on Pro or Starter have no switch. Self-hosted installations without billing are not affected.
+
+- **Plan menu:** Settings → Plan shows the current plan, the usage against its limits, the renewal or end date and the three plans with their feed limits, what each includes and their Paddle prices. A free user upgrades through Paddle's checkout (a verified account email is required; it is used to create the Paddle customer). A subscriber switches between Pro and Publisher in the menu: the price of the existing subscription is changed at Paddle, prorated, so nobody pays two subscriptions. "Manage subscription" opens Paddle's customer portal for cancelling, payment details and invoices.
+- **The plan follows Paddle's webhooks.** It changes when Paddle confirms the subscription or the new price, usually within seconds; the menu shows "Payment received, activating…" meanwhile. Which plan an account has is decided by the price of its subscription. Past-due subscriptions keep their plan while Paddle retries the payment. A subscription cancelled in the portal keeps its plan until the paid period ends ("Pro until 2027-01-31"). Paused and canceled subscriptions fall back to Starter.
+- **Downgrading deletes nothing.** Above the new plan's limits, adding more is refused with the limit message ("You can follow at most 3 feeds."), and the digest stops (its settings are kept). A feature the plan lacks is hidden and refused with a note that names the plan with it and links to the Plan menu: "The share list is part of Pro." (the share buttons and the share list link disappear, `/share` shows the note; removing entries still works), "The digest is part of Pro." and "The newsletter is part of Publisher." (the newsletter link, menu and **Add to newsletter** button disappear, the newsletter pages show the note, and the public archive returns 404; recipients' confirmation and unsubscribe links keep working, and an edition whose send started is still delivered). The entries, texts, editions and recipients are kept and are back unchanged after an upgrade.
 - **Deleting an account** cancels its Paddle subscription immediately first. If Paddle can't be reached, the deletion is refused with "Your subscription could not be cancelled. Try again in a moment." and nothing is deleted.
 - **Data export** contains the subscription's plan, status and dates, without Paddle's IDs.
 
@@ -881,16 +883,18 @@ PADDLE_PRICE_PRO_YEARLY=pri_...
 PADDLE_PRICE_PREMIUM_MONTHLY=pri_...
 PADDLE_PRICE_PREMIUM_YEARLY=pri_...
 
-# Optional: plan names and limits (0 = unlimited).
+# Optional: plan names, limits (0 = unlimited) and the free plan's features.
+# BILLING_FREE_PLAN_NAME=Starter
 # BILLING_PLAN_NAME=Pro
-# BILLING_PREMIUM_PLAN_NAME=Premium
-# PLAN_FREE_FEEDS=2
+# BILLING_PREMIUM_PLAN_NAME=Publisher
+# PLAN_FREE_FEEDS=3
 # PLAN_FREE_STARRED=500
 # PLAN_FREE_SHARED=20
+# PLAN_FREE_SHARING=false
 # PLAN_FREE_AI=false
 # PLAN_FREE_DIGEST=false
-# PLAN_PAID_FEEDS=30
-# PLAN_PREMIUM_FEEDS=0
+# PLAN_PAID_FEEDS=50
+# PLAN_PREMIUM_FEEDS=150
 ```
 
 `APP_URL` must be the public HTTPS address, and [email](#email) should be configured so users can verify the address checkout needs.
@@ -899,16 +903,16 @@ PADDLE_PRICE_PREMIUM_YEARLY=pri_...
 
 Do everything in Paddle's sandbox (https://sandbox-vendors.paddle.com) first; sandbox and live have separate keys, prices and secrets.
 
-1. **Products and prices:** create a Pro and a Premium product, each with a monthly and a yearly recurring price. Put the four `pri_…` IDs into the `PADDLE_PRICE_*` variables.
+1. **Products and prices:** create a Pro and a Publisher product, each with a monthly and a yearly recurring price. Put the four `pri_…` IDs into the `PADDLE_PRICE_*` variables.
 2. **Default payment link:** Checkout → Checkout settings → Default payment link: `<APP_URL>/billing/pay`. Paddle sends customers there with `?_ptxn=…`, and the page opens the checkout. In live accounts, also get the domain approved under Checkout → Website approval.
 3. **Notification destination:** Developer tools → Notifications → New destination, URL `<APP_URL>/billing/paddle/webhook`, with the events `subscription.created`, `subscription.updated`, `subscription.activated`, `subscription.past_due`, `subscription.paused`, `subscription.resumed`, `subscription.canceled` and `transaction.completed`. Copy its secret key into `PADDLE_WEBHOOK_SECRET`. The webhook must be reachable from the internet without a login (it checks Paddle's signature instead); for a sandbox test on your machine, use a tunnel.
 4. **Keys:** Developer tools → Authentication: an API key (with write access to customers, transactions, subscriptions and customer portal sessions, read access to prices) for `PADDLE_API_KEY`, and a client-side token for `PADDLE_CLIENT_TOKEN`.
-5. **Test** with Paddle's test card `4242 4242 4242 4242` (any future expiry, any CVC): upgrade, check that the Plan menu shows Pro, switch to Premium and back, open the portal and cancel.
+5. **Test** with Paddle's test card `4242 4242 4242 4242` (any future expiry, any CVC): upgrade, check that the Plan menu shows Pro, switch to Publisher and back, open the portal and cancel.
 6. **Go live:** replace the variables with the live ones and set `PADDLE_ENVIRONMENT=production`.
 
 ### Turning it on for existing users
 
-Existing users fall to the Free plan the moment billing is enabled, including users with more than 2 feeds (they keep them, but can't add more). Announce the change beforehand, or raise the `PLAN_FREE_*` values for a transition period. To roll back, unset `BILLING_ENABLED`: everyone returns to the `LIMIT_*` values, and the billing tables can stay. Subscriptions keep running at Paddle until they are cancelled there.
+Existing users fall to the Starter plan the moment billing is enabled, including users with more than 3 feeds (they keep them, but can't add more) and users with share list entries or a newsletter (they are kept but hidden until an upgrade). Announce the change beforehand, or raise the `PLAN_FREE_*` values for a transition period. To roll back, unset `BILLING_ENABLED`: everyone returns to the `LIMIT_*` values, and the billing tables can stay. Subscriptions keep running at Paddle until they are cancelled there.
 
 Prices, the Paddle account and its verification, and the terms the checkout links to are the operator's responsibility.
 
