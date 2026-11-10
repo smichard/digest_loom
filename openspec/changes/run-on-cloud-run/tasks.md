@@ -31,8 +31,8 @@
 
 ## 7. Checks
 
-- [ ] 7.1 Integration check with podman: a `postgres:17` container, the SeaweedFS S3 container, a `migrate` run, then a `worker` and two `web` containers on different ports with `SESSION_DRIVER=database`, `CACHE_DRIVER=database` and `PUBLIC_STORAGE_DISK=s3`. In a browser: sign in on one web container and continue on the other, add a feed and see it refreshed by the worker with thumbnails loading from the bucket without CSP violations, star and share a post, and see no Backups tab in the admin console
-- [ ] 7.2 Run `php artisan test` (SQLite and PostgreSQL), `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate run-on-cloud-run --strict`, and verify all pass
+- [x] 7.1 Integration check with podman: a `postgres:17` container, the SeaweedFS S3 container, a `migrate` run, then a `worker` and two `web` containers on different ports with `SESSION_DRIVER=database`, `CACHE_DRIVER=database` and `PUBLIC_STORAGE_DISK=s3`. In a browser: sign in on one web container and continue on the other, add a feed and see it refreshed by the worker with thumbnails loading from the bucket without CSP violations, star and share a post, and see no Backups tab in the admin console
+- [x] 7.2 Run `php artisan test` (SQLite and PostgreSQL), `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate run-on-cloud-run --strict`, and verify all pass
 
 ## Workflow follow-up
 
