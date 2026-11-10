@@ -992,6 +992,59 @@ Try a restore before you need one. This drill restores the newest backup into a 
 
 To restore the real installation, run step 2 in its own container and restart it.
 
+## Monitoring
+
+Three opt-in parts tell you about problems before your users do. Each is off until its setting is set.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SENTRY_DSN` | | DSN of a Sentry or GlitchTip project. Errors are reported only when it is set |
+| `SENTRY_ENVIRONMENT` | `APP_ENV` | Environment shown with each error, for example `production` or `staging` |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0` | Share of requests sent as performance traces, `0` = tracing off |
+| `HEALTH_TOKEN` | | Token for `GET /health`. Without it `/health` is 404 |
+| `HEALTH_QUEUE_MAX_AGE_MINUTES` | `15` | Oldest waiting job: degraded above this age, failing above three times it |
+| `HEALTH_DISK_MIN_FREE_PERCENT` | `10` | Free space on `/app/storage`: degraded below this, failing below 2 % |
+| `HEARTBEAT_URL` | | URL the scheduler requests every 5 minutes while the installation is not failing |
+
+### Error reporting
+
+With `SENTRY_DSN` set, unexpected exceptions in pages, commands and queue jobs go to [Sentry](https://sentry.io) or a self-hosted [GlitchTip](https://glitchtip.com), with the stack trace, route or command, environment and version. A queue job is reported once, when its last attempt failed, with its class in the `job` tag. Validation errors, 404s, 401s, 429s and refusals shown to users (quotas, failed sign-ins) are not reported. Every error still goes to the container log, as without a DSN.
+
+Reports carry the account ID but no email addresses, names, IP addresses, request bodies, cookies, `Authorization`, `x-api-key` or `Paddle-Signature` headers, or function arguments. Tokens are replaced with `[redacted]` in URLs, headers, breadcrumbs and messages: the feed token (`?token=`), sign-in and email confirmation links, the signature of unsubscribe links, `_ptxn` and the OIDC `code`. **When adding a route with a secret in its path or query, add it to `App\Monitoring\Redactor`.**
+
+Setup: create a PHP (or Laravel) project in Sentry or GlitchTip, copy its DSN into `SENTRY_DSN` and restart the container. `docker exec -u www <container> php85 artisan sentry:test` sends a test event. A GlitchTip DSN looks like `https://<key>@glitchtip.example.com/<project-id>`.
+
+### Health endpoint
+
+`GET /health` reports the state of the installation as JSON to requests with `HEALTH_TOKEN`, preferably as a header (`Authorization: Bearer <token>`), or as `?token=<token>` for monitors that can't send headers. A query string can end up in proxy access logs, so prefer the header, and change `HEALTH_TOKEN` to rotate the token. A missing or wrong token gets 404. `/up` stays the unauthenticated liveness check of the container.
+
+```json
+{"status": "degraded", "checks": {"queue": {"status": "degraded", "message": "Oldest job waiting for 20 minutes", "value": 20}, "...": {}}}
+```
+
+The overall `status` is the worst check: `ok` and `degraded` answer 200, `failing` answers 503, so a monitor can alert on the status code alone. The report is cached for 30 seconds, is never cached by proxies (`Cache-Control: no-store`), is rate limited per IP like the starred feed (`RATE_LIMIT_FEED`), and contains no personal data or settings.
+
+| Check | Degraded | Failing |
+|---|---|---|
+| `database` | | the database can't be read or written |
+| `disk` | free space below `HEALTH_DISK_MIN_FREE_PERCENT` | below 2 % |
+| `queue` | the oldest due job has waited longer than `HEALTH_QUEUE_MAX_AGE_MINUTES` | longer than three times that: the queue worker is probably stopped |
+| `failed_jobs` | jobs failed for good in the last 24 hours (see `php85 artisan queue:failed`) | |
+| `scheduler` | | the scheduler hasn't run for 5 minutes: cron is probably stopped |
+| `feed_updates` | | the last finished feed update run is older than 30 minutes |
+| `feed_errors` | more than half of the followed feeds failed their last fetch | |
+| `mail` | account mails or digests failed for good in the last 24 hours, by class | |
+| `backup` | | no successful backup in the last 26 hours (only with backups configured) |
+| `backup_verification` | the last verification failed or is older than 8 days | |
+
+**Uptime Kuma:** add an *HTTP(s) - Keyword* or *HTTP(s)* monitor for `https://rss.example.com/health`, with the header `{"Authorization": "Bearer <HEALTH_TOKEN>"}` under *Headers*. Any status other than 2xx raises an alert; with the keyword `"status":"ok"` degraded states alert as well.
+
+### Heartbeat
+
+With `HEARTBEAT_URL` set, the scheduler requests it every 5 minutes, unless the health report is `failing`. A heartbeat monitor alerts when the pings stop: while the installation is failing, and when the container, cron or the host is down, which a monitor polling `/health` from the same host can't see. A failed ping is logged and changes nothing else.
+
+**Healthchecks.io:** create a check with a period of 5 minutes and a grace time of 10 minutes, and set `HEARTBEAT_URL=https://hc-ping.com/<uuid>`. Uptime Kuma *Push* monitors and Better Stack heartbeats work the same way with their push URL. The request is sent directly, not through the outbound request policy, so a monitor on your LAN works too.
+
 ## Manual Install
 
 Manually installing the application is not recommended unless you are performing development work on the project.
