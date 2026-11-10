@@ -61,6 +61,37 @@ END),
         ]);
     }
 
+    public function test_long_titles_and_links_are_stored(): void
+    {
+        $feed = Feed::factory()->create(['url' => 'https://example.com/feed.xml', 'last_fetched_at' => time() - 50000]);
+        $title = str_repeat('Long headline ', 25);
+        $link = 'https://news.example.com/articles/' . str_repeat('a', 300);
+        Http::fake([
+            'example.com/*' => Http::response(<<<END
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>{$title}</title>
+      <link>{$link}</link>
+      <pubDate>Fri, 24 Jun 2022 11:00:00 +0000</pubDate>
+      <description>A little description</description>
+    </item>
+  </channel>
+</rss>
+END),
+            '*' => Http::response('', 404),
+        ]);
+
+        dispatch_sync(new RefreshFeedJob($feed));
+
+        $post = $feed->posts()->sole();
+        // The parser keeps titles to 250 characters, links are kept whole
+        $this->assertSame(mb_substr(trim($title), 0, 250), $post->title);
+        $this->assertSame($link, $post->url);
+        $this->assertSame($link, $post->guid);
+    }
+
     public function test_refresh_cleans_title_of_existing_post(): void
     {
         $feed = Feed::factory()->create(['url' => 'https://example.com/feed.xml']);
