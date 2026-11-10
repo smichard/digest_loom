@@ -299,6 +299,19 @@ final class OidcLoginTest extends TestCase
         $this->assertFalse(User::query()->sole()->oidc_admin);
     }
 
+    public function test_suspended_account_is_refused(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+        $this->post('/logout');
+        Auth::forgetGuards();
+        User::query()->sole()->forceFill(['suspended_at' => now()])->save();
+
+        $this->signInThroughProvider()->assertRedirect(url('login'))->assertSessionHas('login_error', 'This account is suspended.');
+
+        $this->assertGuest();
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('error', 'This account is suspended.'));
+    }
+
     public function test_invalid_state_is_refused(): void
     {
         $this->get('/auth/oidc/redirect');

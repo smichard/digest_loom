@@ -54,11 +54,12 @@ class EmailSignInController extends Controller
         $withinIpLimit = !RateLimiter::tooManyAttempts($ipKey, self::MAX_PER_IP);
         RateLimiter::hit($ipKey, self::DECAY_SECONDS);
 
-        if ($withinIpLimit && EmailSignInPolicy::admits($email) && !RateLimiter::tooManyAttempts($addressKey, self::MAX_PER_ADDRESS)) {
+        // A suspended account is not admitted, with the same answer as every other refusal
+        $user = User::query()->where('auth_provider', User::EMAIL)->where('auth_subject', $email)->first();
+        if ($withinIpLimit && EmailSignInPolicy::admits($email) && !$user?->isSuspended() && !RateLimiter::tooManyAttempts($addressKey, self::MAX_PER_ADDRESS)) {
             RateLimiter::hit($addressKey, self::DECAY_SECONDS);
             // A new link replaces the earlier unused ones
             AccountToken::query()->where('purpose', AccountToken::SIGN_IN)->where('email', $email)->where('used_at', null)->delete();
-            $user = User::query()->where('auth_provider', User::EMAIL)->where('auth_subject', $email)->first();
             $token = AccountToken::issue(AccountToken::SIGN_IN, $email, $user);
             Mail::to($email)->queue(new SignInLinkMail(MailUrl::to('auth/email/' . $token)));
         }
@@ -78,7 +79,7 @@ class EmailSignInController extends Controller
             'purpose' => AccountToken::SIGN_IN,
             'email' => $link?->email,
             'action' => 'auth/email/' . $token,
-            'error' => $link ? null : self::EXPIRED,
+            'error' => $link === null ? self::EXPIRED : (self::suspended($link->email) ? User::SUSPENDED_MESSAGE : null),
         ]);
     }
 
@@ -99,6 +100,11 @@ class EmailSignInController extends Controller
             return response()->json(['message' => self::NOT_ALLOWED], 422);
         }
 
+        // A link sent before the suspension
+        if (self::suspended($link->email)) {
+            return response()->json(['message' => User::SUSPENDED_MESSAGE], 422);
+        }
+
         // Separate from local and OIDC accounts with the same address. The link verifies the address.
         $user = User::query()->firstOrCreate(
             ['auth_provider' => User::EMAIL, 'auth_subject' => $link->email],
@@ -110,5 +116,13 @@ class EmailSignInController extends Controller
         $request->session()->regenerate();
 
         return response()->json(['redirect' => redirect()->intended(url('/'))->getTargetUrl()]);
+    }
+
+    /**
+     * Whether the email account of the address is suspended.
+     */
+    protected static function suspended(string $email): bool
+    {
+        return User::query()->where('auth_provider', User::EMAIL)->where('auth_subject', $email)->whereNotNull('suspended_at')->exists();
     }
 }

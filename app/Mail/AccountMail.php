@@ -2,6 +2,8 @@
 
 namespace App\Mail;
 
+use App\Auth\EmailAddress;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,6 +18,9 @@ use Throwable;
  *
  * Encrypted on the queue, so a sign-in link in a pending or failed job isn't readable from the database alone.
  *
+ * Mail to a suspended account is refused when it would be sent, except for the deletion notice (see
+ * $toSuspended).
+ *
  * Subclasses use the views mail.layout (HTML) and mail.layout-text (plain text) and fill their sections
  * "content" and "reason".
  */
@@ -28,6 +33,39 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
 
     /** @var int[] Seconds before the second and third attempt */
     public array $backoff = [60, 300];
+
+    /** Whether the mail still goes to a suspended account: only the deletion notice does */
+    protected bool $toSuspended = false;
+
+    /**
+     * Send the mail unless it is addressed to a suspended account, which gets nothing but the deletion notice. The
+     * queue and sendNow() both end up here, so the check applies when the mail actually goes out.
+     */
+    public function send($mailer)
+    {
+        if (!$this->toSuspended && $this->addressedToSuspendedAccount()) {
+            Log::info('Account email to a suspended account not sent', ['mail' => class_basename($this)]);
+            return null;
+        }
+
+        return parent::send($mailer);
+    }
+
+    /**
+     * Whether a recipient's address belongs to a suspended account and to no account in use: addresses aren't
+     * unique, and an active account with the same address still gets its mail.
+     */
+    protected function addressedToSuspendedAccount(): bool
+    {
+        foreach (array_column($this->to, 'address') as $address) {
+            $accounts = User::query()->whereRaw('lower(email) = ?', [EmailAddress::normalize((string) $address)])->get(['id', 'suspended_at']);
+            if ($accounts->isNotEmpty() && $accounts->every(fn (User $user) => $user->isSuspended())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /**
      * Called by the queue once every attempt failed. Logs who should have got which mail, never the content or

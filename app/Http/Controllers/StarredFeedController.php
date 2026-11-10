@@ -18,9 +18,9 @@ class StarredFeedController extends Controller
     public function __invoke(Request $request): Response
     {
         $token = $request->query('token');
-        // 404 rather than 401, so the URL doesn't reveal that a feed exists
+        // 404 rather than 401, so the URL doesn't reveal that a feed exists; a suspended account's feed is gone too
         $user = is_string($token) && $token !== '' ? User::query()->where('feed_token', $token)->first() : null;
-        if (!$user) {
+        if (!$user || $user->isSuspended()) {
             abort(404);
         }
 

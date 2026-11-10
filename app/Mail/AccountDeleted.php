@@ -11,6 +11,9 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 class AccountDeleted extends AccountMail
 {
+    /** An admin may delete a suspended account; its owner is still told */
+    protected bool $toSuspended = true;
+
     public function __construct(
         public string $name,
     ) {

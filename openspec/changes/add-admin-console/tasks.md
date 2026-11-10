@@ -8,11 +8,11 @@
 
 ## 2. Suspension
 
-- [ ] 2.1 Add `users.suspended_at` and `suspension_reason`, and `User::isSuspended()`. Verify that the migration round-trips
-- [ ] 2.2 Refuse suspended accounts in the local, OIDC and email-link sign-in paths with "This account is suspended.", and include suspension in email-link admission so the request response is unchanged (design §2). Verify the "OIDC" and "Email link request" scenarios and a local login test
-- [ ] 2.3 Add the `RejectSuspended` middleware to the authenticated group. Verify the "Open session" scenario for a page and a JSON request, and with a remember cookie
-- [ ] 2.4 Return 404 from `/favorites` for suspended owners, exclude suspended users from digests, and refuse non-deletion mail to them. Verify the "Starred feed" scenario and tests for the digest and mail exclusions
-- [ ] 2.5 Verify the "Unsuspend" scenario: data unchanged after suspend and unsuspend, and the feeds still followed
+- [x] 2.1 Add `users.suspended_at` and `suspension_reason`, and `User::isSuspended()`. Verify that the migration round-trips
+- [x] 2.2 Refuse suspended accounts in the local, OIDC and email-link sign-in paths with "This account is suspended.", and include suspension in email-link admission so the request response is unchanged (design §2). Verify the "OIDC" and "Email link request" scenarios and a local login test
+- [x] 2.3 Add the `RejectSuspended` middleware to the authenticated group. Verify the "Open session" scenario for a page and a JSON request, and with a remember cookie
+- [x] 2.4 Return 404 from `/favorites` for suspended owners, exclude suspended users from digests, and refuse non-deletion mail to them. Verify the "Starred feed" scenario and tests for the digest and mail exclusions
+- [x] 2.5 Verify the "Unsuspend" scenario: data unchanged after suspend and unsuspend, and the feeds still followed
 
 ## 3. Overrides and complimentary plan
 

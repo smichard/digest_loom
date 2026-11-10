@@ -75,6 +75,9 @@ class LoginController extends Controller
             ['auth_provider' => User::LOCAL, 'auth_subject' => config('rss_auth.username')],
             ['name' => config('rss_auth.username')],
         );
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages(['username' => User::SUSPENDED_MESSAGE]);
+        }
         $user->forceFill(['last_login_at' => now()])->save();
 
         Auth::login($user, (bool) ($data['remember'] ?? false));

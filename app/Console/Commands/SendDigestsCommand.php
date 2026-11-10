@@ -46,7 +46,9 @@ class SendDigestsCommand extends Command
         $users = User::query()
             ->whereHas('settings', fn (Builder $settings) => $settings->where('key', 'digest_enabled')->where('value', '1'))
             ->whereNotNull('email')
-            ->whereNotNull('email_verified_at');
+            ->whereNotNull('email_verified_at')
+            // Suspended accounts get no digest; their settings stay for an unsuspension
+            ->whereNull('suspended_at');
 
         $users->orderBy('id')->each(function (User $user) use ($now, &$queued): void {
             // A plan without the digest (billing's free plan) sends none, but keeps the settings for an upgrade

@@ -60,6 +60,9 @@ class OidcController extends Controller
             'auth_provider' => User::OIDC,
             'auth_subject' => $claims['iss'] . '|' . $claims['sub'],
         ]);
+        if ($user->isSuspended()) {
+            return $this->refuse(User::SUSPENDED_MESSAGE);
+        }
         $email = $this->stringClaim($claims, 'email');
         $user->fill([
             'name' => $this->stringClaim($claims, 'name') ?? $this->stringClaim($claims, 'preferred_username') ?? $email ?? $claims['sub'],

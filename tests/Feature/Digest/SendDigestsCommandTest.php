@@ -108,6 +108,16 @@ final class SendDigestsCommandTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_suspended_account_is_skipped(): void
+    {
+        $this->subscriber(attributes: ['suspended_at' => now()]);
+
+        $this->runAt('2026-11-09 06:00');
+
+        $this->assertSame(0, DigestDelivery::query()->count());
+        Queue::assertNothingPushed();
+    }
+
     public function test_digest_turned_off_is_skipped(): void
     {
         $this->subscriber(['digest_enabled' => '0']);

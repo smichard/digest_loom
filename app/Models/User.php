@@ -24,6 +24,8 @@ use Illuminate\Support\Str;
  * @property string|null $remember_token
  * @property string|null $paddle_customer_id
  * @property bool $oidc_admin
+ * @property Carbon|null $suspended_at
+ * @property string|null $suspension_reason
  * @property Carbon|null $last_login_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -37,6 +39,9 @@ class User extends Authenticatable
     public const string OIDC = 'oidc';
     public const string EMAIL = 'email';
 
+    /** Every sign-in path and the RejectSuspended middleware refuse a suspended account with this */
+    public const string SUSPENDED_MESSAGE = 'This account is suspended.';
+
     protected $fillable = ['name', 'email', 'email_verified_at', 'auth_provider', 'auth_subject', 'feed_token', 'last_login_at'];
     protected $hidden = ['remember_token', 'feed_token'];
 
@@ -46,6 +51,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'oidc_admin' => 'boolean',
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -107,6 +113,11 @@ class User extends Authenticatable
     public function settings(): HasMany
     {
         return $this->hasMany(Setting::class);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     public static function newFeedToken(): string

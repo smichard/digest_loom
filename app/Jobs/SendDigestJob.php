@@ -69,8 +69,8 @@ class SendDigestJob implements ShouldQueue
 
         $user = $delivery->user;
         $settings = new AppSettings($user);
-        // Turned off, no longer verified or no longer in the plan since it was queued: nothing is sent for this period
-        if (!Digests::available() || !$settings->digestEnabled() || $user->email === null || $user->email_verified_at === null
+        // Turned off, no longer verified, suspended or no longer in the plan since it was queued: nothing is sent for this period
+        if (!Digests::available() || !$settings->digestEnabled() || $user->email === null || $user->email_verified_at === null || $user->isSuspended()
             || !Entitlements::for($user)->has('digest')) {
             $delivery->delete();
             return;

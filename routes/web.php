@@ -15,6 +15,7 @@ use App\Http\Controllers\SharePostController;
 use App\Http\Controllers\StarredFeedController;
 use App\Http\Controllers\StarredPostController;
 use App\Http\Middleware\LimitRememberedSessions;
+use App\Http\Middleware\RejectSuspended;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
@@ -45,7 +46,7 @@ Route::post('/billing/paddle/webhook', BillingWebhookController::class)->middlew
 Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');
 
 // Everything else needs a signed-in user: pages redirect to /login and come back afterwards, JSON gets a 401
-Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class])->group(function () {
+Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, RejectSuspended::class])->group(function () {
     Route::middleware('throttle:read')->group(function () {
         Route::get('/', [PostViewController::class, 'home']);
         Route::get('/t/{tag}', [PostViewController::class, 'tag']);

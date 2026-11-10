@@ -331,6 +331,18 @@ final class SendDigestJobTest extends TestCase
         $this->assertFalse(DigestDelivery::query()->whereKey($delivery->id)->exists());
     }
 
+    public function test_suspended_after_queueing_sends_nothing(): void
+    {
+        $this->newPost($this->follow(), 10);
+        $delivery = $this->delivery();
+        $this->user->forceFill(['suspended_at' => now()])->save();
+
+        $this->runJob($delivery);
+
+        Mail::assertNothingSent();
+        $this->assertFalse(DigestDelivery::query()->whereKey($delivery->id)->exists());
+    }
+
     public function test_email_no_longer_verified_sends_nothing(): void
     {
         $this->newPost($this->follow(), 10);
