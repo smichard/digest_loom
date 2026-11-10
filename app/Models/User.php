@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
  * @property string $feed_token
  * @property string|null $remember_token
  * @property string|null $paddle_customer_id
+ * @property bool $oidc_admin
  * @property Carbon|null $last_login_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -44,6 +45,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'oidc_admin' => 'boolean',
         ];
     }
 

@@ -87,6 +87,12 @@ The `Backups` tab exists only when `Backups::configured()` (from `add-offsite-ba
 
 The tab polls `GET /admin/backups` while a backup is requested or running. It shows the restore command and links README's restore drill instead of a restore action.
 
+## Implementation notes and deviations
+
+Recorded while implementing; each names the task group it belongs to.
+
+- **Group 1:** `ADMIN_EMAILS` is `rss_auth.admin_emails` and `OIDC_ADMIN_GROUPS` is `rss_auth.oidc.admin_groups`. An `App\Auth\Admins` singleton parses `ADMIN_EMAILS` once per process (like `AddressPolicy`), so a changed list takes effect on restart; the `admin` gate asks it on every request. `users.oidc_admin` only counts for OIDC accounts, and it is written on every admitted OIDC callback from the same groups claim (`OIDC_GROUPS_CLAIM`) the allowlist reads. The console's routes didn't exist yet in group 1, so `EnsureAdmin` was verified on a probe route registered by the test; the real `/admin` routes get their 404 tests in groups 4 and 5. The settings page gets an `admin` prop, and the `Admin` link is the last entry of the left pane.
+
 ## Risks / Trade-offs
 
 - **[Risk]** A compromised admin session can delete accounts. → Deletion needs the typed name, every action is audited with the IP, and admin status for OIDC is bounded by session days. Re-authentication for destructive admin actions can be added with the later security work.

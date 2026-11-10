@@ -36,6 +36,8 @@
         <env name="OIDC_SCOPES" value="openid profile email groups"/>
         <env name="OIDC_ALLOWED_GROUPS" value=""/>
         <env name="OIDC_BUTTON_LABEL" value="Sign in with SSO"/>
+        <env name="OIDC_ADMIN_GROUPS" value=""/>
+        <env name="ADMIN_EMAILS" value=""/>
         <env name="AUTH_EMAIL_ENABLED" value="false"/>
         <env name="AUTH_EMAIL_ALLOWED" value=""/>
         <env name="AUTH_EMAIL_ALLOW_ALL" value="false"/>

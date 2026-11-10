@@ -2,9 +2,9 @@
 
 ## 1. Administrators
 
-- [ ] 1.1 Add `ADMIN_EMAILS` and `OIDC_ADMIN_GROUPS` config, the `users.oidc_admin` column, and setting it in the OIDC callback from the groups claim. Verify `OidcLoginTest` cases for an admin group, no group, and losing the group at the next sign-in
-- [ ] 1.2 Define the `admin` gate (design §1) and the `EnsureAdmin` middleware returning 404. Verify the "Admin by email", "Unverified email" and "Removed from the list" scenarios, the local account being admin, and the "Regular user" scenario for `/admin` and one action endpoint
-- [ ] 1.3 Show the `Admin` link in the settings left pane for admins only. Verify the "Link" scenario with Inertia prop tests and `npm test`
+- [x] 1.1 Add `ADMIN_EMAILS` and `OIDC_ADMIN_GROUPS` config, the `users.oidc_admin` column, and setting it in the OIDC callback from the groups claim. Verify `OidcLoginTest` cases for an admin group, no group, and losing the group at the next sign-in
+- [x] 1.2 Define the `admin` gate (design §1) and the `EnsureAdmin` middleware returning 404. Verify the "Admin by email", "Unverified email" and "Removed from the list" scenarios, the local account being admin, and the "Regular user" scenario for `/admin` and one action endpoint
+- [x] 1.3 Show the `Admin` link in the settings left pane for admins only. Verify the "Link" scenario with Inertia prop tests and `npm test`
 
 ## 2. Suspension
 

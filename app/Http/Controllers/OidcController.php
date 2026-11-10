@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\Admins;
 use App\Auth\LoginMethods;
 use App\Auth\OidcClient;
 use App\Auth\OidcException;
@@ -65,7 +66,9 @@ class OidcController extends Controller
             'email' => $email,
             'email_verified_at' => $this->emailVerifiedAt($user, $email, $claims),
             'last_login_at' => now(),
-        ])->save();
+        ]);
+        // Groups are only known now, so admin rights follow them from one OIDC sign-in to the next
+        $user->forceFill(['oidc_admin' => Admins::inAdminGroup($this->groups($claims))])->save();
 
         Auth::login($user, (bool) $request->session()->pull('oidc_remember', false));
         $request->session()->regenerate();
@@ -90,15 +93,25 @@ class OidcController extends Controller
             return 'Single sign-on admits nobody yet. Set OIDC_ALLOWED_GROUPS, OIDC_ALLOWED_EMAILS or OIDC_ALLOW_ALL=true.';
         }
 
-        $groups = $claims[$config['groups_claim']] ?? [];
-        $groups = is_array($groups) ? $groups : [$groups];
         // Only a verified email counts: providers may let users set any address
         $email = $this->emailVerified($claims) ? mb_strtolower((string) ($this->stringClaim($claims, 'email') ?? '')) : '';
 
-        $allowed = array_intersect($allowedGroups, array_map('strval', $groups)) !== []
+        $allowed = array_intersect($allowedGroups, $this->groups($claims)) !== []
             || ($email !== '' && in_array($email, $allowedEmails, true));
 
         return $allowed ? null : 'Your account is not allowed to use this site.';
+    }
+
+    /**
+     * The groups claim as a list of strings.
+     * @param array<string, mixed> $claims
+     * @return string[]
+     */
+    protected function groups(array $claims): array
+    {
+        $groups = $claims[config('rss_auth.oidc.groups_claim')] ?? [];
+
+        return array_map('strval', is_array($groups) ? $groups : [$groups]);
     }
 
     /**

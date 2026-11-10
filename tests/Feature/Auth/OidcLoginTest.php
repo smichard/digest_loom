@@ -7,6 +7,7 @@ use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -261,6 +262,41 @@ final class OidcLoginTest extends TestCase
         $this->signInThroughProvider(['groups' => ['other']])->assertRedirect(url('login'));
         $this->assertGuest();
         $this->assertEquals(1, User::query()->count());
+    }
+
+    public function test_admin_group_makes_the_account_an_admin(): void
+    {
+        config(['rss_auth.oidc.admin_groups' => 'rss-admins, ops']);
+
+        $this->signInThroughProvider(['groups' => ['rss', 'ops']])->assertRedirect(url('/'));
+
+        $user = User::query()->sole();
+        $this->assertTrue($user->oidc_admin);
+        $this->assertTrue(Gate::forUser($user)->allows('admin'));
+    }
+
+    public function test_no_admin_group_is_not_an_admin(): void
+    {
+        config(['rss_auth.oidc.admin_groups' => 'rss-admins']);
+
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        $user = User::query()->sole();
+        $this->assertFalse($user->oidc_admin);
+        $this->assertFalse(Gate::forUser($user)->allows('admin'));
+    }
+
+    public function test_losing_the_admin_group_ends_admin_rights_at_the_next_sign_in(): void
+    {
+        config(['rss_auth.oidc.admin_groups' => 'rss-admins']);
+        $this->signInThroughProvider(['groups' => ['rss', 'rss-admins']])->assertRedirect(url('/'));
+        $this->assertTrue(User::query()->sole()->oidc_admin);
+        $this->post('/logout');
+        Auth::forgetGuards();
+
+        $this->signInThroughProvider(['groups' => ['rss']])->assertRedirect(url('/'));
+
+        $this->assertFalse(User::query()->sole()->oidc_admin);
     }
 
     public function test_invalid_state_is_refused(): void

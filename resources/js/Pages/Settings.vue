@@ -472,6 +472,8 @@
         {section: 'digest', label: 'Digest', href: 'settings/digest'},
         {section: 'plan', label: 'Plan', href: 'settings/plan'},
         {section: 'account', label: 'Account', href: 'settings/account'},
+        // Not a settings menu: the admin console, for administrators only
+        {section: 'admin', label: 'Admin', href: 'admin'},
     ];
 
     const PROVIDER_OPTIONS = [
@@ -555,6 +557,11 @@
                 type: Object,
                 default: null,
             },
+            // Whether the user is an administrator, who gets a link to the admin console
+            admin: {
+                type: Boolean,
+                default: false,
+            },
         },
         data() {
             return {
@@ -590,7 +597,7 @@
         },
         computed: {
             menu() {
-                return MENU.filter(item => (item.section !== 'digest' || this.digest) && (item.section !== 'plan' || this.billing));
+                return MENU.filter(item => (item.section !== 'digest' || this.digest) && (item.section !== 'plan' || this.billing) && (item.section !== 'admin' || this.admin));
             },
             // An unverified email or a plan without the digest can't turn it on, but a digest that is on can still be turned off
             digestSwitchLocked() {

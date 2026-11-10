@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -76,6 +77,8 @@ class SettingsController extends Controller
             // Whether the Plan menu is shown; its values (with Paddle's prices) only on the Plan menu itself
             'billing' => Billing::active(),
             'plan' => $section === 'plan' ? $this->plan() : null,
+            // Whether the left pane links the admin console
+            'admin' => Gate::allows('admin'),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\Admins;
 use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedProvider;
@@ -11,6 +12,7 @@ use App\Net\DnsResolver;
 use App\Net\SystemDnsResolver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
@@ -46,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(DnsResolver::class, SystemDnsResolver::class);
         // The allowlist is parsed once per process
         $this->app->singleton(AddressPolicy::class, fn () => new AddressPolicy((string) config('fetch.allowed_hosts')));
+        $this->app->singleton(Admins::class, fn () => new Admins((string) config('rss_auth.admin_emails')));
     }
 
     /**
@@ -53,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Evaluated on every request, so nobody keeps admin rights the configuration no longer gives them
+        Gate::define('admin', fn (User $user) => $this->app->make(Admins::class)->is($user));
+
         // Requests per minute per signed-in user, or per client IP without a session (config/limits.php, 0 = unlimited)
         RateLimiter::for('read', fn (Request $request) => self::perMinute(config('limits.rate.read'), $request->user()?->id ?: $request->ip()));
         RateLimiter::for('write', fn (Request $request) => self::perMinute(config('limits.rate.write'), $request->user()?->id ?: $request->ip()));

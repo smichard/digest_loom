@@ -41,6 +41,8 @@ return [
         'redirect_uri' => env('OIDC_REDIRECT_URI', ''),
         // Remember cookies of OIDC users are accepted this long after the last OIDC login
         'session_days' => (int) env('OIDC_SESSION_DAYS', 30),
+        // Members of these groups (comma-separated, from the groups claim) are administrators
+        'admin_groups' => env('OIDC_ADMIN_GROUPS', ''),
     ],
 
     /*
@@ -62,5 +64,18 @@ return [
         // Remember cookies of email users are accepted this long after the last sign-in by link
         'session_days' => (int) env('AUTH_EMAIL_SESSION_DAYS', 30),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Administrators
+    |--------------------------------------------------------------------------
+    |
+    | Accounts whose verified email is in ADMIN_EMAILS (comma-separated,
+    | case-insensitive), OIDC accounts in a group of OIDC_ADMIN_GROUPS and the
+    | local account may open the admin console.
+    |
+    */
+
+    'admin_emails' => env('ADMIN_EMAILS', ''),
 
 ];
