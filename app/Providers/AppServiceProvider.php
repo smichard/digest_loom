@@ -13,10 +13,15 @@ use App\Net\AddressPolicy;
 use App\Net\DnsResolver;
 use App\Net\SystemDnsResolver;
 use App\Newsletter\Newsletters;
+use Aws\CommandInterface;
+use Aws\Middleware;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use LogicException;
@@ -64,6 +69,21 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('admin', fn (User $user) => $this->app->make(Admins::class)->is($user));
 
         ErrorReporter::listenToQueue();
+
+        // Flysystem sends an object ACL with every upload and copy; a disk with omit_acl drops it, for buckets that
+        // refuse ACLs, such as Cloud Storage with uniform bucket-level access
+        Storage::extend('s3', function (Application $app, array $config) {
+            /** @var AwsS3V3Adapter $disk */
+            $disk = Storage::createS3Driver($config);
+            if ($config['omit_acl'] ?? false) {
+                $disk->getClient()->getHandlerList()->appendInit(Middleware::mapCommand(function (CommandInterface $command) {
+                    unset($command['ACL']);
+                    return $command;
+                }), 'omit-acl');
+            }
+
+            return $disk;
+        });
 
         // Whether the sidebar, the settings menu and the share list offer the newsletter
         Inertia::share('newsletter', fn () => ($user = request()->user()) instanceof User ? Newsletters::availableFor($user) : Newsletters::available());

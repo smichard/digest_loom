@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use Aws\CommandInterface;
+use Aws\Result;
+use GuzzleHttp\Promise\Create;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -69,6 +72,24 @@ final class PublicStorageTest extends TestCase
     {
         $this->assertSame('https://img.example.com', $this->diskFor(['PUBLIC_STORAGE_DISK' => 's3', 'PUBLIC_STORAGE_BUCKET' => 'rss-images', 'PUBLIC_STORAGE_URL' => 'https://img.example.com'])['url']);
         $this->assertSame('http://s3.local:8333/rss-images', $this->diskFor(['PUBLIC_STORAGE_DISK' => 's3', 'PUBLIC_STORAGE_BUCKET' => 'rss-images', 'PUBLIC_STORAGE_ENDPOINT' => 'http://s3.local:8333/'])['url']);
+    }
+
+    public function test_bucket_requests_carry_no_acl(): void
+    {
+        // Cloud Storage refuses object ACLs on buckets with uniform access
+        $disk = Storage::build($this->diskFor(['PUBLIC_STORAGE_DISK' => 's3', 'PUBLIC_STORAGE_BUCKET' => 'rss-images', 'PUBLIC_STORAGE_KEY' => 'k', 'PUBLIC_STORAGE_SECRET' => 's']));
+        $sent = [];
+        $disk->getClient()->getHandlerList()->setHandler(function (CommandInterface $command) use (&$sent) {
+            $sent[$command->getName()] = $command->hasParam('ACL');
+            return Create::promiseFor(new Result([]));
+        });
+
+        $disk->put('thumbs/4/812.jpg', 'image');
+        $disk->copy('thumbs/4/812.jpg', 'starred/1-ab.jpg');
+
+        $this->assertArrayHasKey('PutObject', $sent);
+        $this->assertArrayHasKey('CopyObject', $sent);
+        $this->assertNotContains(true, $sent);
     }
 
     public function test_pages_link_the_site_storage_by_default(): void

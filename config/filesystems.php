@@ -37,8 +37,8 @@ return [
         ],
 
         // Thumbnails and favicons: the storage volume, or with PUBLIC_STORAGE_DISK=s3 a bucket that everyone can
-        // read, such as Cloud Storage through its S3 API with HMAC keys. No per-object ACL is sent, so buckets with
-        // uniform access work.
+        // read, such as Cloud Storage through its S3 API with HMAC keys. No per-object ACL is sent or read
+        // (omit_acl, see AppServiceProvider), since Cloud Storage refuses them on buckets with uniform access.
         'public' => env('PUBLIC_STORAGE_DISK', 'local') === 's3' ? [
             'driver' => 's3',
             'key' => env('PUBLIC_STORAGE_KEY'),
@@ -47,6 +47,8 @@ return [
             'bucket' => env('PUBLIC_STORAGE_BUCKET'),
             'endpoint' => env('PUBLIC_STORAGE_ENDPOINT', 'https://storage.googleapis.com'),
             'use_path_style_endpoint' => true,
+            'omit_acl' => true,
+            'retain_visibility' => false,
             'url' => env('PUBLIC_STORAGE_URL', rtrim((string) env('PUBLIC_STORAGE_ENDPOINT', 'https://storage.googleapis.com'), '/') . '/' . env('PUBLIC_STORAGE_BUCKET')),
             'throw' => false,
         ] : [
