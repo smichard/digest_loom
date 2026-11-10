@@ -31,4 +31,5 @@ yarn-error.log
 /rss-test
 /container_debug.md
 /positioning.md
-paddle-sandbox.env 
+paddle-sandbox.env
+smtp.env
