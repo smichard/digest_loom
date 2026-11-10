@@ -59,5 +59,5 @@ EXPOSE 8080/tcp
 ENV SERVER_PORT=8080
 # /up stays reachable without a login, unlike / which redirects to /login
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD wget -qO- http://localhost:${SERVER_PORT}/up > /dev/null 2>&1 || exit 1
+  CMD wget -qO- http://localhost:${PORT:-${SERVER_PORT}}/up > /dev/null 2>&1 || exit 1
 CMD /app/docker/run.sh

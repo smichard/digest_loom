@@ -1,6 +1,30 @@
 #!/bin/sh
 set -e
 
+# What this container runs (docker/services/): all = everything in one container, as self-hosted; web = the site;
+# worker = queue worker and scheduler, with /up only; migrate = the migrations, then exit with their status
+CONTAINER_ROLE=${CONTAINER_ROLE:-all}
+case "$CONTAINER_ROLE" in
+    all) SERVICES="cron caddy php-fpm queue-worker" ;;
+    web) SERVICES="caddy php-fpm" ;;
+    worker) SERVICES="queue-worker scheduler caddy-worker" ;;
+    migrate) SERVICES="" ;;
+    *)
+        echo "CONTAINER_ROLE must be all, web, worker or migrate." >&2
+        exit 1
+        ;;
+esac
+
+# Split roles have no volume to keep a generated key in, so each instance would make its own
+if [ "$CONTAINER_ROLE" != "all" ] && [ -z "${APP_KEY:-}" ]; then
+    echo "APP_KEY must be set for the web, worker and migrate roles." >&2
+    exit 1
+fi
+
+# Cloud Run sets PORT
+SERVER_PORT=${PORT:-${SERVER_PORT:-8080}}
+export SERVER_PORT
+
 # Thumbnails and favicons in a bucket (PUBLIC_STORAGE_DISK=s3) need complete settings, and pages load them from the
 # origin of PUBLIC_STORAGE_URL, by default <endpoint>/<bucket> as in config/filesystems.php
 STORAGE_IMG_SOURCE=""
@@ -137,12 +161,26 @@ fi
 if [ "${PUBLIC_STORAGE_DISK:-local}" = "local" ]; then
     php85 artisan storage:link
 fi
-php85 artisan migrate --force
+if [ "$CONTAINER_ROLE" = "migrate" ]; then
+    exec php85 artisan migrate --force
+fi
+# Split deployments migrate once per release with the migrate role, not in every instance
+if [ "$CONTAINER_ROLE" = "all" ]; then
+    php85 artisan migrate --force
+fi
 php85 artisan config:cache
 php85 artisan view:cache
 
 # Set runtime permissions
 chown -R www /app
 
-# Run supervisord
-supervisord -c /app/docker/services.conf
+# Run supervisord with the role's programs
+{
+    cat /app/docker/services.conf
+    printf '\n[include]\nfiles ='
+    for service in $SERVICES; do
+        printf ' /app/docker/services/%s.conf' "$service"
+    done
+    printf '\n'
+} > /tmp/supervisord.conf
+supervisord -c /tmp/supervisord.conf

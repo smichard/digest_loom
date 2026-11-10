@@ -44,12 +44,12 @@ The `worker` role SHALL run the scheduler as a long-running process that starts 
 - **THEN** it answers 200
 
 ### Requirement: The listening port follows PORT
-The web server SHALL listen on `PORT` when it is set, otherwise on `SERVER_PORT` (default 8080).
+The web server SHALL listen on `PORT` when it is set, otherwise on `SERVER_PORT` (default 8080). Port 9000 is not available, because php-fpm uses it inside the container.
 
 #### Scenario: Cloud Run port
 - **WHEN** Cloud Run starts the `web` container with `PORT=8080`
 - **THEN** the site answers on port 8080
 
 #### Scenario: Custom port
-- **WHEN** `SERVER_PORT=9000` is set and `PORT` is not
-- **THEN** the site answers on port 9000
+- **WHEN** `SERVER_PORT=9090` is set and `PORT` is not
+- **THEN** the site answers on port 9090

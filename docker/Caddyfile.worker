@@ -1,0 +1,5 @@
+# The worker role serves no site; /up lets a platform that requires a port check the container
+http://:{$SERVER_PORT:8080} {
+    respond /up 200
+    respond 404
+}

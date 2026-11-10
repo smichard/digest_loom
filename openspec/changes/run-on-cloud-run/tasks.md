@@ -18,8 +18,8 @@
 
 ## 4. Container roles
 
-- [ ] 4.1 Split `services.conf` into per-program files, add `CONTAINER_ROLE` (`all`, `web`, `worker`, `migrate`) to `run.sh` with the program sets, migration rule and `APP_KEY` rule of design §5, and the worker's `/up`-only Caddy site with `schedule:work`. Verify the `container-roles` scenarios "Self-hosted default", "Web only", "Unknown role", "Migration job", "Several web instances" and "Worker health", and the `container-publishing` scenario "Split roles without a key", by running the built image in each role with podman
-- [ ] 4.2 Listen on `PORT` when set, otherwise `SERVER_PORT` (design §5). Verify the "Cloud Run port" and "Custom port" scenarios with podman and that the image's health check still uses the chosen port
+- [x] 4.1 Split `services.conf` into per-program files, add `CONTAINER_ROLE` (`all`, `web`, `worker`, `migrate`) to `run.sh` with the program sets, migration rule and `APP_KEY` rule of design §5, and the worker's `/up`-only Caddy site with `schedule:work`. Verify the `container-roles` scenarios "Self-hosted default", "Web only", "Unknown role", "Migration job", "Several web instances" and "Worker health", and the `container-publishing` scenario "Split roles without a key", by running the built image in each role with podman
+- [x] 4.2 Listen on `PORT` when set, otherwise `SERVER_PORT` (design §5). Verify the "Cloud Run port" and "Custom port" scenarios with podman and that the image's health check still uses the chosen port
 
 ## 5. Backups on PostgreSQL
 
