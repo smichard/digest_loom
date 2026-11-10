@@ -390,6 +390,8 @@ OIDC_ALLOWED_GROUPS=rss
 # OIDC_GROUPS_CLAIM=groups
 # OIDC_REDIRECT_URI=https://rss.example.com/auth/oidc/callback
 # OIDC_SESSION_DAYS=30
+# Members of these groups are administrators, see Admin Console
+# OIDC_ADMIN_GROUPS=rss-admins
 ```
 
 - Without `OIDC_ALLOWED_GROUPS`, `OIDC_ALLOWED_EMAILS` or `OIDC_ALLOW_ALL=true`, every OIDC sign-in is refused.
@@ -524,12 +526,47 @@ The left pane lists the menus and the right side shows the selected one.
   - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, your saved settings (including the digest settings) and your digest history (each digest's period, status, number of posts, whether it had a summary and when it was sent). Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the feed token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.
   - Delete account: type your account name exactly as shown and choose "Delete account". This permanently deletes the account with its feeds list, starred posts, share list, settings, digest history, pending email links and its copies of thumbnails; it can't be undone, so download your data first if you want a copy. Feeds that other users follow keep working for them; a feed nobody follows any more is deleted after 7 days, as when its last follower removes it. Every browser signed in as the account, also with "Stay signed in", is sent to the login page on its next request, and its starred posts feed URL returns 404. If the account had a verified email and [email](#email) is configured, that address is told the account was deleted. Deleting the local account removes its data too; signing in again with `AUTH_USERNAME` starts a new, empty account.
 
+- **Admin**: shown to [administrators](#admin-console) only, links the admin console.
+
 How settings behave:
 
 - Settings belong to the signed-in user and apply on all of their devices and browsers from the next page load. Other users are not affected.
 - Settings and feeds are stored in the database within `/app/storage`, so they survive restarting or recreating the container.
 - A theme or dark background saved here takes precedence over `APP_THEME` and `APP_DARK_BACKGROUND`. Until you save the General menu, the environment variables apply as before. Choosing "Use default" for the dark background goes back to `APP_DARK_BACKGROUND`, or the built-in grey when that is unset.
 - Each user saves their own AI provider and API key, and the share list texts of a user are generated with that user's settings only. A user without AI settings gets "Set up an AI provider" instead of using someone else's key. The key cannot be read back through the site, and it is stored encrypted, so a copy of the database file alone doesn't reveal it (see [Secrets and Backups](#secrets-and-backups)).
+
+## Admin Console
+
+Administrators open `/admin` (or **Admin** at the bottom of the settings menu) to look after the accounts of the installation without opening the database. Everyone else gets a 404 for `/admin` and every admin endpoint, so the console's existence isn't revealed.
+
+**Who is an administrator:**
+
+```bash
+# Comma-separated; matched case-insensitively against verified emails only
+ADMIN_EMAILS=ops@example.com,alice@example.org
+# OIDC accounts whose last OIDC sign-in reported one of these groups (from OIDC_GROUPS_CLAIM)
+OIDC_ADMIN_GROUPS=rss-admins
+```
+
+- **The local account from `AUTH_USERNAME` is always an administrator**, because it is the operator of a self-hosted installation. A hosted service should run without a local account, or with a strong password.
+- An account whose verified email is in `ADMIN_EMAILS`. An unverified address doesn't count. The list is read when the container starts, so after removing an address, restart the container; that person's next request to `/admin` gets 404.
+- An OIDC account whose last sign-in through the provider reported a group of `OIDC_ADMIN_GROUPS`. Losing the group takes effect at their next OIDC sign-in, which `OIDC_SESSION_DAYS` bounds. To remove someone at once, suspend the account.
+
+**Accounts** lists the accounts, 50 per page and newest first, searchable by name or email. Each shows the name, email and whether it is verified, the sign-in method, the plan (only with [billing](#billing-saas-only)), when it was created and last signed in, the number of feeds and stars, and the status (active, suspended or admin). The console deliberately shows no feed names, starred posts, share texts or settings. Choosing an account's name opens its actions. They work on every account except your own, and each asks for an inline confirmation:
+
+- **Suspend** with a reason, and **Unsuspend**. A suspended account:
+  - can't sign in by any method and sees "This account is suspended."; a requested email link is answered as usual, but no link is sent
+  - is signed out on its next request in every browser, also with "Stay signed in"
+  - has a starred posts feed URL that returns 404
+  - gets no digest and no other email except the notice that the account was deleted
+  - keeps its feeds, stars, share list and settings, and its feeds stay followed. Unsuspending restores normal access with the data unchanged.
+- **Complimentary plan** (only with billing): grant Pro or Premium without a subscription, or remove it. The user's Plan menu shows "Premium (complimentary)". A subscription to a higher plan wins over a lower complimentary one.
+- **Limits:** override the account's feed, star, share list or daily AI generation limit. The override replaces that one limit of its plan, or of the `LIMIT_*` values without billing; `0` means unlimited. Clearing it brings back the plan's limit and never deletes anything.
+- **Delete account:** type the account's name. It is deleted exactly as when the user deletes it (see Settings → Account): a subscription is cancelled first, and a verified address is notified.
+
+**Audit log** shows every admin action, newest first: the time, the administrator's name and email, the account's ID, name and email at that time, the action (`suspended`, `unsuspended`, `comp_granted`, `comp_removed`, `limit_set`, `limit_cleared`, `deleted`, `backup_requested`), the reason or the old and new value, and the administrator's IP address. Entries can't be changed or deleted in the app, and they are kept when the account or the administrator is deleted. **The log holds personal data** (names, email addresses, IP addresses, suspension reasons) for as long as you keep it; the app never removes entries, so delete old rows from the `admin_audit_log` table yourself according to your retention policy, and include them when someone asks for their data.
+
+**Backups** appears when [offsite backups](#offsite-backups) are configured. It lists the newest 50 backup, verification and restore runs with their outcome, size and error, and the stored backups with size and time. When the storage can't be reached, its error is shown in place of the stored backups. **Back up now** starts a backup within about a minute; it is started by the scheduler, so it needs cron, which the image always runs. While one is requested or running, the button is disabled and the tab shows the run's outcome without a reload. Each request is recorded in the audit log. Restoring stays on the command line (`rss:backup:restore`, see [Restore drill](#restore-drill)), because it replaces the whole installation and needs a container restart.
 
 ## Starred Posts
 
@@ -914,7 +951,7 @@ Sessions, caches and logs are not included. The archive is encrypted (Argon2id k
 | `rss:backup:verify [name\|latest]` | Check a backup, `latest` by default |
 | `rss:backup:restore <name\|latest> [--force]` | Restore a backup, see below |
 
-Run them as the `www` user, for example `docker exec -u www <container> php85 artisan rss:backup:list`. Every backup, verification and restore is recorded with its outcome in the `backup_runs` table, and failures are also logged.
+Run them as the `www` user, for example `docker exec -u www <container> php85 artisan rss:backup:list`. Administrators can also see the runs and stored backups and start a backup in the [admin console](#admin-console). Every backup, verification and restore is recorded with its outcome in the `backup_runs` table, and failures are also logged.
 
 **Restoring.** `rss:backup:restore` asks for confirmation unless `--force` is given. It takes these steps:
 

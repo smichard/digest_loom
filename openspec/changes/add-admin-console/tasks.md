@@ -36,8 +36,8 @@
 
 ## 7. Documentation and checks
 
-- [ ] 7.1 Document the admin configuration (including that the local account is always admin), the console, suspension effects and the audit log's personal data in README. Document the Backups page too. Verify the variables match the config
-- [ ] 7.2 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-admin-console --strict`, and verify all pass
+- [x] 7.1 Document the admin configuration (including that the local account is always admin), the console, suspension effects and the audit log's personal data in README. Document the Backups page too. Verify the variables match the config
+- [x] 7.2 Run `php artisan test`, `vendor/bin/phpstan --memory-limit=1G`, `npm test`, `npm run build` and `openspec validate add-admin-console --strict`, and verify all pass
 
 ## Workflow follow-up
 
