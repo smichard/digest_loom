@@ -9,6 +9,7 @@ use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\DigestUnsubscribeController;
 use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OidcController;
 use App\Http\Controllers\PostViewController;
@@ -48,6 +49,9 @@ Route::post('/billing/paddle/webhook', BillingWebhookController::class)->middlew
 
 // The starred feed checks its own token, so feed readers work without a session
 Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');
+
+// The health report checks its own token and needs no session or cookies; /up stays the plain liveness check
+Route::get('/health', HealthController::class)->withoutMiddleware('web')->middleware('throttle:health');
 
 // Everything else needs a signed-in user: pages redirect to /login and come back afterwards, JSON gets a 401
 Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, RejectSuspended::class])->group(function () {

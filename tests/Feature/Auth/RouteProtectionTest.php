@@ -21,7 +21,7 @@ final class RouteProtectionTest extends TestCase
      * Routes that work without a session. /favorites checks its own token, the email links theirs, the unsubscribe
      * link and Paddle's webhook their signature.
      */
-    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}', 'billing/paddle/webhook'];
+    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}', 'billing/paddle/webhook'];
 
     public static function protectedRoutes(): array
     {

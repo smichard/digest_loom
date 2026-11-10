@@ -3,7 +3,7 @@
 namespace App\Backups;
 
 use App\Models\BackupRun;
-use App\Net\SafeHttp;
+use App\Version;
 use FilesystemIterator;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
@@ -94,7 +94,7 @@ class BackupCreator
         file_put_contents($workDir . '/manifest.json', json_encode([
             'format' => 1,
             'created_at' => now()->utc()->toIso8601String(),
-            'app_version' => substr(SafeHttp::USER_AGENT, strpos(SafeHttp::USER_AGENT, '/') + 1),
+            'app_version' => Version::NUMBER,
             'files' => $files,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }

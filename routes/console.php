@@ -10,9 +10,17 @@ use App\Console\Commands\SendDigestsCommand;
 use App\Console\Commands\UpdateFeedsCommand;
 use App\Http\Controllers\AdminBackupController;
 use App\Models\BackupRun;
+use App\Monitoring\Health\Checks\SchedulerCheck;
+use App\Monitoring\Heartbeat;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
+
+// When the scheduler last ran, for the health report; runs every minute whatever else is due
+Schedule::call(fn () => SchedulerCheck::mark())->name('health-scheduler-marker')->everyMinute();
+if ((string) config('health.heartbeat_url') !== '') {
+    Schedule::call(fn () => Heartbeat::send())->name('health-heartbeat')->everyFiveMinutes();
+}
 
 Schedule::command(UpdateFeedsCommand::class)->everyFiveMinutes();
 Schedule::command(PrunePostsCommand::class, ['-n'])->daily();

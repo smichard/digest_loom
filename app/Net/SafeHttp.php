@@ -2,6 +2,7 @@
 
 namespace App\Net;
 
+use App\Version;
 use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Response as PsrResponse;
@@ -25,7 +26,7 @@ use Psr\Http\Message\StreamInterface;
  */
 class SafeHttp
 {
-    public const string USER_AGENT = 'rss/4.5.6';
+    public const string USER_AGENT = 'rss/' . Version::NUMBER;
     protected const int MAX_REDIRECTS = 5;
     protected const int CONNECT_TIMEOUT_SECONDS = 5;
     protected const int DEFAULT_TIMEOUT_SECONDS = 10;

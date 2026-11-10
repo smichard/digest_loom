@@ -1,5 +1,6 @@
 <?php
 
+use App\Monitoring\ErrorReporter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // To the error tracker as well when SENTRY_DSN is set; the log gets every exception as before
+        $exceptions->reportable(function (Throwable $exception) {
+            ErrorReporter::report($exception);
+        });
+
         // Page visits over a rate limit get a page with the message; JSON requests keep the JSON 429
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             if ($response->getStatusCode() === 429 && !$request->expectsJson()) {
