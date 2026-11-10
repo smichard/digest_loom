@@ -34,6 +34,8 @@ use Illuminate\Support\Str;
  * @property Carbon|null $last_login_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
+ * @property-read int|null $feeds_count With withCount('feeds') or loadCount
+ * @property-read int|null $starred_posts_count With withCount('starredPosts') or loadCount
  */
 class User extends Authenticatable
 {

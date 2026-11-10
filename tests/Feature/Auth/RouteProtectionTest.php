@@ -59,6 +59,13 @@ final class RouteProtectionTest extends TestCase
             'change plan' => ['POST', '/billing/change'],
             'plan menu' => ['GET', '/settings/plan'],
             'logout' => ['POST', '/logout'],
+            'admin suspend' => ['POST', '/admin/users/1/suspend'],
+            'admin unsuspend' => ['POST', '/admin/users/1/unsuspend'],
+            'admin grant comp' => ['PUT', '/admin/users/1/comp'],
+            'admin remove comp' => ['DELETE', '/admin/users/1/comp'],
+            'admin set limit' => ['PUT', '/admin/users/1/limits/feeds'],
+            'admin clear limit' => ['DELETE', '/admin/users/1/limits/feeds'],
+            'admin delete account' => ['DELETE', '/admin/users/1'],
         ];
     }
 

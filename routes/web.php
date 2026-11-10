@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountEmailController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\DigestUnsubscribeController;
@@ -14,8 +15,10 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharePostController;
 use App\Http\Controllers\StarredFeedController;
 use App\Http\Controllers\StarredPostController;
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\LimitRememberedSessions;
 use App\Http\Middleware\RejectSuspended;
+use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
@@ -81,5 +84,19 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::put('/settings/ai', [SettingsController::class, 'updateAi']);
         Route::put('/settings/digest', [SettingsController::class, 'updateDigest']);
         Route::post('/billing/change', [BillingController::class, 'change']);
+    });
+
+    // The admin console: 404 for everyone but administrators
+    Route::middleware(EnsureAdmin::class)->prefix('admin')->group(function () {
+        Route::middleware('throttle:write')->group(function () {
+            Route::post('/users/{user}/suspend', [AdminController::class, 'suspend'])->whereNumber('user');
+            Route::post('/users/{user}/unsuspend', [AdminController::class, 'unsuspend'])->whereNumber('user');
+            // 404 unless billing is active
+            Route::put('/users/{user}/comp', [AdminController::class, 'grantComp'])->whereNumber('user');
+            Route::delete('/users/{user}/comp', [AdminController::class, 'removeComp'])->whereNumber('user');
+            Route::put('/users/{user}/limits/{limit}', [AdminController::class, 'setLimit'])->whereNumber('user')->whereIn('limit', array_keys(User::LIMIT_OVERRIDES));
+            Route::delete('/users/{user}/limits/{limit}', [AdminController::class, 'clearLimit'])->whereNumber('user')->whereIn('limit', array_keys(User::LIMIT_OVERRIDES));
+            Route::delete('/users/{user}', [AdminController::class, 'destroy'])->whereNumber('user');
+        });
     });
 });

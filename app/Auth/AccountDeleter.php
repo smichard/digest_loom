@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Auth;
+
+use App\Billing\Billing;
+use App\Billing\BillingException;
+use App\Mail\AccountDeleted;
+use App\Models\AccountToken;
+use App\Models\Feed;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Deletes an account and everything it owns, for the user's own deletion and for an administrator's. A Paddle
+ * subscription is cancelled first, with immediate effect; if that fails nothing is deleted. The foreign keys remove
+ * its feeds list, stars, share list, settings and links; feeds nobody follows any more are left to
+ * rss:prune-unfollowed-feeds as when their last follower removes them. The account's verified address gets the
+ * deletion notice. Signing out the current session is up to the caller.
+ */
+class AccountDeleter
+{
+    /**
+     * @param (callable(): void)|null $alongside Runs in the deletion's transaction, e.g. to write the audit entry
+     * @throws BillingException When the subscription could not be cancelled; nothing is deleted then
+     */
+    public function delete(User $user, ?callable $alongside = null): void
+    {
+        // Before anything is deleted: when Paddle can't cancel, the account stays
+        Billing::beforeAccountDeletion($user);
+
+        $feedIds = $user->feeds()->pluck('feed_id')->all();
+        // Only this user's copies: their file names start with the user ID
+        $thumbnails = array_merge(
+            $user->starredPosts()->where('thumbnail', 'like', 'starred/%')->pluck('thumbnail')->all(),
+            $user->sharedPosts()->where('thumbnail', 'like', 'shared/%')->pluck('thumbnail')->all(),
+        );
+        $notify = config('mail.configured') && $user->email !== null && $user->email_verified_at !== null ? $user->email : null;
+
+        DB::transaction(function () use ($user, $feedIds, $alongside): void {
+            if ($user->auth_provider === User::EMAIL) {
+                // Pending sign-in links of the address, also those without the user's ID
+                AccountToken::query()->where('purpose', AccountToken::SIGN_IN)->where('email', $user->auth_subject)->delete();
+            }
+            if ($alongside !== null) {
+                $alongside();
+            }
+            $user->delete();
+            Feed::markUnfollowed($feedIds);
+        });
+
+        Storage::disk('public')->delete($thumbnails);
+        if ($notify !== null) {
+            Mail::to($notify)->send(new AccountDeleted($user->name));
+        }
+    }
+}

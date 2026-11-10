@@ -20,9 +20,9 @@
 
 ## 4. Admin actions and audit log
 
-- [ ] 4.1 Add the `admin_audit_log` table and an append-only `AdminAuditEntry` model (design §5). Verify a test that the model has no update path and that entries survive deleting the admin and the target
-- [ ] 4.2 Extract `AccountDeleter::delete()` from the foundation's deletion controller and use it there. Verify the existing account-deletion tests pass unchanged
-- [ ] 4.3 Add the admin action endpoints (suspend with reason, unsuspend, comp grant with the plan (Pro or Premium)/remove, limit set/clear, delete with typed name), each writing its audit entry in the same transaction and refusing actions on yourself. Verify feature tests for every action, its audit entry, the "Delete" and "Not on yourself" scenarios, and the "Recorded suspension" and "After deletion" scenarios
+- [x] 4.1 Add the `admin_audit_log` table and an append-only `AdminAuditEntry` model (design §5). Verify a test that the model has no update path and that entries survive deleting the admin and the target
+- [x] 4.2 Extract `AccountDeleter::delete()` from the foundation's deletion controller and use it there. Verify the existing account-deletion tests pass unchanged
+- [x] 4.3 Add the admin action endpoints (suspend with reason, unsuspend, comp grant with the plan (Pro or Premium)/remove, limit set/clear, delete with typed name), each writing its audit entry in the same transaction and refusing actions on yourself. Verify feature tests for every action, its audit entry, the "Delete" and "Not on yourself" scenarios, and the "Recorded suspension" and "After deletion" scenarios
 
 ## 5. Console UI
 
