@@ -123,48 +123,69 @@ class BackupCreator
     }
 
     /**
-     * Stream tar -cz of the working copy through the cipher into a ".partial" object, then rename it.
-     * A failed attempt removes its partial object; storage errors get a second attempt.
+     * Upload the encrypted archive as a ".partial" object, then rename it. A failed attempt removes its
+     * partial object; storage errors get a second attempt.
      * @return int The size of the uploaded object
      */
     protected function upload(string $workDir, string $name): int
     {
         $disk = Storage::disk('backups');
-        $cipher = new BackupCipher((string) config('backups.passphrase'));
-        $entries = array_values(array_filter(['manifest.json', 'database.sqlite', 'public', 'app.key'], fn (string $entry) => file_exists($workDir . '/' . $entry)));
+        $archive = $this->encryptArchive($workDir);
 
         for ($attempt = 1; ; $attempt++) {
-            $errors = tmpfile();
-            $tar = proc_open(['tar', '-czf', '-', '-C', $workDir, ...$entries], [1 => ['pipe', 'w'], 2 => $errors], $pipes);
-            if ($tar === false) {
-                throw new BackupException('Could not start tar.');
-            }
-
+            $stream = fopen($archive, 'r');
             try {
-                $disk->writeStream($name . '.partial', $cipher->encryptingStream($pipes[1]));
+                $disk->writeStream($name . '.partial', $stream);
             } catch (Throwable $exception) {
-                fclose($pipes[1]);
-                proc_close($tar);
                 $this->deleteQuietly($disk, $name . '.partial');
                 if ($attempt < self::UPLOAD_ATTEMPTS) {
                     Log::warning('Backup upload failed, trying again', ['error' => self::describe($exception)]);
                     continue;
                 }
                 throw $exception;
-            }
-
-            fclose($pipes[1]);
-            $status = proc_close($tar);
-            if ($status !== 0) {
-                rewind($errors);
-                $this->deleteQuietly($disk, $name . '.partial');
-                throw new BackupException('tar failed: ' . trim((string) stream_get_contents($errors)));
+            } finally {
+                // The S3 client may already have closed it
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
             }
 
             $disk->move($name . '.partial', $name);
 
             return $disk->size($name);
         }
+    }
+
+    /**
+     * Stream tar -cz of the working copy through the cipher into a file in the working copy's folder. The
+     * S3 uploader needs a seekable stream for multipart uploads, which it uses above 16 MB.
+     * @return string The path of the encrypted archive
+     */
+    protected function encryptArchive(string $workDir): string
+    {
+        $cipher = new BackupCipher((string) config('backups.passphrase'));
+        $entries = array_values(array_filter(['manifest.json', 'database.sqlite', 'public', 'app.key'], fn (string $entry) => file_exists($workDir . '/' . $entry)));
+        $archive = $workDir . '/backup.tar.gz.enc';
+
+        $errors = tmpfile();
+        $tar = proc_open(['tar', '-czf', '-', '-C', $workDir, ...$entries], [1 => ['pipe', 'w'], 2 => $errors], $pipes);
+        if ($tar === false) {
+            throw new BackupException('Could not start tar.');
+        }
+
+        $out = fopen($archive, 'w');
+        $copied = stream_copy_to_stream($cipher->encryptingStream($pipes[1]), $out);
+        $closed = fclose($out);
+        fclose($pipes[1]);
+        if (proc_close($tar) !== 0) {
+            rewind($errors);
+            throw new BackupException('tar failed: ' . trim((string) stream_get_contents($errors)));
+        }
+        if ($copied === false || !$closed) {
+            throw new BackupException('Could not write the encrypted archive.');
+        }
+
+        return $archive;
     }
 
     /**

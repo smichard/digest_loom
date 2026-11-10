@@ -89,6 +89,22 @@ final class BackupCommandTest extends TestCase
         $this->assertEquals([], File::directories($this->storage . '/backup-tmp'));
     }
 
+    public function test_backup_above_the_multipart_threshold(): void
+    {
+        $this->useBackupBucket();
+        // Random data doesn't compress, so the archive is above the S3 uploader's 16 MB multipart threshold
+        file_put_contents($this->storage . '/app/public/thumbs/large.jpg', random_bytes(20 * 1024 * 1024));
+
+        $this->artisan('rss:backup')->assertSuccessful();
+
+        $run = BackupRun::query()->sole();
+        $this->assertGreaterThan(20 * 1024 * 1024, $run->size_bytes);
+        $this->assertEquals([$run->object_name], $this->backupBucketKeys());
+        $dir = $this->unpack($run->object_name);
+        $this->assertEquals(hash_file('sha256', $this->storage . '/app/public/thumbs/large.jpg'), hash_file('sha256', $dir . '/public/thumbs/large.jpg'));
+        $this->assertEquals([], File::directories($this->storage . '/backup-tmp'));
+    }
+
     public function test_consistent_while_in_use(): void
     {
         $this->useBackupBucket();
