@@ -59,6 +59,8 @@ final class RouteProtectionTest extends TestCase
             'change plan' => ['POST', '/billing/change'],
             'plan menu' => ['GET', '/settings/plan'],
             'logout' => ['POST', '/logout'],
+            'admin console' => ['GET', '/admin'],
+            'admin audit log' => ['GET', '/admin/audit'],
             'admin suspend' => ['POST', '/admin/users/1/suspend'],
             'admin unsuspend' => ['POST', '/admin/users/1/unsuspend'],
             'admin grant comp' => ['PUT', '/admin/users/1/comp'],

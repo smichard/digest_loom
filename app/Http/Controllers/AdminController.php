@@ -3,18 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Auth\AccountDeleter;
+use App\Backups\Backups;
 use App\Billing\Billing;
 use App\Billing\BillingException;
 use App\Billing\Entitlements;
 use App\Models\AdminAuditEntry;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * The admin console's actions on other accounts. Each writes its audit entry in the same transaction. Only account
@@ -24,6 +28,79 @@ class AdminController extends Controller
 {
     public const string NOT_YOURSELF = "You can't suspend or delete your own account here.";
     public const string NOT_YOURSELF_CHANGE = "You can't change your own account here.";
+
+    public const int PER_PAGE = 50;
+
+    /**
+     * The Accounts tab: newest first, searchable by name or email.
+     */
+    public function index(Request $request): Response
+    {
+        /** @var User $admin */
+        $admin = $request->user();
+        $search = trim((string) $request->query('q'));
+        $accounts = User::query()
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")))
+            ->withCount(['feeds', 'starredPosts'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+
+        return $this->render('accounts', [
+            'search' => $search,
+            'accounts' => [
+                'data' => $accounts->getCollection()->map(fn (User $user) => self::account($user, $admin))->all(),
+                'page' => $accounts->currentPage(),
+                'last_page' => $accounts->lastPage(),
+                'total' => $accounts->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * The Audit log tab, newest first.
+     */
+    public function audit(): Response
+    {
+        $entries = AdminAuditEntry::query()->orderByDesc('id')->paginate(self::PER_PAGE);
+
+        return $this->render('audit', [
+            'audit' => [
+                'data' => $entries->getCollection()->map(fn (AdminAuditEntry $entry) => [
+                    'id' => $entry->id,
+                    'created_at' => $entry->created_at->toIso8601String(),
+                    'admin_name' => $entry->admin_name,
+                    'admin_email' => $entry->admin_email,
+                    'target_user_id' => $entry->target_user_id,
+                    'target_name' => $entry->target_name,
+                    'target_email' => $entry->target_email,
+                    'action' => $entry->action,
+                    'details' => $entry->details,
+                    'ip' => $entry->ip,
+                ])->all(),
+                'page' => $entries->currentPage(),
+                'last_page' => $entries->lastPage(),
+                'total' => $entries->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * The console page with one tab's values.
+     * @param array<string, mixed> $props
+     */
+    public static function render(string $tab, array $props): Response
+    {
+        return Inertia::render('Admin', [
+            'tab' => $tab,
+            // Without billing the plan column and the complimentary plan action are hidden
+            'billing' => Billing::active(),
+            'backups' => Backups::configured(),
+            ...$props,
+        ]);
+    }
 
     public function suspend(Request $request, User $user): JsonResponse
     {
@@ -168,7 +245,9 @@ class AdminController extends Controller
      */
     public static function account(User $user, User $admin): array
     {
-        $user->loadCount(['feeds', 'starredPosts']);
+        if ($user->feeds_count === null || $user->starred_posts_count === null) {
+            $user->loadCount(['feeds', 'starredPosts']);
+        }
         $billing = Billing::active();
 
         return [

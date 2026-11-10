@@ -26,8 +26,8 @@
 
 ## 5. Console UI
 
-- [ ] 5.1 Add `GET /admin` with the paginated, searchable account list (metadata and counts only) and the audit log tab. Verify the "Search" and "No content" scenarios by asserting the Inertia props contain no feed names, star titles or share texts
-- [ ] 5.2 Build `Admin.vue` (accounts table, entry panel with actions and inline confirmations, plan column and comp action only when billing is active, audit log tab). Verify with `npm test` and a browser check of each action
+- [x] 5.1 Add `GET /admin` with the paginated, searchable account list (metadata and counts only) and the audit log tab. Verify the "Search" and "No content" scenarios by asserting the Inertia props contain no feed names, star titles or share texts
+- [x] 5.2 Build `Admin.vue` (accounts table, entry panel with actions and inline confirmations, plan column and comp action only when billing is active, audit log tab). Verify with `npm test` and a browser check of each action
 
 ## 6. Backups page
 

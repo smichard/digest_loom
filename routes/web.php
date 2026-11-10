@@ -88,6 +88,10 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
 
     // The admin console: 404 for everyone but administrators
     Route::middleware(EnsureAdmin::class)->prefix('admin')->group(function () {
+        Route::middleware('throttle:read')->group(function () {
+            Route::get('/', [AdminController::class, 'index']);
+            Route::get('/audit', [AdminController::class, 'audit']);
+        });
         Route::middleware('throttle:write')->group(function () {
             Route::post('/users/{user}/suspend', [AdminController::class, 'suspend'])->whereNumber('user');
             Route::post('/users/{user}/unsuspend', [AdminController::class, 'unsuspend'])->whereNumber('user');
