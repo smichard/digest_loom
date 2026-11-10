@@ -4,6 +4,9 @@ import {NOT_SAVED, requestJson} from './http.js';
  * Texts and requests of the admin console.
  */
 
+export const BACKUP_REQUESTED = 'The backup will start within a minute.';
+export const RESTORE_DRILL_URL = 'https://github.com/smichard/rss-reader#restore-drill';
+
 export const SIGN_IN_METHODS = {local: 'Local', oidc: 'OIDC', email: 'Email link'};
 
 /** The limits an admin can override, in display order */
@@ -101,4 +104,15 @@ export function durationText(start, end) {
     }
     const seconds = Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 1000));
     return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
+/**
+ * The stored backups, or the storage's error instead. Resolves to {backups, error}.
+ */
+export async function loadStoredBackups() {
+    const result = await requestJson('GET', 'admin/backups/stored');
+    if (!result.ok) {
+        return {backups: [], error: result.data?.message || "The stored backups couldn't be loaded."};
+    }
+    return {backups: result.data.backups || [], error: result.data.error || ''};
 }

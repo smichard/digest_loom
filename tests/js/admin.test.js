@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test, vi} from 'vitest';
-import {accountAction, accountStatus, auditDetails, consoleHref, dateText, durationText, limitText, sizeText} from '../../resources/js/admin.js';
+import {accountAction, accountStatus, auditDetails, consoleHref, dateText, durationText, limitText, loadStoredBackups, sizeText} from '../../resources/js/admin.js';
 
 describe('accountStatus', () => {
     test('suspended wins over admin', () => {
@@ -71,5 +71,21 @@ describe('accountAction', () => {
 
         expect(await accountAction('DELETE', 1, '', {confirm: 'admin'}))
             .toEqual({ok: false, account: null, error: "You can't suspend or delete your own account here."});
+    });
+});
+
+describe('loadStoredBackups', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    test('returns the backups or the storage error', async () => {
+        vi.stubGlobal('document', {cookie: ''});
+        const backups = [{name: 'rss-backup-20261109-033000.tar.gz.enc', size: 20, created_at: '2026-11-09T03:30:00+00:00'}];
+        vi.stubGlobal('fetch', vi.fn(async () => ({ok: true, status: 200, json: async () => ({backups, error: null})})));
+        expect(await loadStoredBackups()).toEqual({backups, error: ''});
+
+        vi.stubGlobal('fetch', vi.fn(async () => ({ok: true, status: 200, json: async () => ({backups: null, error: "The backup storage can't be read: denied"})})));
+        expect(await loadStoredBackups()).toEqual({backups: [], error: "The backup storage can't be read: denied"});
     });
 });

@@ -194,6 +194,73 @@
                 </div>
                 <Pager :page="audit.page" :last-page="audit.last_page" :href="page => consoleHref('audit', {page})" />
             </div>
+
+            <div v-if="tab === 'backups' && backupState" class="pb-8 space-y-8">
+                <div>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <button type="button" :disabled="backupBusy" :class="buttonClass" @click="requestBackup">Back up now</button>
+                        <p v-if="backupMessage.text" class="text-sm" :class="backupMessage.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ backupMessage.text }}</p>
+                    </div>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-500">
+                        Daily backups run on their own. A requested backup starts within a minute.
+                    </p>
+                </div>
+
+                <section aria-labelledby="runs-title">
+                    <h3 id="runs-title" class="font-bold mb-2 dark:text-gray-400">Recent runs</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-3xl text-sm text-left">
+                            <thead class="text-gray-700 dark:text-gray-400">
+                                <tr class="border-b border-gray-200 dark:border-dark-raised">
+                                    <th class="py-1 pr-4">Kind</th>
+                                    <th class="py-1 pr-4">Status</th>
+                                    <th class="py-1 pr-4">Started</th>
+                                    <th class="py-1 pr-4">Duration</th>
+                                    <th class="py-1 pr-4 text-right">Size</th>
+                                    <th class="py-1 pr-4">Backup</th>
+                                    <th class="py-1">Error</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-gray-900 dark:text-gray-300">
+                                <tr v-if="backupState.runs.length === 0"><td colspan="7" class="py-3 text-gray-600 dark:text-gray-400">No runs yet.</td></tr>
+                                <tr v-for="run in backupState.runs" :key="run.id" class="border-b border-gray-100 dark:border-dark-raised align-top">
+                                    <td class="py-1 pr-4">{{ run.kind }}</td>
+                                    <td class="py-1 pr-4" :class="{'text-red-700 dark:text-red-400 font-bold': run.status === 'failed'}">{{ run.status }}</td>
+                                    <td class="py-1 pr-4 whitespace-nowrap">{{ dateText(run.started_at) }}</td>
+                                    <td class="py-1 pr-4 whitespace-nowrap">{{ durationText(run.started_at, run.finished_at) }}</td>
+                                    <td class="py-1 pr-4 text-right whitespace-nowrap">{{ sizeText(run.size_bytes) }}</td>
+                                    <td class="py-1 pr-4 break-all">{{ run.object_name }}</td>
+                                    <td class="py-1 break-all">{{ run.error }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section aria-labelledby="stored-title">
+                    <h3 id="stored-title" class="font-bold mb-2 dark:text-gray-400">Stored backups</h3>
+                    <p v-if="stored.loading" class="text-sm text-gray-600 dark:text-gray-500">Loading…</p>
+                    <p v-else-if="stored.error" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ stored.error }}</p>
+                    <p v-else-if="stored.backups.length === 0" class="text-sm text-gray-600 dark:text-gray-500">No backups stored yet.</p>
+                    <ul v-else class="text-sm text-gray-900 dark:text-gray-300 space-y-1">
+                        <li v-for="backup in stored.backups" :key="backup.name" class="flex flex-wrap gap-x-4">
+                            <span class="break-all">{{ backup.name }}</span>
+                            <span class="text-gray-600 dark:text-gray-500">{{ sizeText(backup.size) }}, {{ dateText(backup.created_at) }}</span>
+                        </li>
+                    </ul>
+                </section>
+
+                <section aria-labelledby="restore-title" class="max-w-2xl">
+                    <h3 id="restore-title" class="font-bold mb-1 dark:text-gray-400">Restoring</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">
+                        A restore replaces the whole installation and needs a container restart, so it runs on the command line:
+                    </p>
+                    <code class="block rounded-sm bg-gray-100 dark:bg-dark-surface px-2 py-1 text-sm break-all">docker exec -u www &lt;container&gt; php85 artisan rss:backup:restore latest</code>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-500">
+                        Try it first with the <a :href="restoreDrillUrl" target="_blank" rel="noopener" class="font-bold underline">restore drill in the README</a>.
+                    </p>
+                </section>
+            </div>
         </div>
     </div>
 </template>
@@ -201,7 +268,9 @@
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "../Parts/InlineConfirm.vue";
     import Pager from "../Parts/Pager.vue";
-    import {accountAction, accountStatus, auditDetails, consoleHref, dateText, limitText, LIMITS, SIGN_IN_METHODS} from "../admin";
+    import {requestJson} from "../http";
+    import {pollUntil} from "../plan";
+    import {accountAction, accountStatus, auditDetails, BACKUP_REQUESTED, consoleHref, dateText, durationText, limitText, LIMITS, loadStoredBackups, RESTORE_DRILL_URL, SIGN_IN_METHODS, sizeText} from "../admin";
 
     const BUTTON = 'rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50';
     const DANGER = 'rounded-sm border-2 px-4 py-1 font-bold text-red-700 border-red-300 hover:bg-red-50 dark:text-red-400 dark:border-red-900 dark:hover:bg-dark-raised disabled:opacity-50';
@@ -225,6 +294,8 @@
             search: {type: String, default: ''},
             accounts: {type: Object, default: null},
             audit: {type: Object, default: null},
+            // The Backups tab: the newest runs and whether a backup is requested or running
+            backupState: {type: Object, default: null},
         },
         data() {
             return {
@@ -237,6 +308,10 @@
                 forms: emptyForms(null),
                 action: {busy: false, error: '', confirming: ''},
                 notice: '',
+                stored: {loading: true, backups: [], error: ''},
+                backupMessage: {text: '', error: false},
+                polling: false,
+                restoreDrillUrl: RESTORE_DRILL_URL,
             };
         },
         computed: {
@@ -247,9 +322,20 @@
                     ...(this.backups ? [{tab: 'backups', label: 'Backups', href: consoleHref('backups')}] : []),
                 ];
             },
+            backupBusy() {
+                return this.backupState.requested || this.backupState.running;
+            },
             currentLabel() {
                 return this.menu.find(item => item.tab === this.tab)?.label || '';
             },
+        },
+        mounted() {
+            if (this.tab === 'backups' && this.backupState) {
+                loadStoredBackups().then(stored => this.stored = {loading: false, ...stored});
+                if (this.backupBusy) {
+                    this.pollBackups();
+                }
+            }
         },
         watch: {
             accounts(accounts) {
@@ -263,6 +349,8 @@
             consoleHref,
             dateText,
             limitText,
+            durationText,
+            sizeText,
             signInLabel(method) {
                 return SIGN_IN_METHODS[method] || method;
             },
@@ -312,6 +400,28 @@
             },
             clearLimit(key) {
                 return this.run('DELETE', `/limits/${key}`, {}, 'Override cleared.');
+            },
+            async requestBackup() {
+                const result = await requestJson('POST', 'admin/backups');
+                if (!result.ok) {
+                    this.backupMessage = {text: result.data?.errors?.backup?.[0] || result.data?.message || 'The backup could not be requested. Try again.', error: true};
+                    return;
+                }
+                this.backupMessage = {text: BACKUP_REQUESTED, error: false};
+                router.reload({only: ['backupState'], onFinish: () => this.pollBackups()});
+            },
+            // Reload the runs while a backup is requested or running, so its outcome appears without a reload
+            async pollBackups() {
+                if (this.polling) {
+                    return;
+                }
+                this.polling = true;
+                await pollUntil(() => new Promise(resolve => router.reload({only: ['backupState'], onFinish: resolve})), () => !this.backupBusy);
+                this.polling = false;
+                if (!this.backupBusy) {
+                    this.backupMessage = {text: '', error: false};
+                    loadStoredBackups().then(stored => this.stored = {loading: false, ...stored});
+                }
             },
             async removeAccount() {
                 const account = this.selected;

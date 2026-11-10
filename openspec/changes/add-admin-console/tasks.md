@@ -31,8 +31,8 @@
 
 ## 6. Backups page
 
-- [ ] 6.1 Add `GET /admin/backups`, `GET /admin/backups/stored` and `POST /admin/backups` behind `EnsureAdmin` and `Backups::configured()`, the `backup:requested` flag with its scheduler entry, and the `backup_requested` audit entry without a target (design §7). Verify feature tests for the "Configured", "Not configured", "Storage unreachable", "Already running" and "Audit" scenarios, and that `php artisan schedule:list` shows the entry only when backups are configured
-- [ ] 6.2 Add the `Backups` tab to `Admin.vue` (runs table, stored backups, `Back up now` with polling, the restore command and the README link). Verify with `npm test`, and with a browser check of the "Request" and "No restore" scenarios plus a real backup against the S3 service of docker-compose.testing.yml
+- [x] 6.1 Add `GET /admin/backups`, `GET /admin/backups/stored` and `POST /admin/backups` behind `EnsureAdmin` and `Backups::configured()`, the `backup:requested` flag with its scheduler entry, and the `backup_requested` audit entry without a target (design §7). Verify feature tests for the "Configured", "Not configured", "Storage unreachable", "Already running" and "Audit" scenarios, and that `php artisan schedule:list` shows the entry only when backups are configured
+- [x] 6.2 Add the `Backups` tab to `Admin.vue` (runs table, stored backups, `Back up now` with polling, the restore command and the README link). Verify with `npm test`, and with a browser check of the "Request" and "No restore" scenarios plus a real backup against the S3 service of docker-compose.testing.yml
 
 ## 7. Documentation and checks
 

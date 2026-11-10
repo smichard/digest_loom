@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountEmailController;
+use App\Http\Controllers\AdminBackupController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingWebhookController;
@@ -91,6 +92,9 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::middleware('throttle:read')->group(function () {
             Route::get('/', [AdminController::class, 'index']);
             Route::get('/audit', [AdminController::class, 'audit']);
+            // 404 unless backups are configured
+            Route::get('/backups', [AdminBackupController::class, 'show']);
+            Route::get('/backups/stored', [AdminBackupController::class, 'stored']);
         });
         Route::middleware('throttle:write')->group(function () {
             Route::post('/users/{user}/suspend', [AdminController::class, 'suspend'])->whereNumber('user');
@@ -101,6 +105,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             Route::put('/users/{user}/limits/{limit}', [AdminController::class, 'setLimit'])->whereNumber('user')->whereIn('limit', array_keys(User::LIMIT_OVERRIDES));
             Route::delete('/users/{user}/limits/{limit}', [AdminController::class, 'clearLimit'])->whereNumber('user')->whereIn('limit', array_keys(User::LIMIT_OVERRIDES));
             Route::delete('/users/{user}', [AdminController::class, 'destroy'])->whereNumber('user');
+            Route::post('/backups', [AdminBackupController::class, 'store']);
         });
     });
 });

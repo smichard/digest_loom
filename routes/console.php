@@ -8,8 +8,10 @@ use App\Console\Commands\PrunePostsCommand;
 use App\Console\Commands\PruneUnfollowedFeedsCommand;
 use App\Console\Commands\SendDigestsCommand;
 use App\Console\Commands\UpdateFeedsCommand;
+use App\Http\Controllers\AdminBackupController;
 use App\Models\BackupRun;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command(UpdateFeedsCommand::class)->everyFiveMinutes();
@@ -25,4 +27,11 @@ if (Backups::requested()) {
     // The newest backup is checked an hour after the Sunday backup
     Schedule::command(BackupVerifyCommand::class)->weeklyOn(0, Carbon::createFromFormat('H:i', (string) config('backups.time'))->addHour()->format('H:i'))->withoutOverlapping()->onOneServer();
     Schedule::call(fn () => BackupRun::query()->where('started_at', '<', now()->subDays(90))->delete())->name('prune-backup-runs')->daily();
+}
+
+// "Back up now" in the admin console sets a flag; the backup starts within a minute, from cron rather than the queue,
+// whose timeouts a long backup would exceed. The backup lock still keeps it apart from a running backup or restore
+if (Backups::configured()) {
+    Schedule::command(BackupCommand::class)->everyMinute()->when(fn () => (bool) Cache::pull(AdminBackupController::REQUESTED))
+        ->withoutOverlapping()->runInBackground();
 }
