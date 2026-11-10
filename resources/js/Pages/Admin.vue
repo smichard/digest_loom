@@ -121,7 +121,7 @@
                                 <label for="comp-plan" class="sr-only">Plan</label>
                                 <select id="comp-plan" v-model="forms.compPlan" class="border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
                                     <option value="pro">Pro</option>
-                                    <option value="premium">Premium</option>
+                                    <option value="premium">Publisher</option>
                                 </select>
                                 <button type="button" :disabled="action.busy || forms.compPlan === selected.comp_plan" :class="buttonClass" @click="ask('comp')">Grant</button>
                                 <button v-if="selected.comp_plan" type="button" :disabled="action.busy" :class="buttonClass" @click="ask('uncomp')">Remove</button>
@@ -355,7 +355,7 @@
                 return SIGN_IN_METHODS[method] || method;
             },
             planName(plan) {
-                return plan === 'premium' ? 'Premium' : 'Pro';
+                return plan === 'premium' ? 'Publisher' : 'Pro';
             },
             runSearch() {
                 router.get(consoleHref('accounts', {search: this.searchInput.trim()}));

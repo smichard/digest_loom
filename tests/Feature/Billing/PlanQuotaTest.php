@@ -36,25 +36,26 @@ final class PlanQuotaTest extends TestCase
     {
         $this->enableBilling();
 
-        $this->putJson('/settings/feeds', ['rows' => $this->rows(3)])
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(4)])
             ->assertUnprocessable()
-            ->assertExactJson(['message' => 'You can follow at most 2 feeds.', 'limit' => 'feeds']);
+            ->assertExactJson(['message' => 'You can follow at most 3 feeds.', 'limit' => 'feeds']);
         $this->assertSame(0, $this->user->feeds()->count());
 
-        $this->putJson('/settings/feeds', ['rows' => $this->rows(2)])->assertNoContent();
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(3)])->assertNoContent();
     }
 
-    public function test_pro_allows_30_feeds_and_premium_any_number(): void
+    public function test_pro_allows_50_feeds_and_premium_150(): void
     {
         $this->enableBilling();
         $subscription = $this->subscribe($this->user);
 
-        $this->putJson('/settings/feeds', ['rows' => $this->rows(31)])->assertUnprocessable()->assertJson(['message' => 'You can follow at most 30 feeds.']);
-        $this->putJson('/settings/feeds', ['rows' => $this->rows(30)])->assertNoContent();
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(51)])->assertUnprocessable()->assertJson(['message' => 'You can follow at most 50 feeds.']);
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(50)])->assertNoContent();
 
         $subscription->update(['price_id' => self::PRICES['premium']['yearly']]);
-        $this->putJson('/settings/feeds', ['rows' => $this->rows(301)])->assertNoContent();
-        $this->assertSame(301, $this->user->feeds()->count());
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(151)])->assertUnprocessable()->assertJson(['message' => 'You can follow at most 150 feeds.']);
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(150)])->assertNoContent();
+        $this->assertSame(150, $this->user->feeds()->count());
     }
 
     public function test_plan_ends(): void
@@ -65,10 +66,10 @@ final class PlanQuotaTest extends TestCase
 
         $subscription->update(['status' => 'canceled']);
 
-        $this->get('/settings/feeds')->assertInertia(fn (Assert $page) => $page->has('rows', 25)->where('feedLimit', 2));
-        $this->putJson('/settings/feeds', ['rows' => $this->rows(3)])->assertUnprocessable();
+        $this->get('/settings/feeds')->assertInertia(fn (Assert $page) => $page->has('rows', 25)->where('feedLimit', 3));
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(4)])->assertUnprocessable();
         $this->assertSame(25, $this->user->feeds()->count());
-        $this->putJson('/settings/feeds', ['rows' => $this->rows(2)])->assertNoContent();
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(3)])->assertNoContent();
     }
 
     public function test_free_plan_count(): void
@@ -76,7 +77,7 @@ final class PlanQuotaTest extends TestCase
         $this->enableBilling();
         $this->putJson('/settings/feeds', ['rows' => $this->rows(1)])->assertNoContent();
 
-        $this->get('/settings/feeds')->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('feedLimit', 2));
+        $this->get('/settings/feeds')->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('feedLimit', 3));
     }
 
     public function test_billing_off_uses_only_the_limit_values(): void

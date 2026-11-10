@@ -60,9 +60,12 @@ final class BillingTest extends TestCase
 
     public function test_plan_names_are_configurable(): void
     {
-        config(['billing.plan_name' => 'Plus', 'billing.premium_plan_name' => 'Max']);
+        $this->assertSame('Starter', Billing::planLabel('free'));
+        $this->assertSame('Publisher', Billing::planLabel('premium'));
 
-        $this->assertSame('Free', Billing::planLabel('free'));
+        config(['billing.free_plan_name' => 'Basic', 'billing.plan_name' => 'Plus', 'billing.premium_plan_name' => 'Max']);
+
+        $this->assertSame('Basic', Billing::planLabel('free'));
         $this->assertSame('Plus', Billing::planLabel('pro'));
         $this->assertSame('Max', Billing::planLabel('premium'));
     }

@@ -65,7 +65,9 @@ class AppServiceProvider extends ServiceProvider
         ErrorReporter::listenToQueue();
 
         // Whether the sidebar, the settings menu and the share list offer the newsletter
-        Inertia::share('newsletter', fn () => Newsletters::available());
+        Inertia::share('newsletter', fn () => ($user = request()->user()) instanceof User ? Newsletters::availableFor($user) : Newsletters::available());
+        // Whether the share list link and the share buttons are shown: the user's plan, and true for guests
+        Inertia::share('sharing', fn () => !($user = request()->user()) instanceof User || Entitlements::for($user)->has('sharing'));
 
         // Requests per minute per signed-in user, or per client IP without a session (config/limits.php, 0 = unlimited)
         RateLimiter::for('read', fn (Request $request) => self::perMinute(config('limits.rate.read'), $request->user()?->id ?: $request->ip()));

@@ -45,6 +45,7 @@ class SettingsController extends Controller
         abort_if($section === 'digest' && !Digests::available(), 404);
         abort_if($section === 'newsletter' && !Newsletters::available(), 404);
         abort_if($section === 'plan' && !Billing::active(), 404);
+        $newsletterNote = $this->planNote('newsletter', Plan::newsletterMessage());
 
         return Inertia::render('Settings', [
             'section' => $section,
@@ -80,8 +81,9 @@ class SettingsController extends Controller
             ],
             // Null when the installation has no digests, then the menu is not shown
             'digest' => Digests::available() ? $this->digest($settings) : null,
-            // Only on the Newsletter menu itself
-            'newsletter_menu' => $section === 'newsletter' ? $this->newsletterMenu() : null,
+            // Only on the Newsletter menu itself, and there the upgrade note instead when the plan has no newsletters
+            'newsletter_menu' => $section === 'newsletter' && $newsletterNote === null ? $this->newsletterMenu() : null,
+            'newsletter_upgrade' => $section === 'newsletter' ? $newsletterNote : null,
             // Whether the Plan menu is shown; its values (with Paddle's prices) only on the Plan menu itself
             'billing' => Billing::active(),
             'plan' => $section === 'plan' ? $this->plan() : null,
@@ -441,14 +443,14 @@ class SettingsController extends Controller
         $subscription = $user->subscription()->first();
         $entitling = $subscription?->isEntitling() ?? false;
         $paddle = app(PaddleClient::class);
-        $plans = [['key' => 'free', 'label' => Billing::planLabel('free'), 'feeds' => Entitlements::plan('free')->limit('feeds'), 'prices' => null]];
+        $plans = [['key' => 'free', 'label' => Billing::planLabel('free'), 'feeds' => Entitlements::plan('free')->limit('feeds'), 'features' => Entitlements::plan('free')->featureLabels(), 'prices' => null]];
         foreach (Billing::PAID_PLANS as $paid) {
             $prices = [];
             foreach (Billing::INTERVALS as $interval) {
                 $price = $paddle->price(Billing::priceId($paid, $interval));
                 $prices[$interval] = $price === null ? null : $price['amount'] . ' ' . $price['currency'];
             }
-            $plans[] = ['key' => $paid, 'label' => Billing::planLabel($paid), 'feeds' => Entitlements::plan($paid)->limit('feeds'), 'prices' => $prices];
+            $plans[] = ['key' => $paid, 'label' => Billing::planLabel($paid), 'feeds' => Entitlements::plan($paid)->limit('feeds'), 'features' => Entitlements::plan($paid)->featureLabels(), 'prices' => $prices];
         }
 
         return [

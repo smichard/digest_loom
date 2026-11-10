@@ -18,7 +18,10 @@
         <div class="md:w-2/3 xl:w-3/4 px-6 md:px-12 md:overflow-auto md:h-full py-2">
             <h2 class="font-bold text-black dark:text-gray-400 mb-2">Share List</h2>
 
-            <p v-if="posts.length === 0" class="py-6 text-gray-600 dark:text-gray-400">No posts to share yet. Use the share button next to the star of a starred post to add it here.</p>
+            <p v-if="plan_required" class="my-4 rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+                {{ plan_required }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
+            </p>
+            <p v-else-if="posts.length === 0" class="py-6 text-gray-600 dark:text-gray-400">No posts to share yet. Use the share button next to the star of a starred post to add it here.</p>
 
             <div v-for="post in posts" :key="post.url"
                  class="grid gap-3 lg:grid-cols-2 lg:gap-6 py-4 border-b last:border-0 border-gray-200 dark:border-dark-raised">
@@ -114,6 +117,11 @@
             },
             // The refusal of a plan without AI share texts, or null
             upgrade: {
+                type: String,
+                default: null,
+            },
+            // The note of a plan without the share list, shown instead of the entries, or null
+            plan_required: {
                 type: String,
                 default: null,
             },

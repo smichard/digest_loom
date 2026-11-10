@@ -64,7 +64,7 @@ final class OverridesTest extends TestCase
         $plan = Entitlements::for($user);
 
         $this->assertSame(Plan::FREE, $plan->name);
-        $this->assertSame(['feeds' => 2, 'starred' => 2000, 'shared' => 20, 'ai_generations_per_day' => 100], $plan->limits);
+        $this->assertSame(['feeds' => 3, 'starred' => 2000, 'shared' => 20, 'ai_generations_per_day' => 100], $plan->limits);
         $this->assertFalse($plan->has('ai'));
     }
 
@@ -107,8 +107,8 @@ final class OverridesTest extends TestCase
 
         $plan = Entitlements::for($premium);
         $this->assertSame(Plan::PREMIUM, $plan->name);
-        $this->assertSame(0, $plan->limit('feeds'));
-        $this->assertSame('Premium (complimentary)', $plan->label());
+        $this->assertSame(150, $plan->limit('feeds'));
+        $this->assertSame('Publisher (complimentary)', $plan->label());
     }
 
     public function test_complimentary_plan_has_no_effect_without_billing(): void
@@ -142,7 +142,7 @@ final class OverridesTest extends TestCase
         $user = User::factory()->create(['comp_plan' => 'premium']);
         $this->subscribe($user, 'pro');
 
-        $this->assertSame('Premium (complimentary)', Entitlements::for($user)->label());
+        $this->assertSame('Publisher (complimentary)', Entitlements::for($user)->label());
     }
 
     public function test_plan_menu_shows_the_complimentary_plan(): void
@@ -153,7 +153,7 @@ final class OverridesTest extends TestCase
 
         $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page
             ->where('plan.current', 'premium')
-            ->where('plan.label', 'Premium (complimentary)')
+            ->where('plan.label', 'Publisher (complimentary)')
             ->where('plan.paid', false)
             ->where('plan.subscription', null));
     }

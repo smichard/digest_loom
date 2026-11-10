@@ -33,8 +33,9 @@ final class EntitlementsTest extends TestCase
 
         $this->assertSame(Plan::SELF_HOSTED, $plan->name);
         $this->assertSame(['feeds' => 0, 'starred' => 7, 'shared' => 8, 'ai_generations_per_day' => 9], $plan->limits);
-        $this->assertTrue($plan->has('ai'));
-        $this->assertTrue($plan->has('digest'));
+        foreach (['sharing', 'ai', 'digest', 'newsletter'] as $feature) {
+            $this->assertTrue($plan->has($feature), $feature);
+        }
         $this->assertFalse($plan->isPaid());
     }
 
@@ -45,25 +46,28 @@ final class EntitlementsTest extends TestCase
         $plan = Entitlements::for($this->user);
 
         $this->assertSame(Plan::FREE, $plan->name);
-        $this->assertSame(['feeds' => 2, 'starred' => 500, 'shared' => 20, 'ai_generations_per_day' => 100], $plan->limits);
+        $this->assertSame(['feeds' => 3, 'starred' => 500, 'shared' => 20, 'ai_generations_per_day' => 100], $plan->limits);
+        $this->assertFalse($plan->has('sharing'));
         $this->assertFalse($plan->has('ai'));
         $this->assertFalse($plan->has('digest'));
-        $this->assertSame('Free', $plan->label());
+        $this->assertFalse($plan->has('newsletter'));
+        $this->assertSame('Starter', $plan->label());
     }
 
     public function test_free_plan_features_are_configurable(): void
     {
         $this->enableBilling();
-        config(['billing.free.ai' => true, 'billing.free.digest' => true, 'billing.free.feeds' => 5]);
+        config(['billing.free.sharing' => true, 'billing.free.ai' => true, 'billing.free.digest' => true, 'billing.free.feeds' => 5]);
 
         $plan = Entitlements::for($this->user);
 
+        $this->assertTrue($plan->has('sharing'));
         $this->assertTrue($plan->has('ai'));
         $this->assertTrue($plan->has('digest'));
         $this->assertSame(5, $plan->limit('feeds'));
     }
 
-    public function test_pro_price_gives_30_feeds_and_every_feature(): void
+    public function test_pro_price_gives_50_feeds_sharing_and_the_digest_but_no_newsletter(): void
     {
         $this->enableBilling();
         $this->subscribe($this->user, 'pro', ['price_id' => self::PRICES['pro']['yearly']]);
@@ -71,25 +75,47 @@ final class EntitlementsTest extends TestCase
         $plan = Entitlements::for($this->user);
 
         $this->assertSame(Plan::PRO, $plan->name);
-        $this->assertSame(['feeds' => 30, 'starred' => 5000, 'shared' => 500, 'ai_generations_per_day' => 100], $plan->limits);
+        $this->assertSame(['feeds' => 50, 'starred' => 5000, 'shared' => 500, 'ai_generations_per_day' => 100], $plan->limits);
+        $this->assertTrue($plan->has('sharing'));
         $this->assertTrue($plan->has('ai'));
         $this->assertTrue($plan->has('digest'));
+        $this->assertFalse($plan->has('newsletter'));
         $this->assertTrue($plan->isPaid());
         $this->assertSame('Pro', $plan->label());
     }
 
-    public function test_premium_price_gives_unlimited_feeds(): void
+    public function test_premium_price_gives_150_feeds_and_the_newsletter(): void
     {
         $this->enableBilling();
-        $this->subscribe($this->user, 'premium');
+        $this->subscribe($this->user, 'premium', ['price_id' => self::PRICES['premium']['yearly']]);
 
         $plan = Entitlements::for($this->user);
 
         $this->assertSame(Plan::PREMIUM, $plan->name);
-        $this->assertSame(0, $plan->limit('feeds'));
+        $this->assertSame(150, $plan->limit('feeds'));
         $this->assertSame(5000, $plan->limit('starred'));
-        $this->assertTrue($plan->has('ai'));
-        $this->assertSame('Premium', $plan->label());
+        foreach (['sharing', 'ai', 'digest', 'newsletter'] as $feature) {
+            $this->assertTrue($plan->has($feature), $feature);
+        }
+        $this->assertSame('Publisher', $plan->label());
+    }
+
+    public function test_a_complimentary_publisher_has_the_newsletter(): void
+    {
+        $this->enableBilling();
+        $this->user->forceFill(['comp_plan' => Plan::PREMIUM])->save();
+
+        $plan = Entitlements::for($this->user);
+
+        $this->assertTrue($plan->has('newsletter'));
+        $this->assertTrue($plan->has('sharing'));
+        $this->assertSame('Publisher (complimentary)', $plan->label());
+    }
+
+    public function test_feature_notes_name_the_cheapest_plan_with_the_feature(): void
+    {
+        $this->assertSame('The share list is part of Pro.', Plan::sharingMessage());
+        $this->assertSame('The newsletter is part of Publisher.', Plan::newsletterMessage());
     }
 
     public function test_an_unknown_price_gives_pro(): void

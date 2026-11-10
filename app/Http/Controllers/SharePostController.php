@@ -41,11 +41,13 @@ class SharePostController extends Controller
         $user = $this->currentUser();
         $left = $this->quota->generationsLeft($user);
         $hasAi = Entitlements::for($user)->has('ai');
+        // Without sharing in the plan the entries are kept but not shown, only the upgrade note
+        $sharing = Entitlements::for($user)->has('sharing');
 
-        $inNewsletter = Newsletters::available() ? $this->newsletterStates($user) : null;
+        $inNewsletter = $sharing && Newsletters::availableFor($user) ? $this->newsletterStates($user) : null;
 
         // The texts of every network, also of deselected ones: the view shows those of the selected networks
-        $posts = $user->sharedPosts()->with('texts')->orderByDesc('shared_at')->orderByDesc('id')->get()
+        $posts = !$sharing ? [] : $user->sharedPosts()->with('texts')->orderByDesc('shared_at')->orderByDesc('id')->get()
             ->map(fn (SharedPost $post) => [
                 ...$post->toArray(),
                 'texts' => (object) $post->texts->mapWithKeys(fn (ShareText $text) => [$text->network->value => $text->toArray()])->all(),
@@ -65,6 +67,7 @@ class SharePostController extends Controller
             ],
             // The refusal of a plan without AI share texts, which failed texts link to the Plan menu with
             'upgrade' => $hasAi ? null : Plan::aiMessage(),
+            'plan_required' => $sharing ? null : Plan::sharingMessage(),
         ]);
     }
 
@@ -77,6 +80,7 @@ class SharePostController extends Controller
         $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
 
         $user = $this->currentUser();
+        $this->quota->ensureFeature($user, 'sharing');
         if ($user->sharedPosts()->where('url', $url)->exists()) {
             return response()->noContent();
         }
@@ -125,6 +129,7 @@ class SharePostController extends Controller
             'network' => ['required', 'string', Rule::enum(Network::class)],
             'text' => ['required', 'string', 'max:' . self::MAX_TEXT_LENGTH],
         ]);
+        $this->quota->ensureFeature($this->currentUser(), 'sharing');
 
         $text = $this->findOrFail($data['url'])->texts()->where('network', $data['network'])->first();
         if ($text?->status !== ShareText::READY) {
@@ -145,6 +150,7 @@ class SharePostController extends Controller
             'url' => ['required', 'string', 'max:2048'],
             'network' => ['required', 'string', Rule::enum(Network::class)],
         ]);
+        $this->quota->ensureFeature($this->currentUser(), 'sharing');
 
         $network = Network::from($data['network']);
         if (!in_array($network, $settings->shareNetworks(), true)) {
@@ -162,6 +168,9 @@ class SharePostController extends Controller
         return response()->noContent();
     }
 
+    /**
+     * Also without sharing in the plan, so entries kept from a paid plan can be cleaned up.
+     */
     public function destroy(Request $request): Response
     {
         $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];

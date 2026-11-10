@@ -114,8 +114,8 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::post('/billing/change', [BillingController::class, 'change']);
     });
 
-    // The newsletter: 404 unless the installation offers newsletters
-    Route::middleware('newsletter.available')->group(function () {
+    // The newsletter: 404 unless the installation offers newsletters, the upgrade note unless the user's plan has them
+    Route::middleware('newsletter.available:plan')->group(function () {
         Route::middleware('throttle:read')->group(function () {
             Route::get('/newsletter', [NewsletterController::class, 'index']);
             Route::get('/newsletter/preview', [NewsletterController::class, 'preview']);

@@ -13,7 +13,7 @@
         </div>
 
         <div class="absolute z-10 top-2 right-2 flex gap-1">
-            <ShareButton :post="post" class="size-8 bg-black/40 text-white/90 hover:bg-black/60 backdrop-blur-sm" />
+            <ShareButton v-if="$page.props.sharing" :post="post" class="size-8 bg-black/40 text-white/90 hover:bg-black/60 backdrop-blur-sm" />
             <StarButton :post="post" class="size-8 bg-black/40 text-white/90 hover:bg-black/60 backdrop-blur-sm" />
         </div>
 

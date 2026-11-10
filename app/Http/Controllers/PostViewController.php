@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedList;
 use App\Config\ConfiguredFeedProvider;
@@ -90,7 +91,8 @@ class PostViewController extends Controller
      */
     protected function sharedUrls(): array
     {
-        return $this->currentUser()->sharedPosts()->pluck('url')->all();
+        $user = $this->currentUser();
+        return Entitlements::for($user)->has('sharing') ? $user->sharedPosts()->pluck('url')->all() : [];
     }
 
     protected function renderPostsView(Request $request, ConfiguredFeedList $displayFeeds, ConfiguredFeedList $postFeeds, AppSettings $settings, array $additionalData = [])

@@ -23,7 +23,8 @@ use Tests\InteractsWithBilling;
 use Tests\TestCase;
 
 /**
- * AI share texts and the digest on a plan without them: refused with the plan's message, nothing deleted.
+ * AI share texts and the digest on a plan without them: refused with the plan's message, nothing deleted. The AI
+ * tests give Starter the share list (PLAN_FREE_SHARING) to reach AI share texts without the plan's AI.
  */
 final class FeatureGatingTest extends TestCase
 {
@@ -62,6 +63,7 @@ final class FeatureGatingTest extends TestCase
 
     public function test_share_on_free(): void
     {
+        config(['billing.free.sharing' => true]);
         $this->star();
         $left = app(Quota::class)->generationsLeft($this->user);
 
@@ -84,6 +86,7 @@ final class FeatureGatingTest extends TestCase
 
     public function test_plan_without_ai(): void
     {
+        config(['billing.free.sharing' => true]);
         $this->star();
         $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
 
@@ -97,7 +100,7 @@ final class FeatureGatingTest extends TestCase
 
     public function test_plan_name_is_in_the_message(): void
     {
-        config(['billing.plan_name' => 'Plus']);
+        config(['billing.plan_name' => 'Plus', 'billing.free.sharing' => true]);
         $this->star();
 
         $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
@@ -118,7 +121,7 @@ final class FeatureGatingTest extends TestCase
 
     public function test_free_ai_can_be_allowed(): void
     {
-        config(['billing.free.ai' => true]);
+        config(['billing.free.sharing' => true, 'billing.free.ai' => true]);
         $this->star();
 
         $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Entitlements;
 use App\Mail\MailUrl;
 use App\Models\Newsletter;
 use App\Models\NewsletterEdition;
@@ -85,7 +86,8 @@ class NewsletterArchiveController extends Controller
     }
 
     /**
-     * The newsletter of a current handle while its archive is public and its account isn't suspended, or a
+     * The newsletter of a current handle while its archive is public, its account isn't suspended and its plan
+     * includes newsletters, or a
      * permanent redirect from a handle it retired within the last 90 days. Anything else is 404.
      */
     protected function resolve(string $handle, string $suffix = ''): Newsletter|RedirectResponse
@@ -93,7 +95,7 @@ class NewsletterArchiveController extends Controller
         $row = NewsletterHandle::query()->with('newsletter.user')->where('handle', $handle)->first();
         abort_if($row === null, 404);
         $newsletter = $row->newsletter;
-        abort_unless($newsletter->archive_public && !$newsletter->user->isSuspended(), 404);
+        abort_unless($newsletter->archive_public && !$newsletter->user->isSuspended() && Entitlements::for($newsletter->user)->has('newsletter'), 404);
 
         if ($row->retired_at === null) {
             return $newsletter;

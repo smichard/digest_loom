@@ -45,6 +45,17 @@ class Quota
     }
 
     /**
+     * Refuse an action of a feature the user's plan doesn't include, with the note that names the plan that does.
+     * @throws QuotaExceeded
+     */
+    public function ensureFeature(User $user, string $feature): void
+    {
+        if (!Entitlements::for($user)->has($feature)) {
+            throw new QuotaExceeded(Plan::featureMessage($feature), 'plan');
+        }
+    }
+
+    /**
      * @throws QuotaExceeded
      */
     public function ensureCanShare(User $user): void

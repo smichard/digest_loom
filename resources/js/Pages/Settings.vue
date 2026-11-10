@@ -349,6 +349,9 @@
                 </div>
             </form>
             <NewsletterSettings v-if="section === 'newsletter' && newsletter_menu" :menu="newsletter_menu"/>
+            <p v-if="section === 'newsletter' && newsletter_upgrade" class="max-w-xl rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+                {{ newsletter_upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
+            </p>
 
             <div v-if="section === 'plan' && plan" class="max-w-3xl space-y-8 pb-8">
                 <div>
@@ -366,7 +369,9 @@
                              class="rounded-sm border p-4" :class="option.key === plan.current ? 'border-gray-800 dark:border-gray-300' : 'border-gray-300 dark:border-dark-line'">
                         <h3 :id="`plan-${option.key}`" class="font-bold dark:text-gray-300">{{ option.label }}</h3>
                         <p class="text-sm text-gray-600 dark:text-gray-500">{{ feedLimitText(option.feeds) }}</p>
-                        <p class="text-sm text-gray-600 dark:text-gray-500">{{ option.key === 'free' ? 'No AI share texts or digest' : 'AI share texts and the digest' }}</p>
+                        <ul class="text-sm text-gray-600 dark:text-gray-500">
+                            <li v-for="feature in option.features" :key="feature">{{ feature }}</li>
+                        </ul>
                         <p v-if="option.key === plan.current" class="mt-3 text-sm font-bold text-gray-900 dark:text-gray-300">Current plan</p>
                         <div v-else-if="option.prices && !plan.paid && plan.email_verified" class="mt-3 space-y-2">
                             <!-- Plain links: the browser goes to Paddle's checkout -->
@@ -555,6 +560,11 @@
             // The Newsletter menu's values, only on that menu
             newsletter_menu: {
                 type: Object,
+                default: null,
+            },
+            // The upgrade note on the Newsletter menu when the user's plan has no newsletters
+            newsletter_upgrade: {
+                type: String,
                 default: null,
             },
             // Whether the installation sells plans; the Plan menu's values only on that menu

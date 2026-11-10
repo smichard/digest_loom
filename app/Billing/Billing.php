@@ -121,14 +121,14 @@ final class Billing
     public static function planLabel(string $plan): string
     {
         return match ($plan) {
-            Plan::FREE => 'Free',
-            Plan::PREMIUM => trim((string) config('billing.premium_plan_name')) ?: 'Premium',
+            Plan::FREE => trim((string) config('billing.free_plan_name')) ?: 'Starter',
+            Plan::PREMIUM => trim((string) config('billing.premium_plan_name')) ?: 'Publisher',
             default => self::planName(),
         };
     }
 
     /**
-     * The paid plan's name, e.g. "Pro", which upgrade notes name as the plan with AI share texts and the digest.
+     * The paid plan's name, e.g. "Pro", which upgrade notes name as the plan with sharing, AI share texts and the digest.
      */
     public static function planName(): string
     {

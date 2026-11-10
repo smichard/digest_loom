@@ -16,7 +16,7 @@ final readonly class Plan
 
     /**
      * @param array{feeds: int, starred: int, shared: int, ai_generations_per_day: int} $limits
-     * @param array{ai: bool, digest: bool} $features
+     * @param array{sharing: bool, ai: bool, digest: bool, newsletter: bool} $features
      */
     public function __construct(
         public string $name,
@@ -62,7 +62,23 @@ final readonly class Plan
     }
 
     /**
-     * The display name, e.g. "Pro" or "Premium (complimentary)".
+     * What the plan includes, for the Plan menu. Every plan has starring.
+     * @return string[]
+     */
+    public function featureLabels(): array
+    {
+        $labels = ['Starring'];
+        foreach (['sharing' => 'Sharing with AI share texts', 'digest' => 'Email digest', 'newsletter' => 'Newsletter'] as $feature => $label) {
+            if ($this->has($feature)) {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * The display name, e.g. "Pro" or "Publisher (complimentary)".
      */
     public function label(): string
     {
@@ -80,5 +96,28 @@ final readonly class Plan
     public static function digestMessage(): string
     {
         return 'The digest is part of ' . Billing::planName() . '.';
+    }
+
+    public static function sharingMessage(): string
+    {
+        return 'The share list is part of ' . Billing::planName() . '.';
+    }
+
+    public static function newsletterMessage(): string
+    {
+        return 'The newsletter is part of ' . Billing::planLabel(self::PREMIUM) . '.';
+    }
+
+    /**
+     * The upgrade note of a feature the plan lacks.
+     */
+    public static function featureMessage(string $feature): string
+    {
+        return match ($feature) {
+            'sharing' => self::sharingMessage(),
+            'digest' => self::digestMessage(),
+            'newsletter' => self::newsletterMessage(),
+            default => self::aiMessage(),
+        };
     }
 }

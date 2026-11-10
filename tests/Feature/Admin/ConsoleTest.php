@@ -102,7 +102,7 @@ final class ConsoleTest extends TestCase
 
         $this->get('/admin')->assertInertia(fn (Assert $page) => $page
             ->where('billing', true)
-            ->where('accounts.data.0.plan', 'Premium')
+            ->where('accounts.data.0.plan', 'Publisher')
             ->where('accounts.data.1.plan', 'Pro (complimentary)')
             ->where('accounts.data.1.id', $user->id));
     }

@@ -2,7 +2,9 @@
 
 namespace App\Newsletter;
 
+use App\Billing\Entitlements;
 use App\Models\Newsletter;
+use App\Models\User;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Support\Facades\Log;
 
@@ -20,6 +22,14 @@ final class Newsletters
     public static function available(): bool
     {
         return (bool) config('newsletter.enabled') && (bool) config('mail.configured');
+    }
+
+    /**
+     * Whether the user has newsletters: the installation offers them and the user's plan includes them.
+     */
+    public static function availableFor(User $user): bool
+    {
+        return self::available() && Entitlements::for($user)->has('newsletter');
     }
 
     /**

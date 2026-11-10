@@ -81,11 +81,18 @@ class Entitlements
                 'starred' => (int) config('billing.free.starred'),
                 'shared' => (int) config('billing.free.shared'),
             ], [
+                'sharing' => (bool) config('billing.free.sharing'),
                 'ai' => (bool) config('billing.free.ai'),
                 'digest' => (bool) config('billing.free.digest'),
+                'newsletter' => false,
             ]),
-            Plan::PRO, Plan::PREMIUM => new Plan($name, [...$limits, 'feeds' => (int) config("billing.{$name}.feeds")], ['ai' => true, 'digest' => true]),
-            default => new Plan(Plan::SELF_HOSTED, $limits, ['ai' => true, 'digest' => true]),
+            Plan::PRO, Plan::PREMIUM => new Plan($name, [...$limits, 'feeds' => (int) config("billing.{$name}.feeds")], [
+                'sharing' => true,
+                'ai' => true,
+                'digest' => true,
+                'newsletter' => $name === Plan::PREMIUM,
+            ]),
+            default => new Plan(Plan::SELF_HOSTED, $limits, ['sharing' => true, 'ai' => true, 'digest' => true, 'newsletter' => true]),
         };
     }
 

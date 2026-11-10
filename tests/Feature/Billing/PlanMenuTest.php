@@ -29,7 +29,7 @@ final class PlanMenuTest extends TestCase
     }
 
     /**
-     * Paddle's prices: Pro 9/90 EUR, Premium 19/190 EUR.
+     * Paddle's prices: Pro 9/90 EUR, Publisher 19/190 EUR.
      * @param array<string, mixed> $more
      */
     protected function fakePaddle(array $more = []): void
@@ -79,19 +79,31 @@ final class PlanMenuTest extends TestCase
             ->component('Settings')
             ->where('section', 'plan')
             ->where('plan.current', 'free')
-            ->where('plan.label', 'Free')
+            ->where('plan.label', 'Starter')
             ->where('plan.paid', false)
-            ->where('plan.usage.feeds', ['used' => 1, 'limit' => 2])
+            ->where('plan.usage.feeds', ['used' => 1, 'limit' => 3])
             ->where('plan.usage.starred', ['used' => 0, 'limit' => 500])
             ->where('plan.usage.shared', ['used' => 0, 'limit' => 20])
             ->where('plan.subscription', null)
             ->where('plan.plans', [
-                ['key' => 'free', 'label' => 'Free', 'feeds' => 2, 'prices' => null],
-                ['key' => 'pro', 'label' => 'Pro', 'feeds' => 30, 'prices' => ['monthly' => '9.00 EUR', 'yearly' => '90.00 EUR']],
-                ['key' => 'premium', 'label' => 'Premium', 'feeds' => 0, 'prices' => ['monthly' => '19.00 EUR', 'yearly' => '190.00 EUR']],
+                ['key' => 'free', 'label' => 'Starter', 'feeds' => 3, 'features' => ['Starring'], 'prices' => null],
+                ['key' => 'pro', 'label' => 'Pro', 'feeds' => 50, 'features' => ['Starring', 'Sharing with AI share texts', 'Email digest'], 'prices' => ['monthly' => '9.00 EUR', 'yearly' => '90.00 EUR']],
+                ['key' => 'premium', 'label' => 'Publisher', 'feeds' => 150, 'features' => ['Starring', 'Sharing with AI share texts', 'Email digest', 'Newsletter'], 'prices' => ['monthly' => '19.00 EUR', 'yearly' => '190.00 EUR']],
             ])
             ->where('plan.email_verified', true)
             ->where('plan.can_manage', false));
+    }
+
+    public function test_features_per_plan(): void
+    {
+        $this->fakePaddle();
+        $this->subscribe($this->user);
+        config(['billing.free.sharing' => true]);
+
+        $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page
+            ->where('plan.plans.0.features', ['Starring', 'Sharing with AI share texts'])
+            ->where('plan.plans.1.features', ['Starring', 'Sharing with AI share texts', 'Email digest'])
+            ->where('plan.plans.2.features', ['Starring', 'Sharing with AI share texts', 'Email digest', 'Newsletter']));
     }
 
     public function test_menu_works_without_paddles_prices(): void
@@ -113,7 +125,7 @@ final class PlanMenuTest extends TestCase
             ->where('plan.current', 'pro')
             ->where('plan.label', 'Pro')
             ->where('plan.paid', true)
-            ->where('plan.usage.feeds.limit', 30)
+            ->where('plan.usage.feeds.limit', 50)
             ->where('plan.subscription', ['status' => 'active', 'interval' => 'monthly', 'renews_on' => null, 'ends_on' => '2027-01-31'])
             ->where('plan.can_manage', true));
     }
@@ -125,7 +137,7 @@ final class PlanMenuTest extends TestCase
 
         $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page
             ->where('plan.current', 'premium')
-            ->where('plan.usage.feeds.limit', 0)
+            ->where('plan.usage.feeds.limit', 150)
             ->where('plan.subscription.interval', 'yearly')
             ->where('plan.subscription.renews_on', now()->addDays(20)->format('Y-m-d')));
     }
@@ -168,7 +180,7 @@ final class PlanMenuTest extends TestCase
         $this->assertSame(Plan::PRO, Entitlements::for($this->user)->name);
 
         $this->postWebhook($this->paddleEvent('subscription_updated_premium', $this->user))->assertOk();
-        $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page->where('plan.current', 'premium')->where('plan.label', 'Premium'));
+        $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page->where('plan.current', 'premium')->where('plan.label', 'Publisher'));
     }
 
     public function test_down_to_pro_with_many_feeds(): void
@@ -176,7 +188,7 @@ final class PlanMenuTest extends TestCase
         $this->fakePaddle(['sandbox-api.paddle.com/subscriptions/*' => Http::response(['data' => ['id' => 'sub_01hv8x29kz0t586xy6zn1a62ny']])]);
         Carbon::setTestNow('2026-11-21 12:00:00');
         $this->postWebhook($this->paddleEvent('subscription_updated_premium', $this->user))->assertOk();
-        $this->addFeeds(50);
+        $this->addFeeds(60);
 
         $this->postJson('/billing/change', ['plan' => 'pro', 'interval' => 'yearly'])->assertOk();
         $downgrade = $this->paddleEvent('subscription_created_pro', $this->user);
@@ -187,10 +199,10 @@ final class PlanMenuTest extends TestCase
         $this->postWebhook($downgrade)->assertOk();
 
         $this->assertSame(Plan::PRO, Entitlements::for($this->user)->name);
-        $this->assertSame(50, $this->user->feeds()->count());
-        $rows = array_map(fn (int $n) => ['title' => "Feed {$n}", 'tags' => 'news', 'url' => "https://example.com/{$n}.xml"], range(1, 31));
-        $this->putJson('/settings/feeds', ['rows' => $rows])->assertUnprocessable()->assertJson(['message' => 'You can follow at most 30 feeds.']);
-        $this->assertSame(50, $this->user->feeds()->count());
+        $this->assertSame(60, $this->user->feeds()->count());
+        $rows = array_map(fn (int $n) => ['title' => "Feed {$n}", 'tags' => 'news', 'url' => "https://example.com/{$n}.xml"], range(1, 51));
+        $this->putJson('/settings/feeds', ['rows' => $rows])->assertUnprocessable()->assertJson(['message' => 'You can follow at most 50 feeds.']);
+        $this->assertSame(60, $this->user->feeds()->count());
     }
 
     public function test_paddle_refuses_the_change(): void

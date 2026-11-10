@@ -127,12 +127,12 @@ final class AdminActionsTest extends TestCase
 
         $this->putJson("/admin/users/{$this->target->id}/comp", ['plan' => 'premium'])
             ->assertOk()
-            ->assertJsonPath('account.plan', 'Premium (complimentary)')
+            ->assertJsonPath('account.plan', 'Publisher (complimentary)')
             ->assertJsonPath('account.comp_plan', 'premium');
         $this->assertSame('comp_granted', $this->entry()->action);
         $this->assertSame(['field' => 'comp_plan', 'old' => null, 'new' => 'premium'], $this->entry()->details);
 
-        $this->deleteJson("/admin/users/{$this->target->id}/comp")->assertOk()->assertJsonPath('account.plan', 'Free');
+        $this->deleteJson("/admin/users/{$this->target->id}/comp")->assertOk()->assertJsonPath('account.plan', 'Starter');
         $this->assertNull($this->target->fresh()?->comp_plan);
         $removed = AdminAuditEntry::query()->latest('id')->first();
         $this->assertSame('comp_removed', $removed?->action);
