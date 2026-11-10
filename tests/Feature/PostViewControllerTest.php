@@ -197,6 +197,21 @@ final class PostViewControllerTest extends TestCase
         });
     }
 
+    public function test_search_ignores_case(): void
+    {
+        $feedA = Feed::query()->where('url', 'http://example.com/a.xml')->first();
+        Post::factory()->create(['feed_id' => $feedA->id, 'title' => 'Kubernetes Release', 'description' => '']);
+        Post::factory()->create(['feed_id' => $feedA->id, 'title' => 'Notes', 'description' => 'On KUBERNETES upgrades']);
+
+        $this->get('/?query=kubernetes')->assertInertia(function (Assert $page) {
+            $page->has('posts', 2);
+        });
+        $this->get('/?query=RELEASE')->assertInertia(function (Assert $page) {
+            $page->has('posts', 1);
+            $page->where('posts.0.title', 'Kubernetes Release');
+        });
+    }
+
     public function test_non_string_query_is_treated_as_empty_search(): void
     {
         $resp = $this->get('/?query[]=x');

@@ -25,7 +25,11 @@ final class NewsletterSchemaTest extends TestCase
 
     public function test_migrations_round_trip_with_foreign_keys_on(): void
     {
-        $this->assertSame(1, (int) DB::selectOne('PRAGMA foreign_keys')->foreign_keys);
+        // PostgreSQL always enforces foreign keys, SQLite only with the pragma on
+        $sqlite = DB::getDriverName() === 'sqlite';
+        if ($sqlite) {
+            $this->assertSame(1, (int) DB::selectOne('PRAGMA foreign_keys')->foreign_keys);
+        }
         foreach (self::TABLES as $table) {
             $this->assertTrue(Schema::hasTable($table), $table);
         }
@@ -40,7 +44,9 @@ final class NewsletterSchemaTest extends TestCase
         foreach (self::TABLES as $table) {
             $this->assertTrue(Schema::hasTable($table), $table);
         }
-        $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        if ($sqlite) {
+            $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        }
     }
 
     public function test_a_second_draft_per_user_is_refused(): void

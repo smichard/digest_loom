@@ -10,6 +10,7 @@ use App\Models\NewsletterSuppression;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -173,7 +174,8 @@ class NewsletterRecipients
     protected function insert(User $user, array $values): ?NewsletterRecipient
     {
         try {
-            return $user->newsletterRecipients()->create($values);
+            // Its own transaction, a savepoint inside another, so PostgreSQL can go on after the unique violation
+            return DB::transaction(fn () => $user->newsletterRecipients()->create($values));
         } catch (UniqueConstraintViolationException) {
             return null;
         }

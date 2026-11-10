@@ -73,6 +73,11 @@ CSP_BILLING_HEADER=$(add_csp_sources "$CSP_BILLING_HEADER" frame-src "$PADDLE_FR
 CSP_BILLING_HEADER=$(add_csp_sources "$CSP_BILLING_HEADER" connect-src "$PADDLE_CONNECT_SOURCES")
 export CSP_BILLING_HEADER
 
+case "${DB_CONNECTION:-sqlite}" in
+    sqlite | pgsql) ;;
+    *) echo "DB_CONNECTION must be sqlite or pgsql." >&2; exit 1 ;;
+esac
+
 # Caddy trusts the same proxies as Laravel (TRUSTED_PROXIES), so it keeps their X-Forwarded-* headers
 case "${TRUSTED_PROXIES:-}" in
     "") CADDY_TRUSTED_PROXIES="private_ranges" ;;
@@ -85,8 +90,10 @@ export CADDY_TRUSTED_PROXIES
 cd /app || exit
 
 # Setup
-mkdir -p /app/storage/database
-touch /app/storage/database/database.sqlite
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+    mkdir -p /app/storage/database
+    touch /app/storage/database/database.sqlite
+fi
 mkdir -p /app/storage/framework/cache
 mkdir -p /app/storage/framework/sessions
 mkdir -p /app/storage/framework/testing

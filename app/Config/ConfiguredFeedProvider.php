@@ -103,7 +103,7 @@ class ConfiguredFeedProvider
         }
 
         Feed::query()->whereIn('id', $ids)->update([
-            'last_accessed_at' => now(),
+            'last_accessed_at' => time(),
         ]);
     }
 

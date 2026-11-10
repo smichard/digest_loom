@@ -301,14 +301,15 @@ class NewsletterController extends Controller
     {
         $edition = Newsletter::current($user);
         try {
-            $item = $edition->items()->create([
+            // Its own transaction, a savepoint inside another, so PostgreSQL can go on after the unique violation
+            $item = DB::transaction(fn () => $edition->items()->create([
                 'user_id' => $user->id,
                 'url' => $post->url,
                 'title' => $post->title,
                 'description' => Str::limit($post->description, NewsletterItem::DESCRIPTION_LENGTH),
                 'feed_name' => is_string($post->feed['name'] ?? null) ? $post->feed['name'] : '',
                 'position' => (int) $edition->items()->max('position') + 1,
-            ]);
+            ]));
         } catch (UniqueConstraintViolationException) {
             return response()->noContent();
         }

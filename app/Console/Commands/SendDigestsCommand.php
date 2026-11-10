@@ -13,6 +13,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 class SendDigestsCommand extends Command
 {
@@ -76,7 +77,8 @@ class SendDigestsCommand extends Command
         }
 
         try {
-            $delivery = $user->digestDeliveries()->create(['period_start' => $due, 'status' => DigestDelivery::PENDING]);
+            // Its own transaction, a savepoint inside another, so PostgreSQL can go on after the unique violation
+            $delivery = DB::transaction(fn () => $user->digestDeliveries()->create(['period_start' => $due, 'status' => DigestDelivery::PENDING]));
         } catch (UniqueConstraintViolationException) {
             return false;
         }

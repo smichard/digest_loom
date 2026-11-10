@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'default' => 'sqlite',
+    'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*
     |--------------------------------------------------------------------------
@@ -41,6 +41,21 @@ return [
             'database' => env('DB_DATABASE', storage_path('database/database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => true,
+        ],
+
+        // A DB_HOST starting with / is a socket directory, such as Cloud Run's /cloudsql/<instance connection name>
+        'pgsql' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'rss'),
+            'username' => env('DB_USERNAME', 'rss'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
         ],
 
     ],

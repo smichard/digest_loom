@@ -107,9 +107,10 @@ class PostViewController extends Controller
         $subFilter = function (Builder $where) use ($query, $escapedQuery, $since) {
             if ($query) {
                 $where->where(function (Builder $where) use ($escapedQuery) {
-                    // SQLite's LIKE only honours the backslash escapes with an explicit ESCAPE clause
-                    $where->whereRaw("title LIKE ? ESCAPE '\\'", ['%' . $escapedQuery . '%'])
-                        ->orWhereRaw("description LIKE ? ESCAPE '\\'", ['%' . $escapedQuery . '%']);
+                    // SQLite's LIKE only honours the backslash escapes with an explicit ESCAPE clause. lower() on both
+                    // sides makes it case-insensitive on PostgreSQL too, as SQLite's LIKE is for ASCII.
+                    $where->whereRaw("lower(title) LIKE lower(?) ESCAPE '\\'", ['%' . $escapedQuery . '%'])
+                        ->orWhereRaw("lower(description) LIKE lower(?) ESCAPE '\\'", ['%' . $escapedQuery . '%']);
                 });
             }
 

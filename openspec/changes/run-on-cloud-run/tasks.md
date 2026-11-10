@@ -2,9 +2,9 @@
 
 ## 1. PostgreSQL
 
-- [ ] 1.1 Read `DB_CONNECTION` (default `sqlite`) in `config/database.php`, add `php85-pdo_pgsql` to the image, and make `run.sh` stop on values other than `sqlite`/`pgsql` and create the SQLite file only for `sqlite` (design §1). Verify a container without `DB_CONNECTION` still uses the SQLite file, one with `DB_CONNECTION=mysql` stops with the spec's message, and one against a local `postgres:17` container starts and migrates
-- [ ] 1.2 Add a PostgreSQL service and a second `php artisan test` run with `DB_CONNECTION=pgsql` to `.github/workflows/tests.yml` and `.forgejo/workflows/phpunit.yml`, skipping the SQLite-specific backup tests on PostgreSQL (design §2). Verify the suite runs locally against a `postgres:17` container with `DB_CONNECTION=pgsql DB_HOST=127.0.0.1`
-- [ ] 1.3 Fix what the PostgreSQL run finds: make the post search `lower(...) LIKE lower(?)`, and adjust migrations and raw queries that PostgreSQL rejects (design §2). Verify the `database-backends` scenarios "Search ignores case" and "Fresh PostgreSQL database" with feature tests, and that the whole suite passes on both databases
+- [x] 1.1 Read `DB_CONNECTION` (default `sqlite`) in `config/database.php`, add `php85-pdo_pgsql` to the image, and make `run.sh` stop on values other than `sqlite`/`pgsql` and create the SQLite file only for `sqlite` (design §1). Verify a container without `DB_CONNECTION` still uses the SQLite file, one with `DB_CONNECTION=mysql` stops with the spec's message, and one against a local `postgres:17` container starts and migrates
+- [x] 1.2 Add a PostgreSQL service and a second `php artisan test` run with `DB_CONNECTION=pgsql` to `.github/workflows/tests.yml` and `.forgejo/workflows/phpunit.yml`, skipping the SQLite-specific backup tests on PostgreSQL (design §2). Verify the suite runs locally against a `postgres:17` container with `DB_CONNECTION=pgsql DB_HOST=127.0.0.1`
+- [x] 1.3 Fix what the PostgreSQL run finds: make the post search `lower(...) LIKE lower(?)`, and adjust migrations and raw queries that PostgreSQL rejects (design §2). Verify the `database-backends` scenarios "Search ignores case" and "Fresh PostgreSQL database" with feature tests, and that the whole suite passes on both databases
 
 ## 2. Sessions and cache
 

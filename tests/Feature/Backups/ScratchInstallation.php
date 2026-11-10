@@ -16,6 +16,10 @@ trait ScratchInstallation
 
     protected function createScratchInstallation(string $passphrase): void
     {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Built-in backups need SQLite.');
+        }
+
         $this->storage = sys_get_temp_dir() . '/rss-backup-test-' . bin2hex(random_bytes(6));
         File::ensureDirectoryExists($this->storage . '/app/public/thumbs');
         File::ensureDirectoryExists($this->storage . '/app/public/favicons');
@@ -41,6 +45,10 @@ trait ScratchInstallation
 
     protected function removeScratchInstallation(): void
     {
+        if (! isset($this->storage)) {
+            return;
+        }
+
         DB::purge('sqlite');
         File::deleteDirectory($this->storage);
     }
