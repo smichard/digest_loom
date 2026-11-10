@@ -199,6 +199,147 @@ If you'd like to build the image from scratch, instead of using the pre-built im
 docker build -f docker/Dockerfile .
 ```
 
+### Databases, shared storage and container roles
+
+Without the settings below, the image runs as one container with SQLite and a volume, as described above. They let it run as several containers that share a PostgreSQL database and a bucket, for example on [Google Cloud Run](#google-cloud-run).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DB_CONNECTION` | `sqlite` | `sqlite` (the file in `/app/storage/database`) or `pgsql`. Any other value stops the container |
+| `DB_HOST` | `127.0.0.1` | PostgreSQL host. A path starting with `/` is a socket directory, such as Cloud Run's `/cloudsql/<project>:<region>:<instance>` |
+| `DB_PORT` | `5432` | PostgreSQL port |
+| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `rss`, `rss`, empty | PostgreSQL database and user |
+| `SESSION_DRIVER` | `file` | `database` keeps sign-ins in the database, so every instance knows them |
+| `CACHE_DRIVER` | `file` | `database` shares rate limits and the locks that keep a feed from being refreshed twice |
+| `PUBLIC_STORAGE_DISK` | `local` | `s3` keeps thumbnails and favicons in an S3-compatible bucket instead of the volume |
+| `PUBLIC_STORAGE_BUCKET`, `PUBLIC_STORAGE_KEY`, `PUBLIC_STORAGE_SECRET` | | Bucket and access key, required with `s3` |
+| `PUBLIC_STORAGE_ENDPOINT` | `https://storage.googleapis.com` | S3 endpoint of the storage |
+| `PUBLIC_STORAGE_URL` | `<endpoint>/<bucket>` | Public address of the bucket, for example `https://img.example.com` for a CDN or own domain |
+| `CONTAINER_ROLE` | `all` | `all`, `web`, `worker` or `migrate`, see below |
+| `PORT` | empty | Port to listen on; wins over `SERVER_PORT`. Cloud Run sets it |
+| `SERVER_PORT` | `8080` | Port to listen on without `PORT`. Not 9000, which php-fpm uses inside the container |
+
+PostgreSQL starts empty: nothing is copied from an existing SQLite file. With `PUBLIC_STORAGE_DISK=s3` the bucket must be readable by everyone, since pages, the starred posts feed and newsletters link the images there directly, and the Content Security Policy allows images from the origin of `PUBLIC_STORAGE_URL`. The images are the same ones the site shows anyway. Don't let everyone list the bucket.
+
+`CONTAINER_ROLE` decides what a container runs:
+
+| Role | Runs | Migrations | `APP_KEY` |
+|---|---|---|---|
+| `all` | Web server, queue worker and scheduler (cron) | At start | From the environment, or generated into `/app/storage/app.key` |
+| `web` | Web server | No | Required |
+| `worker` | Queue worker and the scheduler (`schedule:work`), and a web server that answers only `/up` | No | Required |
+| `migrate` | The migrations, then exits with their status | Yes | Required |
+
+The split roles have no volume to keep a generated key in, so they stop at start without `APP_KEY`. Run exactly one `worker`, otherwise scheduled tasks run more than once. Run the `migrate` role once per release, before the new `web` and `worker` containers start.
+
+Built-in backups need SQLite. On PostgreSQL, use the database service's backups, see [Offsite Backups](#offsite-backups).
+
+## Google Cloud Run
+
+The image runs on Cloud Run with Cloud SQL for PostgreSQL and a Cloud Storage bucket: a job runs the migrations, one `worker` service works the queue and the schedule, and a `web` service serves the site. The commands below use the region `europe-west3` and the names `rss`, `rss-images` and `rss-app`; replace `PROJECT` with your project ID.
+
+Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to an Artifact Registry repository, or create a remote repository there that mirrors `ghcr.io/smichard/rss-feed`. Below, `IMAGE` stands for the image in Artifact Registry.
+
+1. **Database.** Create a Cloud SQL instance with automated backups and point-in-time recovery, a database and a user:
+
+   ```shell
+   gcloud sql instances create rss --database-version=POSTGRES_17 --edition=ENTERPRISE --tier=db-g1-small \
+       --region=europe-west3 --backup-start-time=03:00 --enable-point-in-time-recovery
+   gcloud sql databases create rss --instance=rss
+   gcloud sql users create rss --instance=rss --password="$(openssl rand -base64 24)"
+   ```
+
+   Keep the password for the next step.
+
+2. **Service account.** Create one for the services and the job, and let it connect to Cloud SQL and read the secrets:
+
+   ```shell
+   gcloud iam service-accounts create rss-app
+   gcloud projects add-iam-policy-binding PROJECT --member=serviceAccount:rss-app@PROJECT.iam.gserviceaccount.com --role=roles/cloudsql.client
+   gcloud projects add-iam-policy-binding PROJECT --member=serviceAccount:rss-app@PROJECT.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+   ```
+
+3. **Bucket.** Create it with uniform access and versioning, let everyone read the objects, give the service account write access, and create HMAC keys for the S3 API:
+
+   ```shell
+   gcloud storage buckets create gs://rss-images --location=europe-west3 --uniform-bucket-level-access
+   gcloud storage buckets update gs://rss-images --versioning
+   gcloud storage buckets add-iam-policy-binding gs://rss-images --member=allUsers --role=roles/storage.objectViewer
+   gcloud storage buckets add-iam-policy-binding gs://rss-images --member=serviceAccount:rss-app@PROJECT.iam.gserviceaccount.com --role=roles/storage.objectAdmin
+   gcloud storage hmac create rss-app@PROJECT.iam.gserviceaccount.com
+   ```
+
+   The last command prints an access ID and a secret.
+
+4. **Secrets.** Store the application key, the database password and the HMAC secret in Secret Manager. Add the Paddle keys, the mail password and other secrets the same way:
+
+   ```shell
+   docker run --rm IMAGE php85 artisan key:generate --show | tr -d '\n' | gcloud secrets create rss-app-key --data-file=-
+   printf '%s' '<database password>' | gcloud secrets create rss-db-password --data-file=-
+   printf '%s' '<HMAC secret>' | gcloud secrets create rss-images-secret --data-file=-
+   ```
+
+5. **Settings.** Put the settings every container shares into `rss.yaml`:
+
+   ```yaml
+   DB_CONNECTION: pgsql
+   DB_HOST: /cloudsql/PROJECT:europe-west3:rss
+   DB_DATABASE: rss
+   DB_USERNAME: rss
+   SESSION_DRIVER: database
+   CACHE_DRIVER: database
+   PUBLIC_STORAGE_DISK: s3
+   PUBLIC_STORAGE_BUCKET: rss-images
+   PUBLIC_STORAGE_KEY: <HMAC access ID>
+   # Cloud Run's front end reaches the container from Google's addresses; the port is reachable only through it
+   TRUSTED_PROXIES: "*"
+   APP_URL: https://rss.example.com
+   AUTH_USERNAME: barry
+   AUTH_PASSWORD_HASH: "$2y$12$..."
+   ```
+
+   Each role gets a copy with its `CONTAINER_ROLE`, since gcloud takes either an env file or single variables:
+
+   ```shell
+   for role in migrate worker web; do { cat rss.yaml; echo "CONTAINER_ROLE: $role"; } > rss-$role.yaml; done
+   ```
+
+   The services and the job share the image, the service account, the Cloud SQL connection and the secrets:
+
+   ```shell
+   COMMON="--image=IMAGE --region=europe-west3 --service-account=rss-app@PROJECT.iam.gserviceaccount.com \
+       --set-cloudsql-instances=PROJECT:europe-west3:rss \
+       --set-secrets=APP_KEY=rss-app-key:latest,DB_PASSWORD=rss-db-password:latest,PUBLIC_STORAGE_SECRET=rss-images-secret:latest"
+   ```
+
+6. **Migrations.** Create the job and run it:
+
+   ```shell
+   gcloud run jobs create rss-migrate $COMMON --env-vars-file=rss-migrate.yaml --max-retries=0
+   gcloud run jobs execute rss-migrate --region=europe-west3 --wait
+   ```
+
+7. **Worker.** Exactly one instance, with the CPU always allocated, so the queue and the schedule keep running between requests. It answers only `/up` and needs no public access:
+
+   ```shell
+   gcloud run deploy rss-worker $COMMON --env-vars-file=rss-worker.yaml \
+       --min-instances=1 --max-instances=1 --no-cpu-throttling --ingress=internal --no-allow-unauthenticated
+   ```
+
+8. **Web.** One instance kept warm avoids cold starts; Cloud Run adds more under load:
+
+   ```shell
+   gcloud run deploy rss-web $COMMON --env-vars-file=rss-web.yaml --min-instances=1 --allow-unauthenticated
+   ```
+
+   Map your domain to `rss-web` and set `APP_URL` to it.
+
+For each release: update the job's image (`gcloud run jobs update rss-migrate --image=IMAGE --region=europe-west3`) and run it, then deploy the worker and the web service with the new image. To roll back, deploy the previous image.
+
+**Backups.** The built-in backups are off on PostgreSQL. Cloud SQL's automated backups and point-in-time recovery cover the database; restore one with `gcloud sql backups restore <backup id> --restore-instance=rss` or clone the instance to a point in time with `gcloud sql instances clone rss rss-restored --point-in-time=<timestamp>`. Object versioning on the bucket keeps deleted and replaced images. Keep the secrets: without `APP_KEY` the saved AI keys can't be read.
+
+**Health.** The health report's disk check measures the container's own disk, which on Cloud Run is the instance's memory, so it says little there.
+
 ## Feed Configuration
 
 Each user manages their own feed list on the settings page under Settings → Feeds (`/settings/feeds`). A new user starts without feeds, and the home page links to this menu until the first feed is saved.
@@ -792,6 +933,8 @@ The `Server` and `X-Powered-By` headers are removed. With a manual install, set 
 
 The billing checkout page `/billing/pay` alone gets a wider policy that also allows Paddle.js: `https://cdn.paddle.com` in `script-src`, `https://buy.paddle.com https://sandbox-buy.paddle.com` in `frame-src` and `https://*.paddle.com` in `connect-src`. They are added after `CSP_EXTRA`, so they stay even when `CSP_EXTRA` replaces one of these directives. Paddle publishes no official list; if a future Paddle.js needs another source, the browser console of the checkout page names it, and `CSP_EXTRA` can add it (it then applies to every page).
 
+With `PUBLIC_STORAGE_DISK=s3`, `img-src` also allows the origin of `PUBLIC_STORAGE_URL`, for example `img-src 'self' data: https://storage.googleapis.com`. It is added before `CSP_EXTRA`, so a `CSP_EXTRA` that replaces `img-src` must name it as well.
+
 **`CSP_EXTRA`** adds directives to the policy, or replaces a directive of the same name. It must start with `; `. For example, to show images from a CDN:
 
 ```shell
@@ -946,6 +1089,8 @@ To rotate the application key:
 ## Offsite Backups
 
 The container can make encrypted backups to S3-compatible object storage, such as Hetzner Object Storage, Backblaze B2, AWS S3 or a self-hosted S3 service. Backups are off until you set the bucket, its access key and secret, and a passphrase.
+
+They copy the SQLite file, so they are available only with SQLite. With `DB_CONNECTION=pgsql` nothing is scheduled, the admin console shows no Backups tab, and `rss:backup`, `rss:backup:verify` and `rss:backup:restore` stop with "Built-in backups need SQLite. On PostgreSQL, use the database service's backups." `rss:backup:list` still lists the bucket. See [Google Cloud Run](#google-cloud-run) for Cloud SQL's backups.
 
 | Variable | Default | Meaning |
 |---|---|---|

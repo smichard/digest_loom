@@ -27,7 +27,7 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 Document in README and `.env.example`: `DB_CONNECTION` and the `DB_*` settings, `SESSION_DRIVER`/`CACHE_DRIVER`, the `PUBLIC_STORAGE_*` settings, `CONTAINER_ROLE` and `PORT`, backups on PostgreSQL, and a "Google Cloud Run" section with the Cloud SQL instance, bucket with HMAC keys and public read, Secret Manager, the migrate job, the worker service (min = max = 1, CPU always allocated), the web service and `TRUSTED_PROXIES=*` (design §7, Migration Plan). Verify every variable matches the config files and `run.sh`
+- [x] 6.1 Document in README and `.env.example`: `DB_CONNECTION` and the `DB_*` settings, `SESSION_DRIVER`/`CACHE_DRIVER`, the `PUBLIC_STORAGE_*` settings, `CONTAINER_ROLE` and `PORT`, backups on PostgreSQL, and a "Google Cloud Run" section with the Cloud SQL instance, bucket with HMAC keys and public read, Secret Manager, the migrate job, the worker service (min = max = 1, CPU always allocated), the web service and `TRUSTED_PROXIES=*` (design §7, Migration Plan). Verify every variable matches the config files and `run.sh`
 
 ## 7. Checks
 
