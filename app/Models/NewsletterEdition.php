@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * A numbered edition of a user's newsletter. The one draft is the current edition; sending freezes it with a
+ * snapshot of its template values and items and the documents rendered from them.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property int $number
+ * @property string $status
+ * @property string $subject
+ * @property string $free_text
+ * @property int|null $template_id
+ * @property array{template: array<string, string>, items: array<int, array<string, string>>}|null $snapshot
+ * @property string|null $html
+ * @property string|null $text
+ * @property Carbon|null $sent_at
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ * @property-read User $user
+ * @property-read NewsletterTemplate|null $template
+ * @property-read Collection<int, NewsletterItem> $items
+ * @property-read Collection<int, NewsletterDelivery> $deliveries
+ */
+class NewsletterEdition extends Model
+{
+    public const string DRAFT = 'draft';
+    public const string SENT = 'sent';
+
+    public const int MAX_FREE_TEXT = 5000;
+
+    protected $fillable = ['user_id', 'number', 'status', 'subject', 'free_text', 'template_id', 'snapshot', 'html', 'text', 'sent_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'number' => 'integer',
+            'snapshot' => 'array',
+            'sent_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<NewsletterTemplate, $this>
+     */
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(NewsletterTemplate::class);
+    }
+
+    /**
+     * The links in the order they were added.
+     * @return HasMany<NewsletterItem, $this>
+     */
+    public function items(): HasMany
+    {
+        $items = $this->hasMany(NewsletterItem::class, 'edition_id');
+        $items->getQuery()->orderBy('position')->orderBy('id');
+
+        return $items;
+    }
+
+    /**
+     * @return HasMany<NewsletterDelivery, $this>
+     */
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(NewsletterDelivery::class, 'edition_id');
+    }
+}

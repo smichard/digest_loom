@@ -54,6 +54,7 @@ The following features are built into the application:
 - Starred / read-later posts, stored on the server per user and shared by all of that user's devices. They survive old posts being pruned.
 - RSS feed of each user's starred posts at a personal `/favorites?token=…` URL (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
 - Share list for starred posts with AI-drafted, editable posts for Bluesky, LinkedIn, Mastodon and Threads (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
+- Optional newsletter: bundle share list posts into numbered editions with your own text and template, and send them to recipients who confirmed by email (see [Newsletter](#newsletter)).
 - Ready-to-use docker image.
 - Mobile screen compatible.
 - Built-in support to prune old post data, on by default after 90 days.
@@ -309,6 +310,9 @@ HSTS_MAX_AGE=31536000
 # Email digests of new posts, see the Email Digest section.
 # DIGEST_ENABLED=true
 
+# Newsletters curated from the share list, see the Newsletter section.
+# NEWSLETTER_ENABLED=true
+
 # Selling plans through Paddle (SaaS only), see the Billing section.
 # BILLING_ENABLED=true
 
@@ -498,6 +502,27 @@ DIGEST_ENABLED=true
 - The AI summary uses the user's own provider and key from the Social Media menu and counts as one of their [daily AI generations](#limits). When the provider fails or no generation is left, the digest goes out without it.
 - Every digest has an unsubscribe link that works without signing in: it opens a page with a "Turn off digest" button, so link scanners that open links don't unsubscribe anyone. The link is signed with the application key and never expires; changing `APP_KEY` makes the links in older digests invalid. Each digest also has the `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail clients can offer one-click unsubscribing.
 - Deliverability: send through a proper mail provider (Postmark, SES, Mailgun or your provider's SMTP) with SPF, DKIM and DMARC set up for the `MAIL_FROM_ADDRESS` domain. Bounces and complaints are left to the mail provider's suppression list.
+
+## Newsletter
+
+Users can bundle posts from their share list into a newsletter of numbered editions, add a few words of their own, and send each edition to recipients who confirmed by email. Newsletters are off until you turn them on for the installation and [email](#email) is configured:
+
+```bash
+NEWSLETTER_ENABLED=true
+# Pending and confirmed recipients per user
+NEWSLETTER_MAX_RECIPIENTS=500
+# Confirmation mails per user within 24 hours, resends included
+NEWSLETTER_INVITES_PER_DAY=50
+# Edition messages per minute for the whole installation
+NEWSLETTER_SEND_PER_MINUTE=60
+```
+
+- Users then get a **Newsletter** link in the sidebar, an **Add to newsletter** button on each share list entry and a **Newsletter** settings menu for templates (up to four: title, header and footer text, accent colour, links as a list or as cards with pictures) and recipients. Turning newsletters off hides all of this and keeps the data.
+- Each link is in at most one of a user's editions. Sending freezes an edition: it stays viewable as it was sent, also after its template changes, and the next edition starts empty. **Enhance with AI** rewrites the free text with the user's own provider and counts as one of their [daily AI generations](#limits).
+- **Consent:** recipients are added by the user, never through a public sign-up. Each new address gets a confirmation mail, and only the button on the linked page confirms, so link scanners don't. Links expire after 7 days. The app stores when each recipient was invited, confirmed and unsubscribed, and these times are part of the user's data export. Every edition has a personal unsubscribe link and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing. An address that unsubscribed stays suppressed for that user's newsletter, also after it is removed and added again; the suppression keeps only a keyed hash of the address. The unsubscribe links keep working while newsletters are turned off, and changing `APP_KEY` makes the links in older editions and the suppression hashes invalid.
+- **Content and imprint:** the content, and whether an edition needs an imprint, are the sending user's responsibility. Users can put a sign-off and their imprint into a template's footer text, which every edition with that template shows above the unsubscribe link.
+- **Sender and deliverability:** messages are sent from `MAIL_FROM_ADDRESS`, with the template's newsletter title as sender name, and replies go to the user's verified email, which is required to send. Each recipient gets their own message. There are no tracking pixels and no rewritten links. Use a proper mail provider (Postmark, SES, Mailgun or your provider's SMTP) with SPF, DKIM and DMARC for the `MAIL_FROM_ADDRESS` domain, check that its terms allow sending newsletters on behalf of your users, and watch its bounce and complaint rates. Double opt-in, the invitation limit and suppression keep the feature from being usable for spam.
+- **Queue:** messages are sent by the queue worker from a separate `newsletter` queue, at most `NEWSLETTER_SEND_PER_MINUTE` per minute. The Docker image's worker runs `queue:work --queue=default,newsletter`, so feed refreshes, share texts and account mail always come first. In a manual install, start the worker with the same `--queue` option, otherwise no edition leaves. Each recipient gets an edition at most once, also when a job runs twice; a message that failed after its retries is shown as failed on the edition and is not sent again.
 
 ## Settings
 

@@ -8,12 +8,16 @@ use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
 use App\Limits\Quota;
 use App\Limits\QuotaExceeded;
+use App\Models\NewsletterEdition;
 use App\Models\SharedPost;
 use App\Models\ShareText;
 use App\Models\StarredPost;
+use App\Models\User;
+use App\Newsletter\Newsletters;
 use App\Share\Network;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -38,11 +42,15 @@ class SharePostController extends Controller
         $left = $this->quota->generationsLeft($user);
         $hasAi = Entitlements::for($user)->has('ai');
 
+        $inNewsletter = Newsletters::available() ? $this->newsletterStates($user) : null;
+
         // The texts of every network, also of deselected ones: the view shows those of the selected networks
         $posts = $user->sharedPosts()->with('texts')->orderByDesc('shared_at')->orderByDesc('id')->get()
             ->map(fn (SharedPost $post) => [
                 ...$post->toArray(),
                 'texts' => (object) $post->texts->mapWithKeys(fn (ShareText $text) => [$text->network->value => $text->toArray()])->all(),
+                // Null without newsletters; else whether, and in which edition, the post is in the newsletter
+                'newsletter' => $inNewsletter === null ? null : ($inNewsletter[$post->url] ?? ['state' => null, 'edition' => null]),
             ]);
 
         return Inertia::render('Share', [
@@ -167,6 +175,28 @@ class SharePostController extends Controller
         }
 
         return response()->noContent();
+    }
+
+    /**
+     * The newsletter state of each link in any of the user's editions, by URL: "current" for the draft, "sent"
+     * with the edition's number otherwise.
+     * @return array<string, array{state: string, edition: int}>
+     */
+    protected function newsletterStates(User $user): array
+    {
+        $states = [];
+        $rows = DB::table('newsletter_items')
+            ->join('newsletter_editions', 'newsletter_editions.id', '=', 'newsletter_items.edition_id')
+            ->where('newsletter_items.user_id', $user->id)
+            ->get(['newsletter_items.url', 'newsletter_editions.status', 'newsletter_editions.number']);
+        foreach ($rows as $row) {
+            $states[(string) $row->url] = [
+                'state' => $row->status === NewsletterEdition::DRAFT ? 'current' : 'sent',
+                'edition' => (int) $row->number,
+            ];
+        }
+
+        return $states;
     }
 
     protected function findOrFail(string $url): SharedPost

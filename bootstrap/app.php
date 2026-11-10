@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::class,
             \App\Http\Middleware\SecureRequestDefaults::class,
         ]);
+        $middleware->alias([
+            'newsletter.available' => \App\Http\Middleware\EnsureNewslettersAvailable::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // To the error tracker as well when SENTRY_DSN is set; the log gets every exception as before

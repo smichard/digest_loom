@@ -118,6 +118,50 @@ class User extends Authenticatable
     }
 
     /**
+     * The user's newsletter templates, in their order.
+     * @return HasMany<NewsletterTemplate, $this>
+     */
+    public function newsletterTemplates(): HasMany
+    {
+        $templates = $this->hasMany(NewsletterTemplate::class);
+        $templates->getQuery()->orderBy('position')->orderBy('id');
+
+        return $templates;
+    }
+
+    /**
+     * @return HasMany<NewsletterEdition, $this>
+     */
+    public function newsletterEditions(): HasMany
+    {
+        return $this->hasMany(NewsletterEdition::class);
+    }
+
+    /**
+     * @return HasMany<NewsletterItem, $this>
+     */
+    public function newsletterItems(): HasMany
+    {
+        return $this->hasMany(NewsletterItem::class);
+    }
+
+    /**
+     * @return HasMany<NewsletterRecipient, $this>
+     */
+    public function newsletterRecipients(): HasMany
+    {
+        return $this->hasMany(NewsletterRecipient::class);
+    }
+
+    /**
+     * @return HasMany<NewsletterSuppression, $this>
+     */
+    public function newsletterSuppressions(): HasMany
+    {
+        return $this->hasMany(NewsletterSuppression::class);
+    }
+
+    /**
      * The account's Paddle subscription, when it ever had one.
      * @return HasOne<Subscription, $this>
      */

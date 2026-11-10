@@ -4,7 +4,9 @@ namespace Tests\Feature\Auth;
 
 use App\Auth\LoginMethods;
 use App\Http\Controllers\DigestUnsubscribeController;
+use App\Http\Controllers\NewsletterLinkController;
 use App\Models\AccountToken;
+use App\Models\NewsletterRecipient;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,10 +20,10 @@ final class RouteProtectionTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Routes that work without a session. /favorites checks its own token, the email links theirs, the unsubscribe
-     * link and Paddle's webhook their signature.
+     * Routes that work without a session. /favorites checks its own token, the email links and the newsletter
+     * confirmation theirs, the unsubscribe links and Paddle's webhook their signature.
      */
-    protected const array PUBLIC_ROUTES = ['login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}', 'billing/paddle/webhook'];
+    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}', 'billing/paddle/webhook'];
 
     public static function protectedRoutes(): array
     {
@@ -58,6 +60,21 @@ final class RouteProtectionTest extends TestCase
             'customer portal' => ['GET', '/billing/portal'],
             'change plan' => ['POST', '/billing/change'],
             'plan menu' => ['GET', '/settings/plan'],
+            'newsletter' => ['GET', '/newsletter'],
+            'save newsletter' => ['PUT', '/newsletter'],
+            'newsletter preview' => ['GET', '/newsletter/preview'],
+            'newsletter enhance' => ['POST', '/newsletter/enhance'],
+            'newsletter add link' => ['POST', '/newsletter/items'],
+            'newsletter remove link' => ['DELETE', '/newsletter/items'],
+            'newsletter send' => ['POST', '/newsletter/send'],
+            'newsletter edition' => ['GET', '/newsletter/editions/1'],
+            'newsletter edition view' => ['GET', '/newsletter/editions/1/view'],
+            'newsletter menu' => ['GET', '/settings/newsletter'],
+            'newsletter save template' => ['PUT', '/settings/newsletter/templates'],
+            'newsletter delete template' => ['DELETE', '/settings/newsletter/templates/1'],
+            'newsletter add recipients' => ['POST', '/settings/newsletter/recipients'],
+            'newsletter resend' => ['POST', '/settings/newsletter/recipients/1/resend'],
+            'newsletter remove recipient' => ['DELETE', '/settings/newsletter/recipients/1'],
             'logout' => ['POST', '/logout'],
             'admin console' => ['GET', '/admin'],
             'admin audit log' => ['GET', '/admin/audit'],
@@ -146,6 +163,23 @@ final class RouteProtectionTest extends TestCase
         $token = AccountToken::issue(AccountToken::SIGN_IN, 'alice@example.com');
 
         $this->get('/auth/email/' . $token)->assertOk()->assertInertia(fn (Assert $page) => $page->component('EmailLink'));
+    }
+
+    public function test_newsletter_links(): void
+    {
+        config(['newsletter.enabled' => true, 'mail.configured' => true, 'app.url' => 'https://news.example']);
+        $user = User::factory()->create();
+        $token = str_repeat('ab', 32);
+        $recipient = $user->newsletterRecipients()->create(['email' => 'a@example.com', 'status' => NewsletterRecipient::PENDING, 'token_hash' => hash('sha256', $token), 'token_expires_at' => now()->addDay()]);
+
+        $this->get('/newsletter/confirm/' . $token)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('EmailLink')->where('purpose', 'newsletter_confirm')->where('error', null));
+        $this->get(substr(NewsletterLinkController::unsubscribeUrl($recipient), strlen('https://news.example')))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('EmailLink')->where('purpose', 'newsletter_unsubscribe')->where('error', null));
+        $this->get('/newsletter')->assertRedirect(url('login'));
+        $this->assertGuest();
     }
 
     public function test_digest_unsubscribe_page_needs_no_session(): void

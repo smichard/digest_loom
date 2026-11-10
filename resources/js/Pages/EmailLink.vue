@@ -3,16 +3,16 @@
         <div class="w-full max-w-sm">
             <h1 class="text-xl font-bold text-black dark:text-gray-300 mb-6">{{ text.title }}</h1>
 
-            <!-- Done: only a digest unsubscribe ends on this page -->
+            <!-- Done: a digest unsubscribe, a newsletter confirmation or a newsletter unsubscribe ends on this page -->
             <template v-if="done">
                 <p class="mb-4 text-gray-700 dark:text-gray-400" role="status">{{ done }}</p>
-                <a :href="text.back" class="font-bold text-black dark:text-gray-300 hover:underline">{{ text.backLabel }}</a>
+                <a v-if="text.back" :href="text.back" class="font-bold text-black dark:text-gray-300 hover:underline">{{ text.backLabel }}</a>
             </template>
 
             <!-- Expired or used link, address not allowed, a link of another account, or a tampered unsubscribe link -->
             <template v-else-if="failure">
                 <p class="mb-4 text-sm text-red-600 dark:text-red-400" role="alert">{{ failure }}</p>
-                <a :href="text.back" class="font-bold text-black dark:text-gray-300 hover:underline">{{ text.backLabel }}</a>
+                <a v-if="text.back" :href="text.back" class="font-bold text-black dark:text-gray-300 hover:underline">{{ text.backLabel }}</a>
             </template>
 
             <!-- Only this form uses up the link, so mail scanners that open it don't -->
@@ -38,12 +38,16 @@
         sign_in: {title: 'Sign in', question: 'Sign in as', button: 'Sign in', back: 'login', backLabel: 'Back to sign in'},
         email_change: {title: 'Confirm your email', question: 'Use this email for your account:', button: 'Confirm', back: 'settings/account', backLabel: 'Back to the settings'},
         digest_unsubscribe: {title: 'Unsubscribe', question: 'Turn off your email digest?', button: 'Turn off digest', back: 'settings/digest', backLabel: 'Go to the digest settings'},
+        // Newsletter recipients have no account here, so there is nowhere to go back to
+        newsletter_confirm: {title: 'Confirm subscription', question: 'Receive this newsletter at', button: 'Confirm subscription', back: null},
+        newsletter_unsubscribe: {title: 'Unsubscribe', question: 'Stop receiving this newsletter?', button: 'Unsubscribe', back: null},
     };
 
     export default {
         props: {
             // "sign_in" for a sign-in link, "email_change" for the confirmation of a new address, "digest_unsubscribe"
-            // for a digest's unsubscribe link
+            // for a digest's unsubscribe link, "newsletter_confirm" and "newsletter_unsubscribe" for a newsletter
+            // recipient's links
             purpose: {
                 type: String,
                 default: 'sign_in',

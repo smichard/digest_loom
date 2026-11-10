@@ -11,11 +11,13 @@ use App\Monitoring\ErrorReporter;
 use App\Net\AddressPolicy;
 use App\Net\DnsResolver;
 use App\Net\SystemDnsResolver;
+use App\Newsletter\Newsletters;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Inertia\Inertia;
 use LogicException;
 
 class AppServiceProvider extends ServiceProvider
@@ -62,6 +64,9 @@ class AppServiceProvider extends ServiceProvider
 
         ErrorReporter::listenToQueue();
 
+        // Whether the sidebar, the settings menu and the share list offer the newsletter
+        Inertia::share('newsletter', fn () => Newsletters::available());
+
         // Requests per minute per signed-in user, or per client IP without a session (config/limits.php, 0 = unlimited)
         RateLimiter::for('read', fn (Request $request) => self::perMinute(config('limits.rate.read'), $request->user()?->id ?: $request->ip()));
         RateLimiter::for('write', fn (Request $request) => self::perMinute(config('limits.rate.write'), $request->user()?->id ?: $request->ip()));
@@ -70,6 +75,8 @@ class AppServiceProvider extends ServiceProvider
             config('limits.rate.feed'),
             'feed:' . sha1(is_string($request->query('token')) ? $request->query('token') : '') . ':' . $request->ip(),
         ));
+        // Newsletter messages across the installation, so a large list doesn't trip the mail provider
+        RateLimiter::for('newsletter-mail', fn () => Limit::perMinute(max(1, (int) config('newsletter.send_per_minute'))));
         // Per IP, like the starred feed
         RateLimiter::for('health', fn (Request $request) => self::perMinute(config('limits.rate.feed'), 'health:' . $request->ip()));
     }

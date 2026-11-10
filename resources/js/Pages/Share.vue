@@ -67,6 +67,9 @@
                                 :disabled="textStatus(post, network) !== 'ready' || !text(post, network).text.trim()"
                                 class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
                                 @click="shareOn(post, network)">Share on {{ network.label }}</button>
+                        <button v-if="newsletterButton(post)" type="button" :disabled="entry(post).busy || newsletterButton(post).disabled"
+                                class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
+                                @click="addToNewsletter(post)">{{ newsletterButton(post).label }}</button>
                         <button type="button" :disabled="entry(post).busy"
                                 class="flex items-center gap-1.5 rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
                                 @click="remove(post)">
@@ -86,6 +89,7 @@
     import Post from "../Parts/Post.vue";
     import {requestJson} from "../http";
     import {shareUrl} from "../shareTargets";
+    import {newsletterButton} from "../newsletter";
 
     const SAVE_DELAY_MS = 800;
     const POLL_INTERVAL_MS = 3000;
@@ -247,6 +251,22 @@
                     router.reload({only: ['posts', 'generations']});
                 } else {
                     this.setStatus(entry, result.data?.message || 'Generating failed. Please try again.', true);
+                }
+            },
+            // Null when the installation has no newsletters
+            newsletterButton(post) {
+                return this.$page.props.newsletter ? newsletterButton(post.newsletter) : null;
+            },
+            async addToNewsletter(post) {
+                const entry = this.entry(post);
+                entry.busy = true;
+                const result = await requestJson('POST', 'newsletter/items', {url: post.url});
+                entry.busy = false;
+                if (result.ok) {
+                    this.setStatus(entry, '');
+                    router.reload({only: ['posts']});
+                } else {
+                    this.setStatus(entry, result.data?.message || 'Adding failed. Please try again.', true);
                 }
             },
             async remove(post) {

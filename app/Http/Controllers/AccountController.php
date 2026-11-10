@@ -7,6 +7,10 @@ use App\Billing\Billing;
 use App\Billing\BillingException;
 use App\Config\AppSettings;
 use App\Models\DigestDelivery;
+use App\Models\NewsletterEdition;
+use App\Models\NewsletterItem;
+use App\Models\NewsletterRecipient;
+use App\Models\NewsletterTemplate;
 use App\Models\SharedPost;
 use App\Models\ShareText;
 use App\Models\StarredPost;
@@ -43,7 +47,7 @@ class AccountController extends Controller
 
     /**
      * Download a copy of the signed-in user's data as JSON, including the digest settings, the history of sent
-     * digests and the subscription. Secrets (the AI API key, the feed token, sign-in and
+     * digests, the subscription and the newsletter. Secrets (the AI API key, the feed token, sign-in and
      * session tokens) and image files are not part of it. The quotas keep it small enough to build in memory.
      */
     public function export(Request $request, AppSettings $settings): JsonResponse
@@ -93,6 +97,7 @@ class AccountController extends Controller
                 'sent_at' => $delivery->sent_at?->toIso8601String(),
             ])->all(),
             'subscription' => $this->subscription($user->subscription()->first()),
+            'newsletter' => $this->newsletter($user),
         ];
 
         $name = Str::slug((string) config('app.name')) . '-export-' . now()->format('Y-m-d') . '.json';
@@ -129,6 +134,39 @@ class AccountController extends Controller
         $request->session()->regenerateToken();
 
         return response()->json(['redirect' => url('login')]);
+    }
+
+    /**
+     * The newsletter's templates, editions with their links (without the rendered documents) and recipients with
+     * their consent times.
+     * @return array<string, mixed>
+     */
+    protected function newsletter(User $user): array
+    {
+        return [
+            'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => $template->values())->all(),
+            'editions' => $user->newsletterEditions()->with(['items', 'template'])->orderBy('number')->get()->map(fn (NewsletterEdition $edition) => [
+                'number' => $edition->number,
+                'status' => $edition->status,
+                'subject' => $edition->subject,
+                'free_text' => $edition->free_text,
+                // A sent edition's template as it was sent, the draft's by name
+                'template' => $edition->snapshot['template'] ?? $edition->template?->name,
+                'sent_at' => $edition->sent_at?->toIso8601String(),
+                'links' => $edition->snapshot['items'] ?? $edition->items->map(fn (NewsletterItem $item) => [
+                    'url' => $item->url,
+                    'title' => $item->title,
+                    'description' => $item->description,
+                    'feed_name' => $item->feed_name,
+                ])->all(),
+            ])->all(),
+            'recipients' => $user->newsletterRecipients()->orderBy('email')->get()->map(fn (NewsletterRecipient $recipient) => [
+                'email' => $recipient->email,
+                'status' => $recipient->status,
+                'confirmed_at' => $recipient->confirmed_at?->toIso8601String(),
+                'unsubscribed_at' => $recipient->unsubscribed_at?->toIso8601String(),
+            ])->all(),
+        ];
     }
 
     /**

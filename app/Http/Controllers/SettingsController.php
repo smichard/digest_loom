@@ -9,7 +9,11 @@ use App\Billing\Plan;
 use App\Config\AppSettings;
 use App\Digest\Digests;
 use App\Limits\Quota;
+use App\Newsletter\NewsletterRecipients;
+use App\Newsletter\Newsletters;
 use App\Models\Feed;
+use App\Models\NewsletterRecipient;
+use App\Models\NewsletterTemplate;
 use App\Models\User;
 use App\Models\UserFeed;
 use App\Share\Network;
@@ -38,6 +42,7 @@ class SettingsController extends Controller
     public function show(AppSettings $settings, string $section = 'general')
     {
         abort_if($section === 'digest' && !Digests::available(), 404);
+        abort_if($section === 'newsletter' && !Newsletters::available(), 404);
         abort_if($section === 'plan' && !Billing::active(), 404);
 
         return Inertia::render('Settings', [
@@ -74,6 +79,8 @@ class SettingsController extends Controller
             ],
             // Null when the installation has no digests, then the menu is not shown
             'digest' => Digests::available() ? $this->digest($settings) : null,
+            // Only on the Newsletter menu itself
+            'newsletter_menu' => $section === 'newsletter' ? $this->newsletterMenu() : null,
             // Whether the Plan menu is shown; its values (with Paddle's prices) only on the Plan menu itself
             'billing' => Billing::active(),
             'plan' => $section === 'plan' ? $this->plan() : null,
@@ -504,6 +511,39 @@ class SettingsController extends Controller
             // The upgrade note when the user's plan has no digest
             'upgrade' => $this->planNote('digest', Plan::digestMessage()),
             'email_verified' => $user instanceof User && $user->email !== null && $user->email_verified_at !== null,
+        ];
+    }
+
+    /**
+     * The Newsletter menu's values: the templates and the recipients.
+     * @return array<string, mixed>
+     */
+    protected function newsletterMenu(): array
+    {
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            abort(401);
+        }
+
+        return [
+            'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => [
+                'id' => $template->id,
+                ...$template->values(),
+            ])->all(),
+            'max_templates' => NewsletterTemplate::MAX,
+            'recipients' => $user->newsletterRecipients()->orderBy('email')->get()->map(fn (NewsletterRecipient $recipient) => [
+                'id' => $recipient->id,
+                'email' => $recipient->email,
+                'status' => $recipient->status,
+                'invited_at' => $recipient->last_invited_at?->toIso8601String(),
+                'confirmed_at' => $recipient->confirmed_at?->toIso8601String(),
+                'unsubscribed_at' => $recipient->unsubscribed_at?->toIso8601String(),
+                // When a pending recipient can get the confirmation again; null when now
+                'resend_at' => $recipient->status === NewsletterRecipient::PENDING && NewsletterRecipients::nextResendAt($recipient)?->isFuture()
+                    ? NewsletterRecipients::nextResendAt($recipient)?->toIso8601String() : null,
+            ])->all(),
+            'max_recipients' => (int) config('newsletter.max_recipients'),
+            'default_template' => NewsletterTemplate::DEFAULT,
         ];
     }
 

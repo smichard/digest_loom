@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Feature\Newsletter;
+
+use App\Auth\AccountDeleter;
+use App\Jobs\SendNewsletterMessageJob;
+use App\Models\NewsletterRecipient;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+final class NewsletterAccountDataTest extends TestCase
+{
+    use NewsletterHelpers;
+    use RefreshDatabase;
+
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->enableNewsletters();
+        Storage::fake('public');
+        Queue::fake();
+        $this->user = $this->actingAsUser(User::factory()->create(['email_verified_at' => now()]));
+        $this->template($this->user, ['name' => 'Weekly']);
+        $this->recipient($this->user, 'a@example.com');
+        $this->recipient($this->user, 'b@example.com', NewsletterRecipient::UNSUBSCRIBED);
+        Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
+        $this->sharePost($this->user, 'https://example.com/a', ['title' => 'Post A', 'thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
+        $this->postJson('/newsletter/items', ['url' => 'https://example.com/a'])->assertNoContent();
+        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'First', 'free_text' => 'Hello'])->assertNoContent();
+        $this->postJson('/newsletter/send', ['edition_number' => 1])->assertOk();
+    }
+
+    public function test_export(): void
+    {
+        $data = $this->get('/settings/account/export')->assertOk()->json('newsletter');
+
+        $this->assertSame('Weekly', $data['templates'][0]['name']);
+        $this->assertSame('First', $data['editions'][0]['subject']);
+        $this->assertSame('sent', $data['editions'][0]['status']);
+        $this->assertSame('Hello', $data['editions'][0]['free_text']);
+        $this->assertSame('https://example.com/a', $data['editions'][0]['links'][0]['url']);
+        $this->assertNotNull($data['editions'][0]['sent_at']);
+        $this->assertArrayNotHasKey('html', $data['editions'][0]);
+        $this->assertSame(['a@example.com', 'b@example.com'], array_column($data['recipients'], 'email'));
+        $this->assertSame(['confirmed', 'unsubscribed'], array_column($data['recipients'], 'status'));
+        $this->assertNotNull($data['recipients'][1]['unsubscribed_at']);
+    }
+
+    public function test_deleting_the_account_removes_the_newsletter_and_its_files(): void
+    {
+        $thumbnail = $this->user->newsletterItems()->sole()->thumbnail;
+        Storage::disk('public')->assertExists($thumbnail);
+        $deliveryId = DB::table('newsletter_deliveries')->value('id');
+
+        app(AccountDeleter::class)->delete($this->user);
+
+        foreach (['newsletter_templates', 'newsletter_editions', 'newsletter_items', 'newsletter_recipients', 'newsletter_suppressions', 'newsletter_deliveries'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), $table);
+        }
+        Storage::disk('public')->assertMissing($thumbnail);
+
+        // The queued job of the deleted delivery finds nothing to send
+        (new SendNewsletterMessageJob((int) $deliveryId))->handle();
+        $this->assertSame(0, DB::table('newsletter_deliveries')->count());
+    }
+}

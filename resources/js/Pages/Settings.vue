@@ -348,6 +348,8 @@
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
                 </div>
             </form>
+            <NewsletterSettings v-if="section === 'newsletter' && newsletter_menu" :menu="newsletter_menu"/>
+
             <div v-if="section === 'plan' && plan" class="max-w-3xl space-y-8 pb-8">
                 <div>
                     <p class="font-bold text-gray-900 dark:text-gray-300">{{ currentPlanText(plan) }}</p>
@@ -460,6 +462,7 @@
     import {router} from "@inertiajs/vue3";
     import {NOT_SAVED, requestJson} from "../http";
     import TagsHint from "../Parts/TagsHint.vue";
+    import NewsletterSettings from "../Parts/NewsletterSettings.vue";
     import {deleteAccount, signOut} from "../account";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
     import {browserTimeZone, digestFormFrom, digestPayload, hourLabel, WEEKDAYS} from "../digest";
@@ -470,6 +473,7 @@
         {section: 'feeds', label: 'Feeds', href: 'settings/feeds'},
         {section: 'ai', label: 'Social Media', href: 'settings/ai'},
         {section: 'digest', label: 'Digest', href: 'settings/digest'},
+        {section: 'newsletter', label: 'Newsletter', href: 'settings/newsletter'},
         {section: 'plan', label: 'Plan', href: 'settings/plan'},
         {section: 'account', label: 'Account', href: 'settings/account'},
         // Not a settings menu: the admin console, for administrators only
@@ -528,7 +532,7 @@
     }
 
     export default {
-        components: {TagsHint},
+        components: {NewsletterSettings, TagsHint},
         props: {
             section: String,
             general: Object,
@@ -545,6 +549,11 @@
             },
             // Null when the installation has no digests
             digest: {
+                type: Object,
+                default: null,
+            },
+            // The Newsletter menu's values, only on that menu
+            newsletter_menu: {
                 type: Object,
                 default: null,
             },
@@ -597,7 +606,7 @@
         },
         computed: {
             menu() {
-                return MENU.filter(item => (item.section !== 'digest' || this.digest) && (item.section !== 'plan' || this.billing) && (item.section !== 'admin' || this.admin));
+                return MENU.filter(item => (item.section !== 'digest' || this.digest) && (item.section !== 'newsletter' || this.$page.props.newsletter) && (item.section !== 'plan' || this.billing) && (item.section !== 'admin' || this.admin));
             },
             // An unverified email or a plan without the digest can't turn it on, but a digest that is on can still be turned off
             digestSwitchLocked() {

@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Deletes an account and everything it owns, for the user's own deletion and for an administrator's. A Paddle
  * subscription is cancelled first, with immediate effect; if that fails nothing is deleted. The foreign keys remove
- * its feeds list, stars, share list, settings and links; feeds nobody follows any more are left to
+ * its feeds list, stars, share list, settings, links and newsletter, including deliveries
+ * not sent yet, whose queued jobs then find nothing to claim; feeds nobody follows any more are left to
  * rss:prune-unfollowed-feeds as when their last follower removes them. The account's verified address gets the
  * deletion notice. Signing out the current session is up to the caller.
  */
@@ -35,6 +36,7 @@ class AccountDeleter
         $thumbnails = array_merge(
             $user->starredPosts()->where('thumbnail', 'like', 'starred/%')->pluck('thumbnail')->all(),
             $user->sharedPosts()->where('thumbnail', 'like', 'shared/%')->pluck('thumbnail')->all(),
+            $user->newsletterItems()->where('thumbnail', 'like', 'newsletter/%')->pluck('thumbnail')->all(),
         );
         $notify = config('mail.configured') && $user->email !== null && $user->email_verified_at !== null ? $user->email : null;
 

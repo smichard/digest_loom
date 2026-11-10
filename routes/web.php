@@ -11,6 +11,9 @@ use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\NewsletterLinkController;
+use App\Http\Controllers\NewsletterSettingsController;
 use App\Http\Controllers\OidcController;
 use App\Http\Controllers\PostViewController;
 use App\Http\Controllers\SettingsController;
@@ -43,6 +46,18 @@ Route::middleware('throttle:read')->group(function () {
     Route::post('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'unsubscribe'])->whereNumber('user')->withoutMiddleware(PreventRequestForgery::class);
 });
 
+// The newsletter's confirmation and unsubscribe links are used by recipients, who have no session. The unsubscribe
+// link checks its own signature, so mail clients' one-click POST works without a CSRF token. It keeps working while
+// newsletters are turned off, so links in mails already sent still unsubscribe
+Route::middleware('throttle:read')->group(function () {
+    Route::middleware('newsletter.available')->group(function () {
+        Route::get('/newsletter/confirm/{token}', [NewsletterLinkController::class, 'showConfirm'])->where('token', '[0-9a-f]{64}');
+        Route::post('/newsletter/confirm/{token}', [NewsletterLinkController::class, 'confirm'])->where('token', '[0-9a-f]{64}');
+    });
+    Route::get('/newsletter/unsubscribe/{recipient}', [NewsletterLinkController::class, 'showUnsubscribe'])->whereNumber('recipient')->name('newsletter.unsubscribe');
+    Route::post('/newsletter/unsubscribe/{recipient}', [NewsletterLinkController::class, 'unsubscribe'])->whereNumber('recipient')->withoutMiddleware(PreventRequestForgery::class);
+});
+
 // Paddle's webhook checks its own signature over the raw body, so it works without a session or CSRF token. It is
 // 404 unless billing is active
 Route::post('/billing/paddle/webhook', BillingWebhookController::class)->middleware('throttle:read')->withoutMiddleware(PreventRequestForgery::class);
@@ -63,7 +78,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
         Route::get('/settings/account/email/{token}', [AccountEmailController::class, 'show']);
         Route::get('/settings/account/export', [AccountController::class, 'export']);
-        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'digest', 'plan', 'account']);
+        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'digest', 'newsletter', 'plan', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);
         // 404 unless billing is active
@@ -89,6 +104,28 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::put('/settings/ai', [SettingsController::class, 'updateAi']);
         Route::put('/settings/digest', [SettingsController::class, 'updateDigest']);
         Route::post('/billing/change', [BillingController::class, 'change']);
+    });
+
+    // The newsletter: 404 unless the installation offers newsletters
+    Route::middleware('newsletter.available')->group(function () {
+        Route::middleware('throttle:read')->group(function () {
+            Route::get('/newsletter', [NewsletterController::class, 'index']);
+            Route::get('/newsletter/preview', [NewsletterController::class, 'preview']);
+            Route::get('/newsletter/editions/{number}', [NewsletterController::class, 'edition'])->whereNumber('number');
+            Route::get('/newsletter/editions/{number}/view', [NewsletterController::class, 'viewEdition'])->whereNumber('number');
+        });
+        Route::middleware('throttle:write')->group(function () {
+            Route::put('/newsletter', [NewsletterController::class, 'update']);
+            Route::post('/newsletter/send', [NewsletterController::class, 'send']);
+            Route::post('/newsletter/enhance', [NewsletterController::class, 'enhance']);
+            Route::post('/newsletter/items', [NewsletterController::class, 'storeItem']);
+            Route::delete('/newsletter/items', [NewsletterController::class, 'destroyItem']);
+            Route::put('/settings/newsletter/templates/{template?}', [NewsletterSettingsController::class, 'saveTemplate'])->whereNumber('template');
+            Route::post('/settings/newsletter/recipients', [NewsletterSettingsController::class, 'storeRecipients']);
+            Route::post('/settings/newsletter/recipients/{recipient}/resend', [NewsletterSettingsController::class, 'resendRecipient'])->whereNumber('recipient');
+            Route::delete('/settings/newsletter/recipients/{recipient}', [NewsletterSettingsController::class, 'destroyRecipient'])->whereNumber('recipient');
+            Route::delete('/settings/newsletter/templates/{template}', [NewsletterSettingsController::class, 'destroyTemplate'])->whereNumber('template');
+        });
     });
 
     // The admin console: 404 for everyone but administrators
