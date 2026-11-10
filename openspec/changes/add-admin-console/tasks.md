@@ -16,7 +16,7 @@
 
 ## 3. Overrides and complimentary plan
 
-- [ ] 3.1 Add `users.comp_plan` (`pro` or `premium`) and the four nullable limit override columns, and apply them in `Entitlements::for()` (design §3). Verify unit tests for "Override a limit", "Clear an override", "Override on the free plan", a complimentary Pro and Premium plan with billing active and inactive, a Premium subscription winning over a complimentary Pro, and `0` as unlimited
+- [x] 3.1 Add `users.comp_plan` (`pro` or `premium`) and the four nullable limit override columns, and apply them in `Entitlements::for()` (design §3). Verify unit tests for "Override a limit", "Clear an override", "Override on the free plan", a complimentary Pro and Premium plan with billing active and inactive, a Premium subscription winning over a complimentary Pro, and `0` as unlimited
 
 ## 4. Admin actions and audit log
 

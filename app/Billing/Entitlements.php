@@ -7,9 +7,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Resolves a user's plan from the stored subscription state and the configured limits. Bound per request (scoped),
- * so the subscription is looked up once per user and request; saving or deleting a subscription forgets the user's
- * entry. Only the lookup is memoised, so the limits always follow the current config.
+ * Resolves a user's plan from the stored subscription state, the complimentary plan and the configured limits, then
+ * applies the user's limit overrides. Bound per request (scoped), so the subscription is looked up once per user and
+ * request; saving or deleting a subscription forgets the user's entry. Only the lookup is memoised, so the limits
+ * always follow the current config, and the complimentary plan and overrides the user model.
  */
 class Entitlements
 {
@@ -21,13 +22,38 @@ class Entitlements
         return app(self::class)->resolve($user);
     }
 
+    /** The plans by rank, for "the higher of" a subscription and a complimentary plan */
+    protected const array RANKS = [Plan::FREE => 0, Plan::PRO => 1, Plan::PREMIUM => 2];
+
     public function resolve(User $user): Plan
     {
         if (!Billing::active()) {
-            return self::plan(Plan::SELF_HOSTED);
+            return self::withOverrides(self::plan(Plan::SELF_HOSTED), $user);
         }
 
-        return self::plan($this->plans[$user->id] ??= $this->subscribedPlan($user));
+        $subscribed = $this->plans[$user->id] ??= $this->subscribedPlan($user);
+        // The complimentary plan has no effect without billing; a subscription to a higher or the same plan wins
+        $comp = $user->comp_plan;
+        if ($comp !== null && in_array($comp, Billing::PAID_PLANS, true) && self::RANKS[$comp] > (self::RANKS[$subscribed] ?? 0)) {
+            return self::withOverrides(self::plan($comp)->asComplimentary(), $user);
+        }
+
+        return self::withOverrides(self::plan($subscribed), $user);
+    }
+
+    /**
+     * Replace the plan's limits the user has an override for (0 = unlimited).
+     */
+    protected static function withOverrides(Plan $plan, User $user): Plan
+    {
+        $overrides = [];
+        foreach (User::LIMIT_OVERRIDES as $limit => $column) {
+            if ($user->{$column} !== null) {
+                $overrides[$limit] = (int) $user->{$column};
+            }
+        }
+
+        return $overrides === [] ? $plan : $plan->withLimits($overrides);
     }
 
     public function forget(int $userId): void

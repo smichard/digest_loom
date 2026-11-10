@@ -3,7 +3,8 @@
 namespace App\Billing;
 
 /**
- * A user's plan: its limits (0 = unlimited) and features.
+ * A user's plan: its limits (0 = unlimited) and features. A complimentary plan was granted by an administrator
+ * rather than bought.
  */
 final readonly class Plan
 {
@@ -21,15 +22,33 @@ final readonly class Plan
         public string $name,
         public array $limits,
         public array $features,
+        public bool $complimentary = false,
     ) {
     }
 
     /**
-     * Whether the plan comes from a paid subscription.
+     * Whether the plan comes from a paid subscription, which a complimentary plan doesn't.
      */
     public function isPaid(): bool
     {
-        return in_array($this->name, Billing::PAID_PLANS, true);
+        return !$this->complimentary && in_array($this->name, Billing::PAID_PLANS, true);
+    }
+
+    /**
+     * The plan with some of its limits replaced.
+     * @param array<string, int> $limits
+     */
+    public function withLimits(array $limits): self
+    {
+        return new self($this->name, [...$this->limits, ...$limits], $this->features, $this->complimentary);
+    }
+
+    /**
+     * The plan as granted by an administrator.
+     */
+    public function asComplimentary(): self
+    {
+        return new self($this->name, $this->limits, $this->features, true);
     }
 
     public function limit(string $name): int
@@ -42,9 +61,12 @@ final readonly class Plan
         return (bool) ($this->features[$feature] ?? false);
     }
 
+    /**
+     * The display name, e.g. "Pro" or "Premium (complimentary)".
+     */
     public function label(): string
     {
-        return Billing::planLabel($this->name);
+        return Billing::planLabel($this->name) . ($this->complimentary ? ' (complimentary)' : '');
     }
 
     /**

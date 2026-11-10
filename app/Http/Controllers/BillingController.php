@@ -39,8 +39,9 @@ class BillingController extends Controller
         if ($user->email === null || $user->email_verified_at === null) {
             return redirect('settings/plan?checkout=email');
         }
-        // A subscriber switches plans on the existing subscription instead of buying a second one
-        if (Entitlements::for($user)->isPaid()) {
+        // A subscriber switches plans on the existing subscription instead of buying a second one, also one whose
+        // plan a higher complimentary plan covers
+        if (Entitlements::for($user)->isPaid() || $user->subscription()->first()?->isEntitling()) {
             return redirect('settings/plan');
         }
 
