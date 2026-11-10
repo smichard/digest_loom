@@ -9,8 +9,10 @@ use App\Models\NewsletterEdition;
 use App\Models\NewsletterRecipient;
 use App\Models\User;
 use App\Newsletter\Newsletter;
+use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
@@ -33,7 +35,8 @@ final class NewsletterSendTest extends TestCase
         $this->enableNewsletters();
         config(['mail.from.address' => 'news@installation.example']);
         $this->user = $this->actingAsUser(User::factory()->create(['email' => 'curator@example.org', 'email_verified_at' => now()]));
-        $this->template($this->user, ['title' => 'Links Weekly']);
+        $this->template($this->user);
+        NewsletterProfile::save($this->user, 'Links Weekly', '', false);
         $this->sharePost($this->user, 'https://example.com/a', ['title' => 'Post A']);
         $this->postJson('/newsletter/items', ['url' => 'https://example.com/a'])->assertNoContent();
     }
@@ -104,6 +107,20 @@ final class NewsletterSendTest extends TestCase
         $this->assertCount(0, $this->messages());
     }
 
+    public function test_nothing_to_send_without_a_name(): void
+    {
+        $this->recipient($this->user, 'a@example.com');
+        $this->user->newsletter()->delete();
+
+        $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page->where('send.named', false));
+        $this->sendEdition()->assertUnprocessable()->assertJsonPath('errors.edition_number.0', NewsletterController::NO_NAME);
+
+        NewsletterProfile::save($this->user, 'Links Weekly', '', false);
+        $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page->where('send.named', true));
+        $this->sendEdition()->assertOk();
+        $this->assertCount(1, $this->messages());
+    }
+
     public function test_double_click(): void
     {
         Queue::fake();
@@ -145,6 +162,65 @@ final class NewsletterSendTest extends TestCase
         auth()->logout();
         $this->post(substr(trim($header, '<>'), strlen('https://news.example')))->assertOk();
         $this->assertSame(['a@example.com'], $this->user->newsletterRecipients()->where('status', NewsletterRecipient::UNSUBSCRIBED)->pluck('email')->all());
+    }
+
+    public function test_newsletter_address(): void
+    {
+        config(['newsletter.from_domain' => 'news.example.com']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
+        $this->recipient($this->user, 'a@example.com');
+
+        $this->sendEdition()->assertOk();
+
+        $from = $this->messages()[0]->getFrom()[0];
+        $this->assertSame('running_on_clouds@news.example.com', $from->getAddress());
+        $this->assertSame('Running On Clouds', $from->getName());
+        $this->assertSame('curator@example.org', $this->messages()[0]->getReplyTo()[0]->getAddress());
+    }
+
+    public function test_no_newsletter_domain(): void
+    {
+        config(['newsletter.from_domain' => null, 'mail.from.address' => 'rss@example.org']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
+        $this->recipient($this->user, 'a@example.com');
+
+        $this->sendEdition()->assertOk();
+
+        $from = $this->messages()[0]->getFrom()[0];
+        $this->assertSame('rss@example.org', $from->getAddress());
+        $this->assertSame('Running On Clouds', $from->getName());
+    }
+
+    public function test_invalid_newsletter_domain_falls_back_with_a_warning(): void
+    {
+        Log::spy();
+        config(['newsletter.from_domain' => 'news example', 'mail.from.address' => 'rss@example.org']);
+        $this->recipient($this->user, 'a@example.com');
+        $this->recipient($this->user, 'b@example.com');
+
+        $this->sendEdition()->assertOk();
+
+        $this->assertCount(2, $this->messages());
+        foreach ($this->messages() as $message) {
+            $this->assertSame('rss@example.org', $message->getFrom()[0]->getAddress());
+        }
+        Log::shouldHaveReceived('warning')->with('NEWSLETTER_FROM_DOMAIN is not a hostname, newsletters are sent from MAIL_FROM_ADDRESS', ['domain' => 'news example'])->once();
+    }
+
+    public function test_rename_during_the_send_switches_the_address(): void
+    {
+        config(['newsletter.from_domain' => 'news.example.com']);
+        Queue::fake();
+        $this->recipient($this->user, 'a@example.com');
+        $this->recipient($this->user, 'b@example.com');
+        $this->sendEdition()->assertOk();
+        $jobs = Queue::pushed(SendNewsletterMessageJob::class)->values();
+
+        $jobs[0]->handle();
+        NewsletterProfile::save($this->user, 'Cloud Notes', '', false);
+        $jobs[1]->handle();
+
+        $this->assertSame(['links_weekly@news.example.com', 'cloud_notes@news.example.com'], array_map(fn (Email $email) => $email->getFrom()[0]->getAddress(), $this->messages()));
     }
 
     public function test_retried_job(): void

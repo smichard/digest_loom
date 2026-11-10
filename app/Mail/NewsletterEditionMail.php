@@ -11,14 +11,14 @@ use Illuminate\Mail\Mailables\Headers;
 /**
  * One recipient's message of a newsletter edition: the documents stored at send time with the recipient's own
  * unsubscribe link. SendNewsletterMessageJob sends it right away (sendNow), so the delivery is only marked sent once
- * the mailer accepted it. From is the installation's address, aligned with its SPF and DKIM, with the newsletter
- * title as name; replies go to the curator.
+ * the mailer accepted it. From is the newsletter's address (Newsletters::sender), with the newsletter name as name;
+ * replies go to the curator.
  */
 class NewsletterEditionMail extends Mailable
 {
     public function __construct(
         public string $subjectLine,
-        public string $senderName,
+        public Address $sender,
         public string $curatorEmail,
         public string $htmlBody,
         public string $textBody,
@@ -29,7 +29,7 @@ class NewsletterEditionMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            from: new Address((string) config('mail.from.address'), $this->senderName),
+            from: $this->sender,
             replyTo: [new Address($this->curatorEmail)],
             subject: $this->subjectLine,
         );

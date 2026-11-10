@@ -34,6 +34,7 @@ class NewsletterController extends Controller
     public const string ONLY_SHARE_LIST = 'Only share list posts can be added to the newsletter.';
     public const string ALREADY_SENT = 'This edition was sent and can no longer be changed.';
     public const string SENT_ALREADY = 'Already sent.';
+    public const string NO_NAME = 'Choose a newsletter name first, in Settings → Newsletter.';
 
     public function index()
     {
@@ -57,7 +58,10 @@ class NewsletterController extends Controller
             ],
             'templates' => $user->newsletterTemplates()->get(['id', 'name'])->toArray(),
             'past' => $this->pastEditions($user),
+            // Publish and Hide are offered only while the archive is public
+            'archive_public' => (bool) $user->newsletter?->archive_public,
             'send' => [
+                'named' => $user->newsletter()->exists(),
                 'recipients' => $user->newsletterRecipients()->where('status', NewsletterRecipient::CONFIRMED)->count(),
                 'email_verified' => $user->email !== null && $user->email_verified_at !== null,
             ],
@@ -105,6 +109,7 @@ class NewsletterController extends Controller
         }
 
         $missing = match (true) {
+            $user->newsletter()->doesntExist() => self::NO_NAME,
             $edition->items()->doesntExist() => 'Add at least one link before sending.',
             $user->newsletterRecipients()->where('status', NewsletterRecipient::CONFIRMED)->doesntExist() => 'You have no confirmed recipient yet.',
             $user->email === null || $user->email_verified_at === null => 'Add and confirm an email address in Account before sending.',
@@ -151,24 +156,35 @@ class NewsletterController extends Controller
     }
 
     /**
-     * The current edition as recipients will get it, rendered live from its template and items, with a placeholder
-     * unsubscribe link. A plain document, not an Inertia page; ?format=text gives the plain-text part.
+     * Publish a sent edition in the public archive, or hide it from there. Nothing else about the edition changes.
      */
-    public function preview(Request $request, NewsletterRenderer $renderer): Response
+    public function publish(Request $request, int $number): Response
+    {
+        $published = (bool) $request->validate(['published' => ['required', 'boolean']])['published'];
+        $updated = $this->currentUser()->newsletterEditions()
+            ->where('number', $number)->where('status', NewsletterEdition::SENT)
+            ->update(['published' => $published]);
+        abort_if($updated === 0, 404);
+
+        return response()->noContent();
+    }
+
+    /**
+     * The current edition as recipients will get it, rendered live from its template and items, with a placeholder
+     * unsubscribe link. A plain document, not an Inertia page.
+     */
+    public function preview(NewsletterRenderer $renderer): Response
     {
         $edition = Newsletter::current($this->currentUser());
         $documents = $renderer->render($edition, NewsletterRenderer::snapshot($edition));
 
-        return self::document(NewsletterRenderer::placeholder($documents['html'], $documents['text']), $request->query('format') === 'text');
+        return self::document(NewsletterRenderer::placeholder($documents['html']));
     }
 
-    /**
-     * @param array{html: string, text: string} $documents
-     */
-    public static function document(array $documents, bool $text): Response
+    public static function document(string $html): Response
     {
-        return response($text ? $documents['text'] : $documents['html'], 200, [
-            'Content-Type' => $text ? 'text/plain; charset=UTF-8' : 'text/html; charset=UTF-8',
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-store, private',
             'X-Robots-Tag' => 'noindex',
         ]);
@@ -211,11 +227,11 @@ class NewsletterController extends Controller
     /**
      * The stored document of a sent edition, as it was sent, with a placeholder unsubscribe link.
      */
-    public function viewEdition(Request $request, int $number): Response
+    public function viewEdition(int $number): Response
     {
         $edition = $this->sentEdition($number);
 
-        return self::document(NewsletterRenderer::placeholder((string) $edition->html, (string) $edition->text), $request->query('format') === 'text');
+        return self::document(NewsletterRenderer::placeholder((string) $edition->html));
     }
 
     protected function sentEdition(int $number): NewsletterEdition
@@ -340,7 +356,7 @@ class NewsletterController extends Controller
 
     /**
      * The sent editions, newest first, with the number of messages sent.
-     * @return array<int, array{number: int, subject: string, sent_at: string|null, recipients: int}>
+     * @return array<int, array{number: int, subject: string, sent_at: string|null, recipients: int, published: bool}>
      */
     protected function pastEditions(User $user): array
     {
@@ -352,6 +368,7 @@ class NewsletterController extends Controller
                 'subject' => $edition->subject,
                 'sent_at' => $edition->sent_at?->toIso8601String(),
                 'recipients' => (int) $edition->getAttribute('deliveries_count'),
+                'published' => $edition->published,
             ])->all();
     }
 

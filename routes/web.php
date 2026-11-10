@@ -11,6 +11,7 @@ use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\NewsletterArchiveController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\NewsletterLinkController;
 use App\Http\Controllers\NewsletterSettingsController;
@@ -56,6 +57,13 @@ Route::middleware('throttle:read')->group(function () {
     });
     Route::get('/newsletter/unsubscribe/{recipient}', [NewsletterLinkController::class, 'showUnsubscribe'])->whereNumber('recipient')->name('newsletter.unsubscribe');
     Route::post('/newsletter/unsubscribe/{recipient}', [NewsletterLinkController::class, 'unsubscribe'])->whereNumber('recipient')->withoutMiddleware(PreventRequestForgery::class);
+});
+
+// A newsletter's public archive needs no account. It runs without the session, so its cacheable responses never
+// carry a session cookie; the rate limit is per client IP
+Route::middleware(['throttle:read', 'newsletter.available'])->withoutMiddleware('web')->group(function () {
+    Route::get('/n/{handle}', [NewsletterArchiveController::class, 'index'])->where('handle', '[a-z0-9_]{3,40}');
+    Route::get('/n/{handle}/{number}', [NewsletterArchiveController::class, 'edition'])->where('handle', '[a-z0-9_]{3,40}')->whereNumber('number');
 });
 
 // Paddle's webhook checks its own signature over the raw body, so it works without a session or CSRF token. It is
@@ -117,9 +125,11 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::middleware('throttle:write')->group(function () {
             Route::put('/newsletter', [NewsletterController::class, 'update']);
             Route::post('/newsletter/send', [NewsletterController::class, 'send']);
+            Route::put('/newsletter/editions/{number}/published', [NewsletterController::class, 'publish'])->whereNumber('number');
             Route::post('/newsletter/enhance', [NewsletterController::class, 'enhance']);
             Route::post('/newsletter/items', [NewsletterController::class, 'storeItem']);
             Route::delete('/newsletter/items', [NewsletterController::class, 'destroyItem']);
+            Route::put('/settings/newsletter/profile', [NewsletterSettingsController::class, 'saveProfile']);
             Route::put('/settings/newsletter/templates/{template?}', [NewsletterSettingsController::class, 'saveTemplate'])->whereNumber('template');
             Route::post('/settings/newsletter/recipients', [NewsletterSettingsController::class, 'storeRecipients']);
             Route::post('/settings/newsletter/recipients/{recipient}/resend', [NewsletterSettingsController::class, 'resendRecipient'])->whereNumber('recipient');

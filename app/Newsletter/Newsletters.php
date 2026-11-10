@@ -2,16 +2,58 @@
 
 namespace App\Newsletter;
 
+use App\Models\Newsletter;
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Support\Facades\Log;
+
 /**
- * Whether this installation offers newsletters.
+ * Whether this installation offers newsletters, and the address they are sent from.
  */
 final class Newsletters
 {
+    /** The invalid NEWSLETTER_FROM_DOMAIN already warned about, so a long send logs it once */
+    protected static ?string $warned = null;
+
     /**
      * Only when the operator turned them on and account email can be sent.
      */
     public static function available(): bool
     {
         return (bool) config('newsletter.enabled') && (bool) config('mail.configured');
+    }
+
+    /**
+     * NEWSLETTER_FROM_DOMAIN when it is a hostname with at least one dot. An invalid value logs a warning and counts
+     * as unset, so a typo falls back to MAIL_FROM_ADDRESS instead of stopping every send.
+     */
+    public static function fromDomain(): ?string
+    {
+        $domain = strtolower(trim((string) config('newsletter.from_domain')));
+        if ($domain === '') {
+            return null;
+        }
+        if (str_contains($domain, '.') && filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false) {
+            return $domain;
+        }
+
+        if (self::$warned !== $domain) {
+            self::$warned = $domain;
+            Log::warning('NEWSLETTER_FROM_DOMAIN is not a hostname, newsletters are sent from MAIL_FROM_ADDRESS', ['domain' => mb_substr($domain, 0, 100)]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Editions and confirmation mails come from `<handle>@<NEWSLETTER_FROM_DOMAIN>`, or from MAIL_FROM_ADDRESS without
+     * that domain, with the newsletter name as sender name in both cases.
+     */
+    public static function sender(Newsletter $newsletter): Address
+    {
+        $domain = self::fromDomain();
+        $handle = $newsletter->currentHandle?->handle;
+        $address = $domain !== null && $handle !== null ? "{$handle}@{$domain}" : (string) config('mail.from.address');
+
+        return new Address($address, $newsletter->name);
     }
 }

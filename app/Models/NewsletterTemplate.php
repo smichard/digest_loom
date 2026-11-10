@@ -7,14 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * One of a user's newsletter templates (at most four): the title, header, footer, accent colour and link layout an
- * edition is rendered with.
+ * One of a user's newsletter templates (at most four): the header, footer, accent colour and link layout an edition
+ * is rendered with. Its name only tells the user's templates apart; editions are headed with the newsletter name.
  *
  * @property int $id
  * @property int $user_id
  * @property int $position
  * @property string $name
- * @property string $title
  * @property string $header
  * @property string $footer
  * @property string $accent_color "#rrggbb"
@@ -33,14 +32,13 @@ class NewsletterTemplate extends Model
     /** The values used until the user saves a template of their own */
     public const array DEFAULT = [
         'name' => 'Default',
-        'title' => 'Newsletter',
         'header' => '',
         'footer' => '',
         'accent_color' => '#2563eb',
         'layout' => self::LIST,
     ];
 
-    protected $fillable = ['user_id', 'position', 'name', 'title', 'header', 'footer', 'accent_color', 'layout'];
+    protected $fillable = ['user_id', 'position', 'name', 'header', 'footer', 'accent_color', 'layout'];
 
     /**
      * @return BelongsTo<User, $this>
@@ -52,13 +50,12 @@ class NewsletterTemplate extends Model
 
     /**
      * The values an edition is rendered with.
-     * @return array{name: string, title: string, header: string, footer: string, accent_color: string, layout: string}
+     * @return array{name: string, header: string, footer: string, accent_color: string, layout: string}
      */
     public function values(): array
     {
         return [
             'name' => $this->name,
-            'title' => $this->title,
             'header' => $this->header,
             'footer' => $this->footer,
             'accent_color' => $this->accent_color,

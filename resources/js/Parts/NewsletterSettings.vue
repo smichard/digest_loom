@@ -1,8 +1,47 @@
 <template>
     <div class="max-w-3xl space-y-10 pb-8">
+        <section aria-labelledby="newsletter-profile">
+            <h3 id="newsletter-profile" class="font-bold mb-1 dark:text-gray-400">Newsletter</h3>
+            <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Your newsletter's name is unique on this installation and gives its sender address and online archive. Sending needs a name.</p>
+            <p v-if="!menu.profile.handle" class="mb-3 text-sm font-bold text-gray-700 dark:text-gray-400">Choose a newsletter name first.</p>
+
+            <form class="space-y-4" novalidate @submit.prevent="saveProfile">
+                <div>
+                    <label for="newsletter-name" class="block font-bold mb-1 dark:text-gray-400">Name</label>
+                    <input id="newsletter-name" type="text" v-model="profileForm.name" maxlength="60" placeholder="Running On Clouds" aria-describedby="newsletter-name-addresses"
+                           class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                    <div id="newsletter-name-addresses" class="mt-1 text-sm text-gray-600 dark:text-gray-500">
+                        <dl v-if="preview.handle">
+                            <div><dt class="inline">Handle:</dt> <dd class="inline font-mono break-all">{{ preview.handle }}</dd></div>
+                            <div><dt class="inline">Sender:</dt> <dd class="inline break-all">{{ preview.sender }}</dd></div>
+                            <div><dt class="inline">Archive:</dt> <dd class="inline break-all">{{ preview.archiveUrl }}</dd></div>
+                        </dl>
+                        <p v-else-if="profileForm.name.trim()">The name needs at least 3 letters or digits.</p>
+                    </div>
+                </div>
+                <label class="block">
+                    <span class="block font-bold mb-1 dark:text-gray-400">Introduction <span class="font-normal text-sm text-gray-600 dark:text-gray-500">(optional, shown above the editions in the online archive)</span></span>
+                    <textarea v-model="profileForm.introduction" rows="4" maxlength="2000" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm"></textarea>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" v-model="profileForm.archive_public">
+                    <span class="font-bold dark:text-gray-400">Publish past editions online</span>
+                </label>
+                <p v-if="menu.profile.archive_public && menu.profile.handle" class="text-sm text-gray-600 dark:text-gray-500">
+                    Your archive: <a :href="archiveUrl" target="_blank" rel="noopener" class="font-bold underline hover:no-underline break-all">{{ archiveUrl }}</a>.
+                    Hide single editions with <strong>Hide</strong> on the newsletter page.
+                </p>
+                <div class="flex flex-wrap items-center gap-4">
+                    <button type="submit" :disabled="busy || !profileForm.name.trim()"
+                            class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:border-gray-300 dark:hover:bg-dark-raised disabled:opacity-50">Save</button>
+                    <p class="text-sm" :class="profileError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-500'" role="status">{{ profileError || profileStatus }}</p>
+                </div>
+            </form>
+        </section>
+
         <section aria-labelledby="newsletter-templates">
             <h3 id="newsletter-templates" class="font-bold mb-1 dark:text-gray-400">Templates</h3>
-            <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Up to {{ menu.max_templates }} templates. Until you save one, editions use the built-in Default. Put your imprint in the footer if the law where you live asks for one.</p>
+            <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Up to {{ menu.max_templates }} templates. Until you save one, editions use the built-in Default. Every edition is headed with your newsletter's name. Put your imprint in the footer if the law where you live asks for one.</p>
 
             <ul v-if="menu.templates.length" class="mb-3 divide-y divide-gray-200 dark:divide-dark-raised border-y border-gray-200 dark:border-dark-raised">
                 <li v-for="template in menu.templates" :key="template.id" class="flex items-center gap-3 py-2">
@@ -20,16 +59,10 @@
                     @click="editTemplate(null)">New template</button>
 
             <form v-if="templateForm" class="space-y-4 rounded-sm border border-gray-300 dark:border-dark-line p-4" novalidate @submit.prevent="saveTemplate">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <label class="block">
-                        <span class="block font-bold mb-1 dark:text-gray-400">Name</span>
-                        <input type="text" v-model="templateForm.name" maxlength="100" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
-                    </label>
-                    <label class="block">
-                        <span class="block font-bold mb-1 dark:text-gray-400">Newsletter title</span>
-                        <input type="text" v-model="templateForm.title" maxlength="150" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
-                    </label>
-                </div>
+                <label class="block">
+                    <span class="block font-bold mb-1 dark:text-gray-400">Template name <span class="font-normal text-sm text-gray-600 dark:text-gray-500">(only for you, to pick it on the newsletter page)</span></span>
+                    <input type="text" v-model="templateForm.name" maxlength="100" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                </label>
                 <label class="block">
                     <span class="block font-bold mb-1 dark:text-gray-400">Header text</span>
                     <textarea v-model="templateForm.header" rows="3" maxlength="2000" placeholder="A greeting above the text and links" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm"></textarea>
@@ -107,16 +140,23 @@
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "./InlineConfirm.vue";
     import {requestJson} from "../http";
-    import {RECIPIENT_STATUS, sortedResults, templateFormFrom} from "../newsletter";
+    import {RECIPIENT_STATUS, newsletterAddresses, sortedResults, templateFormFrom} from "../newsletter";
 
     export default {
         components: {InlineConfirm},
         props: {
-            // The Newsletter menu's values: templates, recipients and the limits
+            // The Newsletter menu's values: the name and archive, templates, recipients and the limits
             menu: Object,
         },
         data() {
             return {
+                profileForm: {
+                    name: this.menu.profile.name,
+                    introduction: this.menu.profile.introduction,
+                    archive_public: this.menu.profile.archive_public,
+                },
+                profileStatus: '',
+                profileError: '',
                 templateForm: null,
                 templateError: '',
                 deleting: null,
@@ -126,7 +166,28 @@
                 busy: false,
             };
         },
+        computed: {
+            preview() {
+                return newsletterAddresses(this.profileForm.name, this.menu.addresses);
+            },
+            archiveUrl() {
+                return this.menu.addresses.archive_base + this.menu.profile.handle;
+            },
+        },
         methods: {
+            async saveProfile() {
+                this.busy = true;
+                this.profileStatus = '';
+                this.profileError = '';
+                const result = await requestJson('PUT', 'settings/newsletter/profile', this.profileForm);
+                this.busy = false;
+                if (result.ok) {
+                    this.profileStatus = 'Saved.';
+                    this.reload();
+                } else {
+                    this.profileError = result.data?.message || 'Saving failed. Please try again.';
+                }
+            },
             statusLabel(status) {
                 return RECIPIENT_STATUS[status] || status;
             },

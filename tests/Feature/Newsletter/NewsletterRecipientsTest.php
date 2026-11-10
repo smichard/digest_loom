@@ -7,6 +7,7 @@ use App\Mail\NewsletterConfirmationMail;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSuppression;
 use App\Models\User;
+use App\Newsletter\NewsletterProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -63,7 +64,7 @@ final class NewsletterRecipientsTest extends TestCase
 
     public function test_add_recipients(): void
     {
-        $this->template($this->user, ['title' => 'Links Weekly']);
+        NewsletterProfile::save($this->user, 'Links Weekly', '', false);
 
         $results = $this->addAddresses("A@Example.com\nb@example.com, not-an-address")->json('results');
 
@@ -77,6 +78,16 @@ final class NewsletterRecipientsTest extends TestCase
             && preg_match('#^https://news\.example/newsletter/confirm/[0-9a-f]{64}$#', $mail->url) === 1);
     }
 
+    public function test_confirmation_before_a_name(): void
+    {
+        $this->template($this->user, ['name' => 'Weekly']);
+
+        $this->addAddresses('a@example.com');
+
+        Mail::assertQueued(NewsletterConfirmationMail::class, fn (NewsletterConfirmationMail $mail) => $mail->title === 'Newsletter'
+            && $mail->newsletterAddress === null && $mail->envelope()->from === null);
+    }
+
     public function test_confirmation_mail_names_the_user_and_title(): void
     {
         $mail = new NewsletterConfirmationMail('Curator', 'Links Weekly', 'https://news.example/newsletter/confirm/abc', 7);
@@ -85,6 +96,24 @@ final class NewsletterRecipientsTest extends TestCase
         $mail->assertSeeInHtml('Links Weekly');
         $mail->assertSeeInText('https://news.example/newsletter/confirm/abc');
         $this->assertSame('Confirm your subscription to Links Weekly', $mail->envelope()->subject);
+    }
+
+    public function test_confirmation_from_the_newsletter(): void
+    {
+        config(['newsletter.from_domain' => 'news.example.com']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
+
+        $this->addAddresses('a@example.com');
+
+        Mail::assertQueued(NewsletterConfirmationMail::class, function (NewsletterConfirmationMail $mail) {
+            $mail->assertSeeInHtml('Running On Clouds');
+            $envelope = $mail->envelope();
+
+            return $mail->title === 'Running On Clouds'
+                && $envelope->subject === 'Confirm your subscription to Running On Clouds'
+                && $envelope->from?->address === 'running_on_clouds@news.example.com'
+                && $envelope->from->name === 'Running On Clouds';
+        });
     }
 
     public function test_already_listed(): void

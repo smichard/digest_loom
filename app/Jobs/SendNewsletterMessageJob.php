@@ -7,6 +7,8 @@ use App\Mail\NewsletterEditionMail;
 use App\Models\NewsletterDelivery;
 use App\Models\NewsletterRecipient;
 use App\Newsletter\NewsletterRenderer;
+use App\Newsletter\Newsletters;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -84,11 +86,16 @@ class SendNewsletterMessageJob implements ShouldQueue
         $user = $edition->user;
         $unsubscribeUrl = NewsletterLinkController::unsubscribeUrl($recipient);
         $documents = NewsletterRenderer::personalize((string) $edition->html, (string) $edition->text, $unsubscribeUrl);
+        // Read for each message, so a rename during a long send switches the address for the remaining ones. Sending
+        // needs a name; an edition sent before newsletters had names goes out as it would have then.
+        $sender = $user->newsletter !== null
+            ? Newsletters::sender($user->newsletter)
+            : new Address((string) config('mail.from.address'), (string) ($edition->snapshot['template']['title'] ?? config('app.name')));
 
         try {
             Mail::to($delivery->email ?? $recipient->email)->sendNow(new NewsletterEditionMail(
                 $edition->subject,
-                (string) ($edition->snapshot['template']['title'] ?? config('app.name')),
+                $sender,
                 (string) $user->email,
                 $documents['html'],
                 $documents['text'],

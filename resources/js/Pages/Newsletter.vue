@@ -16,13 +16,18 @@
                     <h2 class="font-bold mb-2 dark:text-gray-400">Past editions</h2>
                     <p v-if="past.length === 0" class="text-sm text-gray-600 dark:text-gray-500">No edition sent yet.</p>
                     <ul v-else class="space-y-2">
-                        <li v-for="edition in past" :key="edition.number">
-                            <Link :href="`newsletter/editions/${edition.number}`" class="block hover:text-black dark:hover:text-gray-300">
+                        <li v-for="edition in past" :key="edition.number" class="flex items-start gap-2">
+                            <Link :href="`newsletter/editions/${edition.number}`" class="block min-w-0 flex-1 hover:text-black dark:hover:text-gray-300">
                                 <span class="font-bold text-gray-700 dark:text-gray-400">#{{ edition.number }} {{ edition.subject }}</span>
                                 <span class="block text-sm text-gray-600 dark:text-gray-500">{{ date(edition.sent_at) }} · {{ edition.recipients }} {{ edition.recipients === 1 ? 'recipient' : 'recipients' }}</span>
                             </Link>
+                            <button v-if="archive_public" type="button" :disabled="publishing === edition.number"
+                                    :aria-label="`${edition.published ? 'Hide' : 'Publish'} edition ${edition.number} in the online archive`"
+                                    class="rounded-sm border-2 px-2 text-sm font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
+                                    @click="togglePublished(edition)">{{ edition.published ? 'Hide' : 'Publish' }}</button>
                         </li>
                     </ul>
+                    <p v-if="publishError" class="mt-2 text-sm text-red-600 dark:text-red-400" role="status">{{ publishError }}</p>
                 </div>
             </div>
         </div>
@@ -85,7 +90,6 @@
                         <a href="newsletter/preview" target="_blank" rel="noopener"
                            class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised"
                            @click="saveNow">Preview</a>
-                        <a href="newsletter/preview?format=text" target="_blank" rel="noopener" class="text-sm font-bold underline hover:no-underline text-gray-700 dark:text-gray-400" @click="saveNow">Plain text</a>
                         <button type="button" :disabled="blockers.length > 0 || sending || confirmingSend"
                                 class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:border-gray-300 dark:hover:bg-dark-raised disabled:opacity-50"
                                 @click="confirmingSend = true">Send</button>
@@ -118,8 +122,10 @@
             templates: Array,
             // The sent editions, newest first
             past: Array,
-            // The confirmed recipients and whether the account's email is verified
+            // Whether the newsletter has a name, the confirmed recipients and whether the account's email is verified
             send: Object,
+            // Whether the newsletter's archive is online, which offers Publish and Hide on the past editions
+            archive_public: Boolean,
         },
         data() {
             return {
@@ -135,11 +141,13 @@
                 undoAvailable: false,
                 confirmingSend: false,
                 sending: false,
+                publishing: null,
+                publishError: '',
             };
         },
         computed: {
             blockers() {
-                return sendBlockers({items: this.edition.items, recipients: this.send.recipients, emailVerified: this.send.email_verified});
+                return sendBlockers({named: this.send.named, items: this.edition.items, recipients: this.send.recipients, emailVerified: this.send.email_verified});
             },
         },
         watch: {
@@ -228,6 +236,17 @@
                     router.reload({only: ['edition']});
                 } else {
                     this.setStatus(result.data?.message || 'Removing failed. Please try again.', true);
+                }
+            },
+            async togglePublished(edition) {
+                this.publishing = edition.number;
+                this.publishError = '';
+                const result = await requestJson('PUT', `newsletter/editions/${edition.number}/published`, {published: !edition.published});
+                this.publishing = null;
+                if (result.ok) {
+                    router.reload({only: ['past']});
+                } else {
+                    this.publishError = result.data?.message || 'Changing the archive failed. Please try again.';
                 }
             },
             async sendEdition() {

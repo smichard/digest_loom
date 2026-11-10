@@ -13,6 +13,18 @@ use Illuminate\Support\Facades\DB;
  */
 final class Newsletter
 {
+    /** The heading and subject of a newsletter without a name, which only the preview shows: sending needs a name */
+    public const string UNNAMED = 'Newsletter';
+
+    /**
+     * The newsletter's name, which heads every edition and starts new subjects.
+     */
+    public static function name(User $user): string
+    {
+        // Queried, not the cached relation, so a profile saved meanwhile in the same request counts
+        return $user->newsletter()->value('name') ?? self::UNNAMED;
+    }
+
     /**
      * The user's one draft, created as the edition after the last one when there is none. Two requests that create
      * it at once meet the partial unique index, and the loser takes the winner's draft.
@@ -33,7 +45,7 @@ final class Newsletter
                     return $user->newsletterEditions()->create([
                         'number' => $number,
                         'status' => NewsletterEdition::DRAFT,
-                        'subject' => ($template?->title ?? NewsletterTemplate::DEFAULT['title']) . ' #' . $number,
+                        'subject' => self::name($user) . ' #' . $number,
                         'free_text' => '',
                         'template_id' => $template?->id,
                     ]);
@@ -57,7 +69,7 @@ final class Newsletter
 
     /**
      * The values a draft is rendered with.
-     * @return array{name: string, title: string, header: string, footer: string, accent_color: string, layout: string}
+     * @return array{name: string, header: string, footer: string, accent_color: string, layout: string}
      */
     public static function templateValues(NewsletterEdition $edition): array
     {

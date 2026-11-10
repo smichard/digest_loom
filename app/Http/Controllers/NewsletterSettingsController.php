@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Newsletter;
 use App\Models\NewsletterTemplate;
+use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,12 +13,32 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The Newsletter settings menu's actions: the templates and the recipients. The menu itself is rendered with the
+ * The Newsletter settings menu's actions: the newsletter's name and archive, the templates and the recipients. The menu itself is rendered with the
  * other settings menus.
  */
 class NewsletterSettingsController extends Controller
 {
     public const string TOO_MANY_TEMPLATES = 'You can keep at most ' . NewsletterTemplate::MAX . ' templates.';
+
+    /**
+     * Save the newsletter's name, introduction and archive toggle. A name whose handle is taken, reserved or too
+     * short is refused and nothing changes.
+     */
+    public function saveProfile(Request $request): JsonResponse
+    {
+        $user = $this->currentUser();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:' . Newsletter::MIN_NAME, 'max:' . Newsletter::MAX_NAME],
+            'introduction' => ['nullable', 'string', 'max:' . Newsletter::MAX_INTRODUCTION],
+            'archive_public' => ['required', 'boolean'],
+        ]);
+        $refused = NewsletterProfile::save($user, trim($data['name']), $data['introduction'] ?? '', (bool) $data['archive_public']);
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['name' => $refused]);
+        }
+
+        return response()->json(NewsletterProfile::props($user));
+    }
 
     /**
      * Save a new template, or change one of the user's templates.
@@ -26,7 +48,6 @@ class NewsletterSettingsController extends Controller
         $user = $this->currentUser();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'title' => ['required', 'string', 'max:150'],
             'header' => ['nullable', 'string', 'max:2000'],
             'footer' => ['nullable', 'string', 'max:2000'],
             'accent_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],

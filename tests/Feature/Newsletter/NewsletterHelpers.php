@@ -40,7 +40,6 @@ trait NewsletterHelpers
         return $user->newsletterTemplates()->create([
             'position' => (int) $user->newsletterTemplates()->max('position') + 1,
             'name' => 'Weekly',
-            'title' => 'The Weekly',
             'header' => 'Hello readers',
             'footer' => 'Imprint: Example GmbH',
             'accent_color' => '#ff0000',

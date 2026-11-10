@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $html
  * @property string|null $text
  * @property Carbon|null $sent_at
+ * @property bool $published In the public archive; only meaningful once sent
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
@@ -37,7 +38,7 @@ class NewsletterEdition extends Model
 
     public const int MAX_FREE_TEXT = 5000;
 
-    protected $fillable = ['user_id', 'number', 'status', 'subject', 'free_text', 'template_id', 'snapshot', 'html', 'text', 'sent_at'];
+    protected $fillable = ['user_id', 'number', 'status', 'subject', 'free_text', 'template_id', 'snapshot', 'html', 'text', 'sent_at', 'published'];
 
     protected function casts(): array
     {
@@ -45,6 +46,7 @@ class NewsletterEdition extends Model
             'number' => 'integer',
             'snapshot' => 'array',
             'sent_at' => 'datetime',
+            'published' => 'boolean',
         ];
     }
 

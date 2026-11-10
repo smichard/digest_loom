@@ -1,5 +1,6 @@
 {{-- HTML part of a newsletter edition. A 600px table layout with inline styles only: no <style>, no scripts and no
-     remote resources but the item pictures. All user input is escaped; line breaks become <br> after escaping --}}
+     remote resources but the item pictures. All user input is escaped; line breaks become <br> after escaping, so no
+     comment from it can look like the two markers the public archive relies on (NewsletterRenderer::public) --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,6 +9,7 @@
     <title>{{ $subject }}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f3f4f6;">
+<!--archive-nav-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f3f4f6;">
     <tr>
         <td align="center" style="padding: 24px 12px;">
@@ -66,7 +68,7 @@
 @foreach ($footer as $paragraph)
                             <p style="margin: 0 0 8px;">{!! nl2br(e($paragraph)) !!}</p>
 @endforeach
-                            <p style="margin: 0;"><a href="{{ $unsubscribeUrl }}" style="color: #6b7280;">Unsubscribe</a></p>
+                            <!--unsubscribe--><p style="margin: 0;"><a href="{{ $unsubscribeUrl }}" style="color: #6b7280;">Unsubscribe</a></p><!--/unsubscribe-->
                         </div>
                     </td>
                 </tr>

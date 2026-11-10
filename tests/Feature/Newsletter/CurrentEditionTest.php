@@ -5,6 +5,7 @@ namespace Tests\Feature\Newsletter;
 use App\Http\Controllers\NewsletterController;
 use App\Models\NewsletterEdition;
 use App\Models\User;
+use App\Newsletter\NewsletterProfile;
 use App\Newsletter\Newsletter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -26,7 +27,8 @@ final class CurrentEditionTest extends TestCase
 
     public function test_first_visit(): void
     {
-        $this->template($this->user, ['title' => 'Links of the Week']);
+        $this->template($this->user, ['name' => 'Weekly']);
+        NewsletterProfile::save($this->user, 'Links of the Week', '', false);
 
         $this->get('/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Newsletter')
@@ -35,6 +37,13 @@ final class CurrentEditionTest extends TestCase
             ->where('edition.free_text', '')
             ->where('edition.items', [])
             ->where('past', []));
+    }
+
+    public function test_before_a_name(): void
+    {
+        $this->template($this->user, ['name' => 'Weekly']);
+
+        $this->get('/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page->where('edition.subject', 'Newsletter #1'));
     }
 
     public function test_after_sending(): void

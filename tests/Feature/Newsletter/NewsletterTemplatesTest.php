@@ -27,7 +27,6 @@ final class NewsletterTemplatesTest extends TestCase
     {
         return [
             'name' => 'Weekly',
-            'title' => 'The Weekly',
             'header' => 'Hello',
             'footer' => 'Imprint',
             'accent_color' => '#AABBCC',
@@ -71,12 +70,11 @@ final class NewsletterTemplatesTest extends TestCase
     {
         $this->putJson('/settings/newsletter/templates', $this->values([
             'name' => '',
-            'title' => str_repeat('t', 151),
             'header' => str_repeat('h', 2001),
             'footer' => str_repeat('f', 2001),
             'accent_color' => 'red',
             'layout' => 'grid',
-        ]))->assertUnprocessable()->assertJsonValidationErrors(['name', 'title', 'header', 'footer', 'accent_color', 'layout']);
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['name', 'header', 'footer', 'accent_color', 'layout']);
 
         foreach (['#abc', '#abcdefg', 'abcdef', '#ab"def'] as $color) {
             $this->putJson('/settings/newsletter/templates', $this->values(['accent_color' => $color]))->assertJsonValidationErrors('accent_color');

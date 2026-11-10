@@ -9,6 +9,7 @@ use App\Billing\Plan;
 use App\Config\AppSettings;
 use App\Digest\Digests;
 use App\Limits\Quota;
+use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use App\Newsletter\Newsletters;
 use App\Models\Feed;
@@ -515,7 +516,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * The Newsletter menu's values: the templates and the recipients.
+     * The Newsletter menu's values: the name and archive, the templates and the recipients.
      * @return array<string, mixed>
      */
     protected function newsletterMenu(): array
@@ -526,6 +527,13 @@ class SettingsController extends Controller
         }
 
         return [
+            'profile' => NewsletterProfile::props($user),
+            // What the menu needs to show the handle's sender address and archive link while the name is typed
+            'addresses' => [
+                'from_domain' => Newsletters::fromDomain(),
+                'from_address' => (string) config('mail.from.address'),
+                'archive_base' => rtrim((string) config('app.url'), '/') . '/n/',
+            ],
             'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => [
                 'id' => $template->id,
                 ...$template->values(),

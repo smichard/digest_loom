@@ -22,6 +22,10 @@ return [
     // Confirmation mails (including resends) per user within 24 hours
     'invites_per_day' => (int) env('NEWSLETTER_INVITES_PER_DAY', 50),
 
+    // Editions and confirmation mails come from <handle>@<from_domain> when set, else from MAIL_FROM_ADDRESS. The
+    // mail provider has to accept any local part at this domain; mail to these addresses doesn't reach the app.
+    'from_domain' => env('NEWSLETTER_FROM_DOMAIN'),
+
     // Edition mails per minute across the installation, so a large list doesn't trip the mail provider
     'send_per_minute' => (int) env('NEWSLETTER_SEND_PER_MINUTE', 60),
 

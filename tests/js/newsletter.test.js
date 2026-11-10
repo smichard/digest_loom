@@ -1,5 +1,40 @@
+import {readFileSync} from 'node:fs';
 import {describe, expect, test} from 'vitest';
-import {createUndo, newsletterButton, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
+import {createUndo, newsletterAddresses, newsletterButton, newsletterHandle, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
+
+describe('newsletter handle', () => {
+    // The same cases as tests/Unit/NewsletterHandleTest.php, so the live preview shows the handle that is saved
+    const cases = JSON.parse(readFileSync('tests/Fixtures/newsletter-handles.json', 'utf8'));
+
+    test.each(cases)('%s', (name, handle) => {
+        expect(newsletterHandle(name)).toBe(handle);
+    });
+
+    test('examples from the spec', () => {
+        expect(newsletterHandle('Running On Clouds')).toBe('running_on_clouds');
+        expect(newsletterHandle('Café, Bar & Co.')).toBe('cafe_bar_co');
+    });
+});
+
+describe('newsletter addresses', () => {
+    const addresses = {from_domain: 'news.example.com', from_address: 'rss@example.org', archive_base: 'https://rss.example/n/'};
+
+    test('with a newsletter domain', () => {
+        expect(newsletterAddresses(' Running On Clouds ', addresses)).toEqual({
+            handle: 'running_on_clouds',
+            sender: 'Running On Clouds <running_on_clouds@news.example.com>',
+            archiveUrl: 'https://rss.example/n/running_on_clouds',
+        });
+    });
+
+    test('without a newsletter domain', () => {
+        expect(newsletterAddresses('Running On Clouds', {...addresses, from_domain: null}).sender).toBe('Running On Clouds <rss@example.org>');
+    });
+
+    test('nothing while the handle is too short', () => {
+        expect(newsletterAddresses('Ab!', addresses)).toEqual({handle: null, sender: null, archiveUrl: null});
+    });
+});
 
 describe('newsletter button', () => {
     test('hidden without newsletters', () => {
@@ -21,16 +56,21 @@ describe('newsletter button', () => {
 
 describe('send', () => {
     test('nothing missing', () => {
-        expect(sendBlockers({items: [{}], recipients: 2, emailVerified: true})).toEqual([]);
+        expect(sendBlockers({named: true, items: [{}], recipients: 2, emailVerified: true})).toEqual([]);
     });
 
     test('names each missing item', () => {
-        const missing = sendBlockers({items: [], recipients: 0, emailVerified: false});
+        const missing = sendBlockers({named: false, items: [], recipients: 0, emailVerified: false});
 
-        expect(missing).toHaveLength(3);
-        expect(missing[0]).toContain('link');
-        expect(missing[1]).toContain('recipient');
-        expect(missing[2]).toContain('email');
+        expect(missing).toHaveLength(4);
+        expect(missing[0]).toBe('Choose a newsletter name first, in Settings → Newsletter.');
+        expect(missing[1]).toContain('link');
+        expect(missing[2]).toContain('recipient');
+        expect(missing[3]).toContain('email');
+    });
+
+    test('only the name missing', () => {
+        expect(sendBlockers({named: false, items: [{}], recipients: 2, emailVerified: true})).toEqual(['Choose a newsletter name first, in Settings → Newsletter.']);
     });
 
     test('question names the recipients', () => {
@@ -61,14 +101,14 @@ describe('undo', () => {
 
 describe('settings', async () => {
     const {RECIPIENT_STATUS, sortedResults, templateFormFrom} = await import('../../resources/js/newsletter.js');
-    const defaults = {name: 'Default', title: 'Newsletter', header: '', footer: '', accent_color: '#2563eb', layout: 'list'};
+    const defaults = {name: 'Default', header: '', footer: '', accent_color: '#2563eb', layout: 'list'};
 
     test('a new template starts from the default values with an empty name', () => {
-        expect(templateFormFrom(null, defaults)).toEqual({id: null, name: '', title: 'Newsletter', header: '', footer: '', accent_color: '#2563eb', layout: 'list'});
+        expect(templateFormFrom(null, defaults)).toEqual({id: null, name: '', header: '', footer: '', accent_color: '#2563eb', layout: 'list'});
     });
 
     test('an existing template keeps its id', () => {
-        const form = templateFormFrom({id: 3, name: 'Weekly', title: 'T', header: 'h', footer: 'f', accent_color: '#ff0000', layout: 'cards'}, defaults);
+        const form = templateFormFrom({id: 3, name: 'Weekly', header: 'h', footer: 'f', accent_color: '#ff0000', layout: 'cards'}, defaults);
 
         expect(form.id).toBe(3);
         expect(form.layout).toBe('cards');

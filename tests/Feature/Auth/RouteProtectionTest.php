@@ -9,6 +9,7 @@ use App\Models\AccountToken;
 use App\Models\NewsletterRecipient;
 use App\Models\Setting;
 use App\Models\User;
+use App\Newsletter\NewsletterProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -21,9 +22,10 @@ final class RouteProtectionTest extends TestCase
 
     /**
      * Routes that work without a session. /favorites checks its own token, the email links and the newsletter
-     * confirmation theirs, the unsubscribe links and Paddle's webhook their signature.
+     * confirmation theirs, the unsubscribe links and Paddle's webhook their signature. A newsletter's archive is
+     * public once its owner published it.
      */
-    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}', 'billing/paddle/webhook'];
+    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'n/{handle}', 'n/{handle}/{number}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}', 'billing/paddle/webhook'];
 
     public static function protectedRoutes(): array
     {
@@ -69,6 +71,8 @@ final class RouteProtectionTest extends TestCase
             'newsletter send' => ['POST', '/newsletter/send'],
             'newsletter edition' => ['GET', '/newsletter/editions/1'],
             'newsletter edition view' => ['GET', '/newsletter/editions/1/view'],
+            'newsletter publish edition' => ['PUT', '/newsletter/editions/1/published'],
+            'newsletter save profile' => ['PUT', '/settings/newsletter/profile'],
             'newsletter menu' => ['GET', '/settings/newsletter'],
             'newsletter save template' => ['PUT', '/settings/newsletter/templates'],
             'newsletter delete template' => ['DELETE', '/settings/newsletter/templates/1'],
@@ -179,6 +183,19 @@ final class RouteProtectionTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('EmailLink')->where('purpose', 'newsletter_unsubscribe')->where('error', null));
         $this->get('/newsletter')->assertRedirect(url('login'));
+        $this->assertGuest();
+    }
+
+    public function test_newsletter_archive(): void
+    {
+        config(['newsletter.enabled' => true, 'mail.configured' => true, 'app.url' => 'https://news.example']);
+        $user = User::factory()->create();
+        NewsletterProfile::save($user, 'Running On Clouds', '', true);
+        $user->newsletterEditions()->create(['number' => 1, 'status' => 'sent', 'subject' => 'First', 'free_text' => '', 'html' => '<body><!--archive-nav-->First edition</body>', 'text' => '', 'sent_at' => now()]);
+
+        $this->get('/n/running_on_clouds')->assertOk()->assertSee('Running On Clouds');
+        $this->get('/n/running_on_clouds/1')->assertOk()->assertSee('First edition');
+        $this->get('/newsletter/editions/1')->assertRedirect(url('login'));
         $this->assertGuest();
     }
 

@@ -137,13 +137,19 @@ class AccountController extends Controller
     }
 
     /**
-     * The newsletter's templates, editions with their links (without the rendered documents) and recipients with
-     * their consent times.
+     * The newsletter's name, handle, introduction and archive toggle, its templates, editions with their links and
+     * published state (without the rendered documents) and recipients with their consent times.
      * @return array<string, mixed>
      */
     protected function newsletter(User $user): array
     {
+        $newsletter = $user->newsletter;
+
         return [
+            'name' => $newsletter?->name,
+            'handle' => $newsletter?->currentHandle?->handle,
+            'introduction' => $newsletter?->introduction,
+            'archive_public' => (bool) $newsletter?->archive_public,
             'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => $template->values())->all(),
             'editions' => $user->newsletterEditions()->with(['items', 'template'])->orderBy('number')->get()->map(fn (NewsletterEdition $edition) => [
                 'number' => $edition->number,
@@ -153,6 +159,8 @@ class AccountController extends Controller
                 // A sent edition's template as it was sent, the draft's by name
                 'template' => $edition->snapshot['template'] ?? $edition->template?->name,
                 'sent_at' => $edition->sent_at?->toIso8601String(),
+                // Whether a sent edition is in the public archive while that is on
+                'published' => $edition->published,
                 'links' => $edition->snapshot['items'] ?? $edition->items->map(fn (NewsletterItem $item) => [
                     'url' => $item->url,
                     'title' => $item->title,

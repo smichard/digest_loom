@@ -36,6 +36,7 @@ use Illuminate\Support\Str;
  * @property Carbon $updated_at
  * @property-read int|null $feeds_count With withCount('feeds') or loadCount
  * @property-read int|null $starred_posts_count With withCount('starredPosts') or loadCount
+ * @property-read Newsletter|null $newsletter
  */
 class User extends Authenticatable
 {
@@ -115,6 +116,15 @@ class User extends Authenticatable
     public function digestDeliveries(): HasMany
     {
         return $this->hasMany(DigestDelivery::class);
+    }
+
+    /**
+     * The user's newsletter name and archive settings, once saved.
+     * @return HasOne<Newsletter, $this>
+     */
+    public function newsletter(): HasOne
+    {
+        return $this->hasOne(Newsletter::class);
     }
 
     /**

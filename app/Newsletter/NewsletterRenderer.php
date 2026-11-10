@@ -18,15 +18,22 @@ class NewsletterRenderer
 {
     public const string UNSUBSCRIBE = '[[newsletter-unsubscribe]]';
 
+    /** Where the public archive puts its link back to the list, right after <body> */
+    public const string ARCHIVE_NAV = '<!--archive-nav-->';
+
+    /** Around the unsubscribe paragraph, which the public archive leaves out */
+    public const string UNSUBSCRIBE_START = '<!--unsubscribe-->';
+    public const string UNSUBSCRIBE_END = '<!--/unsubscribe-->';
+
     /**
-     * The snapshot of a draft: the template values it uses now and copies of its items, pictures as absolute
-     * APP_URL links.
+     * The snapshot of a draft: the template values it uses now with the newsletter name as title, and copies of its
+     * items, pictures as absolute APP_URL links. A sent edition keeps the title it was sent with after a rename.
      * @return array{template: array<string, string>, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
      */
     public static function snapshot(NewsletterEdition $edition): array
     {
         return [
-            'template' => Newsletter::templateValues($edition),
+            'template' => [...Newsletter::templateValues($edition), 'title' => Newsletter::name($edition->user)],
             'items' => $edition->items()->get()->map(fn (NewsletterItem $item) => [
                 'url' => $item->url,
                 'title' => $item->title,
@@ -43,7 +50,7 @@ class NewsletterRenderer
      */
     public function render(NewsletterEdition $edition, array $snapshot): array
     {
-        $template = [...NewsletterTemplate::DEFAULT, ...$snapshot['template']];
+        $template = [...NewsletterTemplate::DEFAULT, 'title' => Newsletter::UNNAMED, ...$snapshot['template']];
         $items = array_map(fn (array $item) => [
             ...$item,
             // Stored links came from feeds and are http(s); anything else is shown without a link
@@ -81,15 +88,32 @@ class NewsletterRenderer
     }
 
     /**
-     * The preview's documents: the unsubscribe link does nothing and says it is a placeholder.
-     * @return array{html: string, text: string}
+     * The preview's HTML: the unsubscribe link does nothing and says it is a placeholder.
      */
-    public static function placeholder(string $html, string $text): array
+    public static function placeholder(string $html): string
     {
-        return [
-            'html' => str_replace(['>Unsubscribe<', self::UNSUBSCRIBE], ['>Unsubscribe (placeholder)<', '#'], $html),
-            'text' => str_replace(self::UNSUBSCRIBE, '(placeholder)', $text),
-        ];
+        return str_replace(['>Unsubscribe<', self::UNSUBSCRIBE], ['>Unsubscribe (placeholder)<', '#'], $html);
+    }
+
+    /**
+     * A stored edition's HTML for the public archive: without the unsubscribe paragraph and with a bar that links back
+     * to the list. Editions sent before the markers existed keep the paragraph with a link that leads nowhere, and
+     * get the bar after <body>.
+     */
+    public static function public(string $html, string $archiveUrl): string
+    {
+        $bar = '<div style="padding: 12px 16px; background-color: #ffffff; border-bottom: 1px solid #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Helvetica, Arial, sans-serif; font-size: 14px;">'
+            . '<a href="' . e($archiveUrl) . '" style="color: #374151; text-decoration: none;">&larr; All editions</a></div>';
+
+        $quoted = preg_quote(self::UNSUBSCRIBE_START, '/') . '.*?' . preg_quote(self::UNSUBSCRIBE_END, '/');
+        $html = (string) preg_replace('/' . $quoted . '/s', '', $html);
+        $html = str_replace(self::UNSUBSCRIBE, '#', $html);
+
+        if (str_contains($html, self::ARCHIVE_NAV)) {
+            return str_replace(self::ARCHIVE_NAV, $bar, $html);
+        }
+
+        return (string) preg_replace_callback('/<body\b[^>]*>/i', fn (array $body) => $body[0] . $bar, $html, 1);
     }
 
     /**

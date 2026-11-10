@@ -5,6 +5,7 @@ namespace Tests\Feature\Newsletter;
 use App\Models\NewsletterTemplate;
 use App\Models\User;
 use App\Newsletter\Newsletter;
+use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -52,6 +53,7 @@ final class NewsletterRenderingTest extends TestCase
     public function test_list_layout(): void
     {
         $this->template($this->user, ['layout' => NewsletterTemplate::LIST, 'accent_color' => '#123456']);
+        NewsletterProfile::save($this->user, 'The Weekly', '', false);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
         $this->addPost('https://example.com/a', ['title' => 'Post A', 'thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
         $this->addPost('https://example.com/b', ['title' => 'Post B']);
@@ -107,8 +109,8 @@ final class NewsletterRenderingTest extends TestCase
 
     public function test_unsafe_input(): void
     {
+        NewsletterProfile::save($this->user, '<b>T</b>', '', false);
         $this->template($this->user, [
-            'title' => '<b>T</b>',
             'header' => '<script>alert(1)</script><img src=x onerror=alert(2)>',
             'footer' => '<a href="javascript:x">f</a>',
         ]);
@@ -153,22 +155,24 @@ final class NewsletterRenderingTest extends TestCase
     public function test_preview(): void
     {
         $this->template($this->user, ['name' => 'Weekly', 'layout' => NewsletterTemplate::LIST]);
-        $deepDive = $this->template($this->user, ['name' => 'Deep dive', 'title' => 'Deep Dive', 'layout' => NewsletterTemplate::CARDS, 'accent_color' => '#00aa00', 'header' => 'Deep header', 'footer' => 'Deep footer']);
+        $deepDive = $this->template($this->user, ['name' => 'Deep dive', 'layout' => NewsletterTemplate::CARDS, 'accent_color' => '#00aa00', 'header' => 'Deep header', 'footer' => 'Deep footer']);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
         $this->addPost('https://example.com/a', ['title' => 'Post A', 'thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
         $this->addPost('https://example.com/b', ['title' => 'Post B']);
         $this->putJson('/newsletter', ['number' => 1, 'subject' => 'S', 'free_text' => 'Free words', 'template_id' => $deepDive->id])->assertNoContent();
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
 
-        $response = $this->get('/newsletter/preview')->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
-        $html = $response->getContent();
-        foreach (['Deep Dive', 'Deep header', 'Free words', 'Post A', 'Post B', 'Deep footer', '#00aa00', '<img'] as $expected) {
+        $html = $this->get('/newsletter/preview')->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8')->getContent();
+        $this->assertStringContainsString('>Running On Clouds</h1>', $html);
+        $this->assertStringNotContainsString('Deep dive', $html);
+        foreach (['Deep header', 'Free words', 'Post A', 'Post B', 'Deep footer', '#00aa00', '<img'] as $expected) {
             $this->assertStringContainsString($expected, $html);
         }
         $this->assertStringContainsString('<a href="#" style="color: #6b7280;">Unsubscribe (placeholder)</a>', $html);
         $this->assertStringNotContainsString(NewsletterRenderer::UNSUBSCRIBE, $html);
 
-        $text = $this->get('/newsletter/preview?format=text')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8')->getContent();
-        $this->assertStringContainsString('Unsubscribe: (placeholder)', $text);
+        // No plain-text variant any more: the query is ignored
+        $this->get('/newsletter/preview?format=text')->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
     }
 
     public function test_another_user(): void
@@ -180,5 +184,68 @@ final class NewsletterRenderingTest extends TestCase
         $html = $this->get('/newsletter/preview')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('Secret', $html);
+    }
+
+    public function test_public_edition(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        $html = $this->render()['html'];
+        $this->assertStringContainsString(NewsletterRenderer::ARCHIVE_NAV, $html);
+        $this->assertStringContainsString(NewsletterRenderer::UNSUBSCRIBE_START, $html);
+
+        $public = NewsletterRenderer::public($html, 'https://news.example/n/running_on_clouds');
+
+        $this->assertStringNotContainsString('Unsubscribe', $public);
+        $this->assertStringNotContainsString(NewsletterRenderer::UNSUBSCRIBE, $public);
+        $this->assertStringNotContainsString('<!--', $public);
+        $this->assertStringContainsString('Post A', $public);
+        $this->assertMatchesRegularExpression('#<body[^>]*>\n<div[^>]*><a href="https://news\.example/n/running_on_clouds"[^>]*>&larr; All editions</a></div>#', $public);
+        $this->assertMailSafe($public);
+    }
+
+    public function test_public_edition_sent_before_the_markers(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        $html = str_replace([NewsletterRenderer::ARCHIVE_NAV, NewsletterRenderer::UNSUBSCRIBE_START, NewsletterRenderer::UNSUBSCRIBE_END], '', $this->render()['html']);
+
+        $public = NewsletterRenderer::public($html, 'https://news.example/n/running_on_clouds');
+
+        $this->assertStringNotContainsString(NewsletterRenderer::UNSUBSCRIBE, $public);
+        $this->assertStringContainsString('<a href="#" style="color: #6b7280;">Unsubscribe</a>', $public);
+        $this->assertMatchesRegularExpression('#<body[^>]*><div[^>]*><a href="https://news\.example/n/running_on_clouds"#', $public);
+        $this->assertSame(1, substr_count($public, 'All editions'));
+    }
+
+    public function test_mail_keeps_the_unsubscribe_link(): void
+    {
+        $this->addPost('https://example.com/a');
+        $documents = $this->render();
+
+        $mail = NewsletterRenderer::personalize($documents['html'], $documents['text'], 'https://news.example/newsletter/unsubscribe/1?signature=x');
+
+        $this->assertStringContainsString('<a href="https://news.example/newsletter/unsubscribe/1?signature=x" style="color: #6b7280;">Unsubscribe</a>', $mail['html']);
+        $this->assertStringNotContainsString('All editions', $mail['html']);
+    }
+
+    public function test_unnamed_preview_heading(): void
+    {
+        $this->addPost('https://example.com/a');
+
+        $this->assertStringContainsString('>Newsletter</h1>', $this->render()['html']);
+    }
+
+    public function test_sent_edition_keeps_its_heading_after_a_rename(): void
+    {
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
+        $this->addPost('https://example.com/a');
+        $edition = Newsletter::current($this->user);
+        $snapshot = NewsletterRenderer::snapshot($edition);
+        $this->assertSame('Running On Clouds', $snapshot['template']['title']);
+
+        NewsletterProfile::save($this->user, 'Cloud Notes', '', false);
+
+        $html = app(NewsletterRenderer::class)->render($edition, $snapshot)['html'];
+        $this->assertStringContainsString('>Running On Clouds</h1>', $html);
+        $this->assertStringNotContainsString('Cloud Notes', $html);
     }
 }

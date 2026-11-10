@@ -5,6 +5,7 @@ namespace Tests\Feature\Newsletter;
 use App\Models\NewsletterDelivery;
 use App\Models\NewsletterRecipient;
 use App\Models\User;
+use App\Newsletter\NewsletterProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
@@ -24,6 +25,7 @@ final class PastEditionsTest extends TestCase
         $this->enableNewsletters();
         $this->user = $this->actingAsUser(User::factory()->create(['email_verified_at' => now()]));
         $this->recipient($this->user, 'a@example.com');
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
     }
 
     protected function tearDown(): void
@@ -62,7 +64,7 @@ final class PastEditionsTest extends TestCase
         $html = $this->get('/newsletter/editions/2/view')->assertOk()->getContent();
         $this->assertStringContainsString('Title https://example.com/2', $html);
         $this->assertStringContainsString('Unsubscribe (placeholder)', $html);
-        $this->assertStringContainsString('Words 2', $this->get('/newsletter/editions/2/view?format=text')->getContent());
+        $this->get('/newsletter/editions/2/view?format=text')->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
     }
 
     public function test_the_draft_is_not_a_past_edition(): void

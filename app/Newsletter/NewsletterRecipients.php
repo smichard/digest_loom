@@ -7,7 +7,6 @@ use App\Mail\MailUrl;
 use App\Mail\NewsletterConfirmationMail;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSuppression;
-use App\Models\NewsletterTemplate;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -136,8 +135,10 @@ class NewsletterRecipients
             'last_invited_at' => now(),
         ]);
 
-        $title = $user->newsletterTemplates()->first()->title ?? NewsletterTemplate::DEFAULT['title'];
-        Mail::to($recipient->email)->send(new NewsletterConfirmationMail($user->name, $title, MailUrl::to('newsletter/confirm/' . $token), self::TOKEN_DAYS));
+        $newsletter = $user->newsletter;
+        $title = Newsletter::name($user);
+        $from = $newsletter !== null ? Newsletters::sender($newsletter) : null;
+        Mail::to($recipient->email)->send(new NewsletterConfirmationMail($user->name, $title, MailUrl::to('newsletter/confirm/' . $token), self::TOKEN_DAYS, $from));
     }
 
     /**

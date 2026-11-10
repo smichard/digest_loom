@@ -30,7 +30,8 @@ final class NewsletterSchemaTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), $table);
         }
 
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        // The newsletter publishing migration comes after this one
+        Artisan::call('migrate:rollback', ['--step' => 2]);
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), $table);
         }
@@ -75,7 +76,7 @@ final class NewsletterSchemaTest extends TestCase
     public function test_deleting_the_user_removes_every_newsletter_row(): void
     {
         $user = User::factory()->create();
-        $template = $user->newsletterTemplates()->create(['name' => 'W', 'title' => 'T', 'header' => '', 'footer' => '', 'accent_color' => '#000000', 'layout' => 'list']);
+        $template = $user->newsletterTemplates()->create(['name' => 'W', 'header' => '', 'footer' => '', 'accent_color' => '#000000', 'layout' => 'list']);
         $edition = $user->newsletterEditions()->create(['number' => 1, 'status' => 'draft', 'subject' => 's', 'free_text' => '', 'template_id' => $template->id]);
         $recipient = $user->newsletterRecipients()->create(['email' => 'a@example.com', 'status' => 'confirmed']);
         $user->newsletterSuppressions()->create(['email_hash' => str_repeat('a', 64)]);
@@ -91,7 +92,7 @@ final class NewsletterSchemaTest extends TestCase
     public function test_deleting_a_template_keeps_the_edition(): void
     {
         $user = User::factory()->create();
-        $template = $user->newsletterTemplates()->create(['name' => 'W', 'title' => 'T', 'header' => '', 'footer' => '', 'accent_color' => '#000000', 'layout' => 'list']);
+        $template = $user->newsletterTemplates()->create(['name' => 'W', 'header' => '', 'footer' => '', 'accent_color' => '#000000', 'layout' => 'list']);
         $edition = $user->newsletterEditions()->create(['number' => 1, 'status' => 'draft', 'subject' => 's', 'free_text' => '', 'template_id' => $template->id]);
 
         $template->delete();

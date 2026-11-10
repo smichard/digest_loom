@@ -16,13 +16,47 @@ export function newsletterButton(newsletter) {
     return {label: 'Add to newsletter', disabled: false};
 }
 
+// Letters that don't decompose into a base letter and accents, as Str::ascii writes them
+const ASCII = {ß: 'ss', æ: 'ae', ø: 'o', œ: 'oe', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i'};
+
+/**
+ * A newsletter name's handle, with the rules of NewsletterHandle::from: ASCII, lower-cased, every run of other
+ * characters one underscore, at most 40 characters.
+ * @param {String} name
+ * @return {String}
+ */
+export function newsletterHandle(name) {
+    const ascii = name.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[ßæøœłđðþı]/g, (letter) => ASCII[letter]);
+    const handle = ascii.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return handle.slice(0, 40).replace(/_+$/, '');
+}
+
+/**
+ * What the Newsletter menu shows for a name while it is typed: the handle, the sender address and the archive link.
+ * The handle is null while it is too short to be saved.
+ * @param {String} name
+ * @param {{from_domain: String|null, from_address: String, archive_base: String}} addresses
+ * @return {{handle: String|null, sender: String|null, archiveUrl: String|null}}
+ */
+export function newsletterAddresses(name, {from_domain, from_address, archive_base}) {
+    const handle = newsletterHandle(name);
+    if (handle.length < 3) {
+        return {handle: null, sender: null, archiveUrl: null};
+    }
+    const address = from_domain ? `${handle}@${from_domain}` : from_address;
+    return {handle, sender: `${name.trim()} <${address}>`, archiveUrl: archive_base + handle};
+}
+
 /**
  * What keeps the current edition from being sent, in the order the page names it. Empty when it can be sent.
- * @param {{items: Array, recipients: Number, emailVerified: Boolean}} edition
+ * @param {{named: Boolean, items: Array, recipients: Number, emailVerified: Boolean}} edition
  * @return {String[]}
  */
-export function sendBlockers({items, recipients, emailVerified}) {
+export function sendBlockers({named, items, recipients, emailVerified}) {
     const missing = [];
+    if (!named) {
+        missing.push('Choose a newsletter name first, in Settings → Newsletter.');
+    }
     if (items.length === 0) {
         missing.push('Add at least one link from the share list.');
     }
@@ -74,11 +108,10 @@ export const RECIPIENT_STATUS = {pending: 'Pending', confirmed: 'Confirmed', uns
  * @param {Object} defaults The built-in Default template
  */
 export function templateFormFrom(template, defaults) {
-    const source = template || {...defaults, name: '', title: defaults.title};
+    const source = template || {...defaults, name: ''};
     return {
         id: template ? template.id : null,
         name: source.name,
-        title: source.title,
         header: source.header,
         footer: source.footer,
         accent_color: source.accent_color,
