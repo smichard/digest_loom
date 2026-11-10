@@ -6,6 +6,7 @@ use App\Backups\BackupException;
 use App\Backups\Backups;
 use App\Models\BackupRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 final class BackupsConfigTest extends TestCase
@@ -21,6 +22,27 @@ final class BackupsConfigTest extends TestCase
         ]);
     }
 
+    public function test_postgresql(): void
+    {
+        $this->configureS3();
+        config(['backups.passphrase' => 'a long passphrase']);
+        // Backups read the driver from the configuration; the test's open connection keeps working
+        config(['database.connections.' . config('database.default') . '.driver' => 'pgsql']);
+        Storage::fake('backups');
+
+        $this->assertFalse(Backups::supported());
+        $this->assertFalse(Backups::configured());
+        $this->assertFalse(Backups::requested());
+        foreach (['rss:backup', 'rss:backup:verify', 'rss:backup:restore latest'] as $command) {
+            $this->artisan($command)->expectsOutput(Backups::NEEDS_SQLITE)->assertFailed();
+        }
+        $this->assertSame([], Storage::disk('backups')->allFiles());
+        $this->assertSame(0, BackupRun::query()->count());
+
+        // Listing only reads the bucket
+        $this->artisan('rss:backup:list')->expectsOutput('There are no backups yet.')->assertSuccessful();
+    }
+
     public function test_not_configured(): void
     {
         config(['backups.s3.bucket' => null, 'backups.s3.key' => null, 'backups.s3.secret' => null, 'backups.passphrase' => null]);
@@ -32,6 +54,7 @@ final class BackupsConfigTest extends TestCase
 
     public function test_passphrase_missing(): void
     {
+        $this->skipUnlessBackupsSupported();
         $this->configureS3();
         config(['backups.passphrase' => '  ']);
 
@@ -56,6 +79,7 @@ final class BackupsConfigTest extends TestCase
 
     public function test_fully_configured(): void
     {
+        $this->skipUnlessBackupsSupported();
         $this->configureS3();
         config(['backups.passphrase' => 'correct horse battery staple']);
 

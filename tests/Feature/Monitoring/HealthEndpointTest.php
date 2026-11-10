@@ -221,6 +221,7 @@ final class HealthEndpointTest extends TestCase
 
     protected function configureBackups(): void
     {
+        $this->skipUnlessBackupsSupported();
         config(['backups.s3.bucket' => 'b', 'backups.s3.key' => 'k', 'backups.s3.secret' => 's', 'backups.passphrase' => 'p']);
     }
 

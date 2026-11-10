@@ -37,6 +37,7 @@ final class BackupsPageTest extends TestCase
 
     protected function configure(): void
     {
+        $this->skipUnlessBackupsSupported();
         config([
             'backups.s3.bucket' => 'rss-backups',
             'backups.s3.key' => 'access-key',
@@ -192,6 +193,7 @@ final class BackupsPageTest extends TestCase
 
     public function test_the_scheduler_entry_exists_only_when_backups_are_configured(): void
     {
+        $this->skipUnlessBackupsSupported();
         $empty = array_fill_keys(array_keys(self::BACKUP_ENV), '');
 
         $everyMinute = '/^\s*\*\s+\* \* \* \*\s+php artisan rss:backup\b/m';
@@ -199,5 +201,16 @@ final class BackupsPageTest extends TestCase
         $this->assertDoesNotMatchRegularExpression($everyMinute, $this->scheduleList($empty));
         $this->assertDoesNotMatchRegularExpression($everyMinute, $this->scheduleList([...self::BACKUP_ENV, 'BACKUP_PASSPHRASE' => '']));
         $this->assertMatchesRegularExpression($everyMinute, $this->scheduleList(self::BACKUP_ENV));
+        $this->assertDoesNotMatchRegularExpression('/rss:backup/', $this->scheduleList([...self::BACKUP_ENV, 'DB_CONNECTION' => 'pgsql']));
+    }
+
+    public function test_no_backups_tab_on_postgresql(): void
+    {
+        $this->configure();
+        // Backups read the driver from the configuration; the test's open connection keeps working
+        config(['database.connections.' . config('database.default') . '.driver' => 'pgsql']);
+
+        $this->get('/admin')->assertInertia(fn (Assert $page) => $page->where('backups', false));
+        $this->postJson('/admin/backups')->assertNotFound();
     }
 }

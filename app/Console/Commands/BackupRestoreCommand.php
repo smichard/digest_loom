@@ -29,6 +29,10 @@ class BackupRestoreCommand extends Command
      */
     public function handle(BackupReader $reader, BackupRestorer $restorer): int
     {
+        if (!Backups::supported()) {
+            $this->error(Backups::NEEDS_SQLITE);
+            return self::FAILURE;
+        }
         if (!Backups::configured()) {
             $this->error('Backups are not configured. Set ' . implode(', ', Backups::missingSettings()) . '.');
             return self::FAILURE;

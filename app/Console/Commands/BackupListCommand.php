@@ -28,7 +28,8 @@ class BackupListCommand extends Command
      */
     public function handle(BackupReader $reader): int
     {
-        if (!Backups::configured()) {
+        // Only lists the bucket, so it works on PostgreSQL too, for backups made before a move
+        if (Backups::missingSettings() !== []) {
             $this->error('Backups are not configured. Set ' . implode(', ', Backups::missingSettings()) . '.');
             return self::FAILURE;
         }

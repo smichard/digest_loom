@@ -23,7 +23,7 @@
 
 ## 5. Backups on PostgreSQL
 
-- [ ] 5.1 Make `Backups::configured()` require SQLite and make `rss:backup`, `rss:backup:verify` and `rss:backup:restore` stop on PostgreSQL with the spec's message (design §6). Verify the `backups` scenario "PostgreSQL", that no backup is scheduled, that the admin console shows no Backups tab, and that `rss:backup:list` still works
+- [x] 5.1 Make `Backups::configured()` require SQLite and make `rss:backup`, `rss:backup:verify` and `rss:backup:restore` stop on PostgreSQL with the spec's message (design §6). Verify the `backups` scenario "PostgreSQL", that no backup is scheduled, that the admin console shows no Backups tab, and that `rss:backup:list` still works
 
 ## 6. Documentation
 

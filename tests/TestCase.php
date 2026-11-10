@@ -22,6 +22,16 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Built-in backups need SQLite, so the PostgreSQL run skips the tests of what they do.
+     */
+    protected function skipUnlessBackupsSupported(): void
+    {
+        if (config('database.default') !== 'sqlite') {
+            $this->markTestSkipped('Built-in backups need SQLite.');
+        }
+    }
+
+    /**
      * Sign in as the given user, or a new local user, for the following requests.
      */
     protected function actingAsUser(?User $user = null): User

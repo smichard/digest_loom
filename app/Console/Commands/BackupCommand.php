@@ -28,6 +28,10 @@ class BackupCommand extends Command
      */
     public function handle(BackupCreator $creator): int
     {
+        if (!Backups::supported()) {
+            $this->error(Backups::NEEDS_SQLITE);
+            return self::FAILURE;
+        }
         if (!Backups::requested()) {
             $this->error('Backups are not configured. Set ' . implode(', ', Backups::missingSettings()) . '.');
             return self::FAILURE;

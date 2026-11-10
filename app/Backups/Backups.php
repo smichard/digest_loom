@@ -4,7 +4,8 @@ namespace App\Backups;
 
 /**
  * Whether offsite backups are set up. They are opt-in: without any backup setting nothing runs,
- * with only some of them a backup fails and names what is missing.
+ * with only some of them a backup fails and names what is missing. They copy the SQLite file, so on PostgreSQL they
+ * are neither scheduled nor offered, whatever is set.
  */
 class Backups
 {
@@ -16,9 +17,11 @@ class Backups
         'BACKUP_PASSPHRASE' => 'backups.passphrase',
     ];
 
+    public const string NEEDS_SQLITE = "Built-in backups need SQLite. On PostgreSQL, use the database service's backups.";
+
     public static function configured(): bool
     {
-        return self::missingSettings() === [];
+        return self::supported() && self::missingSettings() === [];
     }
 
     /**
@@ -26,7 +29,15 @@ class Backups
      */
     public static function requested(): bool
     {
-        return count(self::missingSettings()) < count(self::REQUIRED);
+        return self::supported() && count(self::missingSettings()) < count(self::REQUIRED);
+    }
+
+    /**
+     * The application runs on SQLite. Read from the configuration, without connecting.
+     */
+    public static function supported(): bool
+    {
+        return config('database.connections.' . config('database.default') . '.driver') === 'sqlite';
     }
 
     /**
