@@ -6,7 +6,7 @@ Only people with a local account or an allowed OIDC identity can use the applica
 ## Requirements
 
 ### Requirement: Every page requires a login
-Every page and endpoint SHALL require a signed-in user. The only exceptions SHALL be the login page and login request, the OIDC redirect and callback, the email sign-in link request and confirmation, the digest unsubscribe link, the Paddle webhook, `/health` with a valid token, the health check `/up` and `/favorites` with a valid token. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
+Every page and endpoint SHALL require a signed-in user, except: the login page and request, the OIDC redirect and callback, the email sign-in request and link, the digest unsubscribe link, the newsletter confirmation and unsubscribe links, the Paddle webhook, `/health` and `/favorites` with a valid token, and `/up`. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
 
 #### Scenario: Redirect and return
 - **WHEN** a visitor without a session opens `/t/customer?autoplay=30`
@@ -27,6 +27,10 @@ Every page and endpoint SHALL require a signed-in user. The only exceptions SHAL
 #### Scenario: Digest unsubscribe
 - **WHEN** a visitor without a session opens a valid digest unsubscribe link
 - **THEN** the unsubscribe page is shown instead of a redirect to `/login`
+
+#### Scenario: Newsletter links
+- **WHEN** a recipient without a session opens a newsletter confirmation or unsubscribe link
+- **THEN** the confirmation or unsubscribe page is shown instead of a redirect to `/login`, while `/newsletter` without a session redirects to `/login`
 
 #### Scenario: Paddle webhook
 - **WHEN** Paddle sends a signed webhook to `/billing/paddle/webhook`
