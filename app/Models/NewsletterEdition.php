@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A numbered edition of a user's newsletter. The one draft is the current edition; sending freezes it with a
@@ -67,7 +68,7 @@ class NewsletterEdition extends Model
     }
 
     /**
-     * The links in the order they were added.
+     * The links in their arranged order, by default the order they were added.
      * @return HasMany<NewsletterItem, $this>
      */
     public function items(): HasMany
@@ -76,6 +77,32 @@ class NewsletterEdition extends Model
         $items->getQuery()->orderBy('position')->orderBy('id');
 
         return $items;
+    }
+
+    /**
+     * Store a new order for the links: the named URLs in the given order, then the links the list does not name
+     * in their current order. URLs that are not in this edition are ignored, and positions are renumbered 1..n.
+     * @param list<string> $urls
+     */
+    public function arrange(array $urls): void
+    {
+        DB::transaction(function () use ($urls) {
+            /** @var Collection<string, NewsletterItem> $items */
+            $items = $this->items()->get()->keyBy('url');
+            $position = 0;
+
+            foreach ($urls as $url) {
+                $item = $items->pull($url);
+                if ($item instanceof NewsletterItem) {
+                    $item->update(['position' => ++$position]);
+                }
+            }
+
+            // Whatever the list did not name keeps its current order, after the named links
+            foreach ($items as $item) {
+                $item->update(['position' => ++$position]);
+            }
+        });
     }
 
     /**

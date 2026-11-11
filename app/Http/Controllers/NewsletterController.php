@@ -323,6 +323,22 @@ class NewsletterController extends Controller
     }
 
     /**
+     * Store the order of the current edition's posts, as the editor saves it after a change. The list names the
+     * posts the user arranged; posts it does not name keep their place at the end and unknown URLs are ignored.
+     */
+    public function arrangeItems(Request $request): Response
+    {
+        $urls = $request->validate([
+            'urls' => ['present', 'array', 'max:1000'],
+            'urls.*' => ['string', 'max:2048'],
+        ])['urls'];
+
+        Newsletter::current($this->currentUser())->arrange(array_values($urls));
+
+        return response()->noContent();
+    }
+
+    /**
      * Remove a link from the current edition, which makes it addable again. Links of sent editions stay.
      */
     public function destroyItem(Request $request): Response

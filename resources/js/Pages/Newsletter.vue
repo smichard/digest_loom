@@ -70,18 +70,18 @@
                 <section aria-labelledby="newsletter-links">
                     <h3 id="newsletter-links" class="font-bold mb-2 dark:text-gray-400">Links</h3>
                     <p v-if="edition.items.length === 0" class="text-sm text-gray-600 dark:text-gray-500">No links yet. Use <strong>Add to newsletter</strong> in the <Link href="share" class="underline">share list</Link>.</p>
-                    <ol v-else class="divide-y divide-gray-200 dark:divide-dark-raised border-y border-gray-200 dark:border-dark-raised">
-                        <li v-for="item in edition.items" :key="item.url" class="flex gap-4 py-3">
-                            <div class="min-w-0 flex-1">
+                    <SortableItems v-else :items="edition.items" class="divide-y divide-gray-200 dark:divide-dark-raised border-y border-gray-200 dark:border-dark-raised" @reorder="setOrder">
+                        <template #item="{item}">
                                 <a :href="item.url" target="_blank" rel="noopener noreferrer" class="font-bold text-black dark:text-gray-300 hover:underline break-words">{{ item.title }}</a>
                                 <p class="text-sm text-gray-600 dark:text-gray-500">{{ item.feed_name }}</p>
                                 <p v-if="item.description" class="mt-1 text-sm text-gray-700 dark:text-gray-400 break-words">{{ item.description }}</p>
-                            </div>
+                        </template>
+                        <template #actions="{item}">
                             <button type="button" :disabled="removing === item.url"
                                     class="self-start rounded-sm border-2 px-3 py-1 text-sm font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
                                     @click="remove(item)">Remove</button>
-                        </li>
-                    </ol>
+                        </template>
+                    </SortableItems>
                 </section>
 
                 <div class="space-y-3">
@@ -106,6 +106,7 @@
 <script>
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "../Parts/InlineConfirm.vue";
+    import SortableItems from "../Parts/SortableItems.vue";
     import {requestJson} from "../http";
     import {createUndo, sendBlockers, sendQuestion} from "../newsletter";
     import TwoColumnPage from "../Parts/TwoColumnPage.vue";
@@ -113,7 +114,7 @@
     const SAVE_DELAY_MS = 800;
 
     export default {
-        components: {InlineConfirm, TwoColumnPage},
+        components: {InlineConfirm, SortableItems, TwoColumnPage},
         props: {
             // The current edition: number, subject, free_text, template_id (null for Default) and items
             edition: Object,
@@ -226,6 +227,10 @@
                 this.undoAvailable = false;
                 this.enhanceStatus = '';
                 await this.save();
+            },
+            // The rows emit their new order after a drop; the page keeps it and, from the next task, saves it
+            setOrder(items) {
+                this.edition.items = items;
             },
             async remove(item) {
                 this.removing = item.url;
