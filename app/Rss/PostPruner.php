@@ -4,11 +4,17 @@ namespace App\Rss;
 
 use App\Models\Feed;
 use App\Models\Post;
+use App\Posts\CustomLinks;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 
 class PostPruner
 {
+    public function __construct(
+        protected CustomLinks $customLinks,
+    ) {
+    }
+
     /**
      * Prune all posts older than the given number of days.
      * Returns the number of posts deleted.
@@ -33,6 +39,9 @@ class PostPruner
                 ->delete();
         }
 
+        // Custom links of the posts that are gone, unless the post is still starred or on a share list
+        $this->customLinks->pruneOrphans();
+
         return count($ids);
     }
 
@@ -50,6 +59,8 @@ class PostPruner
                 Post::query()->whereIn('id', $posts->pluck('id'))->delete();
                 $count += $posts->count();
             });
+
+        $this->customLinks->pruneOrphans();
 
         return $count;
     }

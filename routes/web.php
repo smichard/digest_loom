@@ -16,6 +16,7 @@ use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\NewsletterLinkController;
 use App\Http\Controllers\NewsletterSettingsController;
 use App\Http\Controllers\OidcController;
+use App\Http\Controllers\PostLinkController;
 use App\Http\Controllers\PostViewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharePostController;
@@ -104,6 +105,9 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::put('/share', [SharePostController::class, 'update']);
         Route::delete('/share', [SharePostController::class, 'destroy']);
         Route::post('/share/retry', [SharePostController::class, 'retry']);
+        Route::post('/posts/links', [PostLinkController::class, 'store']);
+        Route::put('/posts/links/{link}', [PostLinkController::class, 'update'])->whereNumber('link');
+        Route::delete('/posts/links/{link}', [PostLinkController::class, 'destroy'])->whereNumber('link');
         Route::post('/settings/account/feed-token', [AccountController::class, 'regenerateFeedToken']);
         Route::delete('/settings/account', [AccountController::class, 'destroy']);
         Route::put('/settings/account/email', [AccountEmailController::class, 'update']);

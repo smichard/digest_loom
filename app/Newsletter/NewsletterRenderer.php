@@ -7,6 +7,7 @@ use App\Mail\MailUrl;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
 use App\Models\NewsletterTemplate;
+use App\Posts\CustomLinks;
 
 /**
  * Renders an edition's HTML and plain-text documents from a snapshot of its template values and items. All user
@@ -29,24 +30,29 @@ class NewsletterRenderer
     /**
      * The snapshot of a draft: the template values it uses now with the newsletter name as title, and copies of its
      * items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title it was sent with after a rename.
-     * @return array{template: array<string, string>, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
+     * @return array{template: array<string, string>, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null, links: array<int, array<string, mixed>>}>}
      */
     public static function snapshot(NewsletterEdition $edition): array
     {
+        $items = $edition->items()->get();
+        // The owner's custom links for the edition's posts, in one query; sent editions keep them in their stored documents
+        $linksByPost = app(CustomLinks::class)->mapForPosts($edition->user, $items->pluck('url')->all());
+
         return [
             'template' => [...Newsletter::templateValues($edition), 'title' => Newsletter::name($edition->user)],
-            'items' => $edition->items()->get()->map(fn (NewsletterItem $item) => [
+            'items' => $items->map(fn (NewsletterItem $item) => [
                 'url' => $item->url,
                 'title' => $item->title,
                 'description' => $item->description,
                 'feed_name' => $item->feed_name,
                 'picture' => $item->thumbnail !== '' ? PublicStorage::bucketUrl($item->thumbnail) ?? MailUrl::to('storage/' . $item->thumbnail) : null,
+                'links' => $linksByPost[$item->url] ?? [],
             ])->all(),
         ];
     }
 
     /**
-     * @param array{template: array<string, string>, items: array<int, array<string, string|null>>} $snapshot
+     * @param array{template: array<string, string>, items: array<int, array<string, mixed>>} $snapshot
      * @return array{html: string, text: string}
      */
     public function render(NewsletterEdition $edition, array $snapshot): array
@@ -56,6 +62,8 @@ class NewsletterRenderer
             ...$item,
             // Stored links came from feeds and are http(s); anything else is shown without a link
             'url' => preg_match('#^https?://#i', (string) $item['url']) ? $item['url'] : null,
+            // A snapshot from before custom links has none
+            'links' => is_array($item['links'] ?? null) ? $item['links'] : [],
         ], $snapshot['items']);
         $data = [
             'subject' => $edition->subject,

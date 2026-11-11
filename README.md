@@ -54,6 +54,7 @@ The following features are built into the application:
 - Starred / read-later posts, stored on the server per user and shared by all of that user's devices. They survive old posts being pruned.
 - RSS feed of each user's starred posts at a personal `/favorites?token=…` URL (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
 - Share list for starred posts with AI-drafted, editable posts for Bluesky, LinkedIn, Mastodon and Threads (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
+- Custom links on posts: up to ten of your own links per post, shown with it, in the share list, and in the digests and newsletters you send (see [Custom Links](#custom-links)).
 - MCP server: ask Claude, Cursor or another MCP client about your feeds, search, star posts and manage the share list and digests with a personal token (see [MCP Server](#mcp-server)).
 - Optional newsletter: bundle share list posts into numbered editions with your own text and template, and send them to recipients who confirmed by email (see [Newsletter](#newsletter)).
 - Ready-to-use docker image.
@@ -786,6 +787,18 @@ In the share list each post is shown as in the list view, with one tab per ticke
 
 The share list keeps its own copy of each post, so unstarring a post does not remove it. Like the stars, every user has their own share list, stored in the database within `/app/storage`. Only your own starred posts can be added, and the texts are generated with your own AI settings.
 Generation runs in the queue worker, which the Docker image starts automatically. In a manual install, `php artisan queue:work` must be running, otherwise posts stay at "Generating…".
+
+## Custom Links
+
+Any post that shows the star and share buttons also offers an "Add link" action, the chain icon in the action row: a post's own reference links, alongside the original article link.
+
+- A post holds up to ten of your links. Each needs a URL and can have a label of up to 50 characters. Only `http://` and `https://` addresses are accepted, whatever the form sent.
+- A link without a label is shown as its domain, without a leading `www.`. The URL is stored as entered, after trimming, and is never shortened or rewritten.
+- The links appear in a compact group below the post's description, with a chain icon and the label of each, in the order you added them. Each opens in a new tab. The icon in the action row carries the number of links and opens the form where you add, edit and delete them. In the compact view and the flip view, where space is short, that number is the way to them.
+- Links belong to you alone: other users following the same feed don't see them, and they follow the article when the same story comes from several feeds.
+- They are shown with the post everywhere it appears for you, including the [share list](#share-list), and they are sent along in [email digests](#email-digest) and [newsletter](#newsletter) editions under a "Links:" heading. A sent edition keeps its links, also on "View Online" and its [public page](#newsletter), so deleting a link later doesn't change what recipients received.
+- A link lives as long as its post does. When a post is pruned and it is neither starred nor on your share list, its links are removed by the next pruning run; a starred or shared post keeps them.
+- The links are included in the [data export](#settings) under `custom_links`.
 
 ## MCP Server
 

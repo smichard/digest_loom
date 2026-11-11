@@ -91,6 +91,7 @@
     import {requestJson} from "../http";
     import {shareUrl} from "../shareTargets";
     import {newsletterButton} from "../newsletter";
+    import {customLinks as customLinksStore} from "../customLinks";
     import TwoColumnPage from "../Parts/TwoColumnPage.vue";
 
     const SAVE_DELAY_MS = 800;
@@ -104,6 +105,11 @@
         components: {Post, TwoColumnPage},
         props: {
             posts: Array,
+            // The user's custom links, keyed by post URL
+            customLinks: {
+                type: Object,
+                default: () => ({}),
+            },
             // The selected networks, in display order
             networks: Array,
             mastodon_instance: {
@@ -143,7 +149,13 @@
                 return this.posts.some(post => Object.values(post.texts || {}).some(text => text.status === 'pending'));
             },
         },
+        created() {
+            customLinksStore.load(this.customLinks);
+        },
         watch: {
+            customLinks(links) {
+                customLinksStore.load(links);
+            },
             posts: {
                 handler(posts) {
                     for (const post of posts) {
@@ -178,8 +190,7 @@
             for (const text of Object.values(this.texts)) {
                 clearTimeout(text.timer);
             }
-        },
-        methods: {
+        },        methods: {
             entry(post) {
                 return this.entries[post.url];
             },
