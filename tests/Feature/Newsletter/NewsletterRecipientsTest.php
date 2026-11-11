@@ -98,6 +98,33 @@ final class NewsletterRecipientsTest extends TestCase
         $this->assertSame('Confirm your subscription to Links Weekly', $mail->envelope()->subject);
     }
 
+    public function test_confirmation_mail_for_a_public_sign_up_names_the_newsletter_and_the_page(): void
+    {
+        $mail = new NewsletterConfirmationMail('Curator', 'Links <b>Weekly</b>', 'https://news.example/newsletter/confirm/abc', 7, null, 'https://news.example/newsletter/k3x9m2q7wz4a/links-weekly');
+
+        $mail->assertSeeInHtml('<strong>Links &lt;b&gt;Weekly&lt;/b&gt;</strong>', false);
+        $mail->assertSeeInHtml('https://news.example/newsletter/k3x9m2q7wz4a/links-weekly');
+        $mail->assertSeeInHtml('Confirm subscription');
+        $mail->assertSeeInHtml('https://news.example/newsletter/confirm/abc');
+        $mail->assertSeeInText('asked on https://news.example/newsletter/k3x9m2q7wz4a/links-weekly to subscribe this address to the newsletter "Links <b>Weekly</b>"');
+        $mail->assertSeeInText('entered on the sign-up form of Links <b>Weekly</b>');
+        $mail->assertDontSeeInHtml('added this address');
+        $mail->assertDontSeeInHtml('Curator');
+    }
+
+    public function test_menu_shows_where_a_recipient_came_from(): void
+    {
+        $this->user->newsletterRecipients()->create(['email' => 'owner@example.com', 'status' => 'pending']);
+        $this->user->newsletterRecipients()->create(['email' => 'visitor@example.com', 'status' => 'pending', 'source' => 'signup', 'consent_source' => 'edition_3', 'consented_at' => '2026-11-12 10:00:00']);
+
+        $this->get('/settings/newsletter')->assertInertia(fn (Assert $page) => $page
+            ->where('newsletter_menu.recipients.0.source', 'owner')
+            ->where('newsletter_menu.recipients.0.consented_at', null)
+            ->where('newsletter_menu.recipients.1.source', 'signup')
+            ->where('newsletter_menu.recipients.1.consent_source', 'edition_3')
+            ->where('newsletter_menu.recipients.1.consented_at', '2026-11-12T10:00:00+00:00'));
+    }
+
     public function test_confirmation_from_the_newsletter(): void
     {
         config(['newsletter.from_domain' => 'news.example.com']);

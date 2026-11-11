@@ -45,15 +45,24 @@ class NewsletterLinkController extends Controller
     }
 
     /**
-     * Confirm, single-use: the update only matches while the token is unused and unexpired.
+     * Confirm, single-use: the update only matches while the token is unused and unexpired. An address that
+     * unsubscribed earlier and asked again on the public page has such a token too; confirming lifts its suppression.
      */
     public function confirm(string $token): JsonResponse
     {
-        $confirmed = NewsletterRecipient::query()
-            ->where('token_hash', hash('sha256', $token))
-            ->where('token_expires_at', '>', now())
-            ->where('status', NewsletterRecipient::PENDING)
-            ->update(['status' => NewsletterRecipient::CONFIRMED, 'confirmed_at' => now(), 'token_hash' => null, 'token_expires_at' => null]);
+        $recipient = $this->pending($token);
+        $confirmed = $recipient === null ? 0 : DB::transaction(function () use ($recipient, $token): int {
+            $updated = NewsletterRecipient::query()
+                ->where('token_hash', hash('sha256', $token))
+                ->where('token_expires_at', '>', now())
+                ->whereIn('status', [NewsletterRecipient::PENDING, NewsletterRecipient::UNSUBSCRIBED])
+                ->update(['status' => NewsletterRecipient::CONFIRMED, 'confirmed_at' => now(), 'unsubscribed_at' => null, 'token_hash' => null, 'token_expires_at' => null]);
+            if ($updated === 1) {
+                NewsletterSuppression::query()->where('user_id', $recipient->user_id)->where('email_hash', NewsletterSuppression::hash($recipient->email))->delete();
+            }
+
+            return $updated;
+        });
 
         return $confirmed === 1
             ? response()->json(['message' => self::CONFIRMED])
@@ -102,7 +111,7 @@ class NewsletterLinkController extends Controller
         return NewsletterRecipient::query()
             ->where('token_hash', hash('sha256', $token))
             ->where('token_expires_at', '>', now())
-            ->where('status', NewsletterRecipient::PENDING)
+            ->where('status', '!=', NewsletterRecipient::CONFIRMED)
             ->first();
     }
 

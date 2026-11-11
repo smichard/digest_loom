@@ -645,6 +645,10 @@ class SettingsController extends Controller
                 'invited_at' => $recipient->last_invited_at?->toIso8601String(),
                 'confirmed_at' => $recipient->confirmed_at?->toIso8601String(),
                 'unsubscribed_at' => $recipient->unsubscribed_at?->toIso8601String(),
+                // 'owner' or 'signup', and for a sign-up the page it came from ('overview' or 'edition_<n>') and when
+                'source' => $recipient->source,
+                'consent_source' => $recipient->consent_source,
+                'consented_at' => $recipient->consented_at?->toIso8601String(),
                 // When a pending recipient can get the confirmation again; null when now
                 'resend_at' => $recipient->status === NewsletterRecipient::PENDING && NewsletterRecipients::nextResendAt($recipient)?->isFuture()
                     ? NewsletterRecipients::nextResendAt($recipient)?->toIso8601String() : null,

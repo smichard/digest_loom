@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\NewsletterArchiveController;
 use App\Monitoring\ErrorReporter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -31,9 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
             ErrorReporter::report($exception);
         });
 
-        // Page visits over a rate limit get a page with the message; JSON requests keep the JSON 429
+        // Page visits over a rate limit get a page with the message; JSON requests keep the JSON 429. The public sign-up
+        // answers with its own page
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
-            if ($response->getStatusCode() === 429 && !$request->expectsJson()) {
+            if ($response->getStatusCode() === 429 && !$request->expectsJson() && !$request->route()?->getController() instanceof NewsletterArchiveController) {
                 return Inertia::render('Error', ['message' => 'Too many requests, try again in a moment.'])
                     ->toResponse($request)
                     ->setStatusCode(429)

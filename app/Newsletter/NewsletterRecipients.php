@@ -3,8 +3,10 @@
 namespace App\Newsletter;
 
 use App\Auth\EmailAddress;
+use App\Http\Controllers\NewsletterArchiveController;
 use App\Mail\MailUrl;
 use App\Mail\NewsletterConfirmationMail;
+use App\Models\Newsletter as NewsletterModel;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSuppression;
 use App\Models\User;
@@ -30,6 +32,8 @@ class NewsletterRecipients
     public const string SUPPRESSED = 'suppressed';
     public const string INVITE_LIMIT = 'invite_limit';
     public const string RECIPIENT_LIMIT = 'recipient_limit';
+    /** What a visitor's sign-up answers for every address that isn't refused, whatever state the address was in */
+    public const string SIGNED_UP = 'signed_up';
 
     /**
      * Add the addresses of the input, one per line or separated by commas or semicolons, in order.
@@ -94,6 +98,66 @@ class NewsletterRecipients
     }
 
     /**
+     * A visitor's sign-up on the newsletter's public page. It shares validation, limits and the confirmation mail with
+     * add(), but answers SIGNED_UP for a new, pending, confirmed and unsubscribed address alike, mails an address at most
+     * once per RESEND_HOURS, and records where it came from. An unsubscribed address gets the mail too and stays
+     * suppressed until it confirms.
+     * @param string $source 'overview' or 'edition_<n>'
+     * @return string SIGNED_UP, INVALID, RECIPIENT_LIMIT or INVITE_LIMIT
+     */
+    public function signUp(NewsletterModel $newsletter, string $input, string $source): string
+    {
+        $user = $newsletter->user;
+        $email = EmailAddress::normalize(trim($input));
+        if ($email === '' || mb_strlen($email) > 254 || Validator::make(['email' => $email], ['email' => 'email:rfc'])->fails()) {
+            return self::INVALID;
+        }
+
+        $recipient = $user->newsletterRecipients()->where('email', $email)->first();
+        if ($recipient?->status === NewsletterRecipient::CONFIRMED) {
+            return self::SIGNED_UP;
+        }
+        if ($recipient !== null) {
+            $next = self::nextResendAt($recipient);
+            if ($next !== null && $next->isFuture()) {
+                return self::SIGNED_UP;
+            }
+        }
+
+        if ($recipient?->status !== NewsletterRecipient::PENDING) {
+            $max = (int) config('newsletter.max_recipients');
+            if ($max > 0 && $this->counted($user) >= $max) {
+                return self::RECIPIENT_LIMIT;
+            }
+        }
+        if (!$this->useInvitation($user)) {
+            return self::INVITE_LIMIT;
+        }
+
+        $consent = ['source' => 'signup', 'consent_source' => $source, 'consented_at' => now()];
+        if ($recipient !== null) {
+            // A pending address keeps the record of how it came; an unsubscribed one is asking again itself
+            if ($recipient->status === NewsletterRecipient::UNSUBSCRIBED) {
+                $recipient->update($consent);
+            }
+        } else {
+            $suppressed = $user->newsletterSuppressions()->where('email_hash', NewsletterSuppression::hash($email))->exists();
+            $recipient = $this->insert($user, ['email' => $email, 'status' => $suppressed ? NewsletterRecipient::UNSUBSCRIBED : NewsletterRecipient::PENDING, 'unsubscribed_at' => $suppressed ? now() : null] + $consent);
+            if ($recipient === null) {
+                return self::SIGNED_UP;
+            }
+        }
+        $this->invite($user, $recipient, $source === 'overview' ? self::pageUrl($newsletter) : self::pageUrl($newsletter, (int) substr($source, strlen('edition_'))));
+
+        return self::SIGNED_UP;
+    }
+
+    protected static function pageUrl(NewsletterModel $newsletter, ?int $edition = null): string
+    {
+        return NewsletterArchiveController::url($newsletter, $edition);
+    }
+
+    /**
      * Send a pending recipient a new confirmation link, at most once per RESEND_HOURS.
      * @return string|null Why it was refused, or null when it was sent
      */
@@ -127,7 +191,7 @@ class NewsletterRecipients
     /**
      * Issue a new token, replacing an earlier one, and queue the confirmation mail.
      */
-    protected function invite(User $user, NewsletterRecipient $recipient): void
+    protected function invite(User $user, NewsletterRecipient $recipient, ?string $signupPage = null): void
     {
         $token = bin2hex(random_bytes(32));
         $recipient->update([
@@ -139,7 +203,7 @@ class NewsletterRecipients
         $newsletter = $user->newsletter;
         $title = Newsletter::name($user);
         $from = $newsletter !== null ? Newsletters::sender($newsletter) : null;
-        Mail::to($recipient->email)->send(new NewsletterConfirmationMail($user->name, $title, MailUrl::to('newsletter/confirm/' . $token), self::TOKEN_DAYS, $from));
+        Mail::to($recipient->email)->send(new NewsletterConfirmationMail($user->name, $title, MailUrl::to('newsletter/confirm/' . $token), self::TOKEN_DAYS, $from, $signupPage));
     }
 
     /**

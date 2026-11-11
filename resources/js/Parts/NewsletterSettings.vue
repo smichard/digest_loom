@@ -144,7 +144,9 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-dark-raised">
                     <tr v-for="recipient in menu.recipients" :key="recipient.id">
-                        <td class="py-1.5 pr-3 break-all text-gray-900 dark:text-gray-300">{{ recipient.email }}</td>
+                        <td class="py-1.5 pr-3 break-all text-gray-900 dark:text-gray-300">{{ recipient.email }}
+                            <span v-if="origin(recipient)" class="block text-xs text-gray-600 dark:text-gray-500">{{ origin(recipient) }}, {{ dateTime(recipient.consented_at) }}</span>
+                        </td>
                         <td class="py-1.5 pr-3">{{ statusLabel(recipient.status) }}</td>
                         <td class="py-1.5 pr-3 text-gray-600 dark:text-gray-500">{{ date(recipient.unsubscribed_at || recipient.confirmed_at || recipient.invited_at) }}</td>
                         <td class="py-1.5 text-right whitespace-nowrap">
@@ -163,7 +165,7 @@
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "./InlineConfirm.vue";
     import {requestForm, requestJson} from "../http";
-    import {RECIPIENT_STATUS, copyText, descriptionCounter, newsletterAddresses, newsletterUrlName, sortedResults, templateFormFrom} from "../newsletter";
+    import {RECIPIENT_STATUS, copyText, descriptionCounter, newsletterAddresses, newsletterUrlName, recipientOrigin, sortedResults, templateFormFrom} from "../newsletter";
 
     export default {
         components: {InlineConfirm},
@@ -246,6 +248,9 @@
             },
             async copyAddress() {
                 this.copyStatus = (await copyText(this.archiveUrl)) ? 'Copied.' : 'Copy failed, select the address instead.';
+            },
+            origin(recipient) {
+                return recipient.consented_at ? recipientOrigin(recipient) : '';
             },
             statusLabel(status) {
                 return RECIPIENT_STATUS[status] || status;

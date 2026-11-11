@@ -7,6 +7,7 @@ use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedProvider;
 use App\Config\PublicStorage;
+use App\Http\Controllers\NewsletterArchiveController;
 use App\Models\User;
 use App\Monitoring\ErrorReporter;
 use App\Net\AddressPolicy;
@@ -106,6 +107,10 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn (Request $request, array $headers) => McpAuthenticate::error(429, 'Slow down: too many requests. Try again in ' . ($headers['Retry-After'] ?? 60) . ' seconds.', $headers)));
         // Newsletter messages across the installation, so a large list doesn't trip the mail provider
         RateLimiter::for('newsletter-mail', fn () => Limit::perMinute(max(1, (int) config('newsletter.send_per_minute'))));
+        // A public sign-up: 5 a minute per IP and 60 an hour per newsletter. The answer is the page with a message.
+        $signupResponse = fn (Request $request, array $headers) => app(NewsletterArchiveController::class)->throttled($request)->withHeaders($headers);
+        RateLimiter::for('newsletter-signup-ip', fn (Request $request) => Limit::perMinute(5)->by('newsletter-signup-ip:' . $request->ip())->response($signupResponse));
+        RateLimiter::for('newsletter-signup', fn (Request $request) => Limit::perHour(60)->by('newsletter-signup:' . $request->route('id'))->response($signupResponse));
         // Per IP, like the starred feed
         RateLimiter::for('health', fn (Request $request) => self::perMinute(config('limits.rate.feed'), 'health:' . $request->ip()));
     }

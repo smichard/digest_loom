@@ -18,6 +18,7 @@ class NewsletterConfirmationMail extends AccountMail
      * @param string $url The confirmation link on APP_URL, built where the plain token exists
      * @param Address|null $newsletterAddress The newsletter's address (Newsletters::sender), or null for the default sender while
      *   the newsletter has no name
+     * @param string|null $signupPage The public page a visitor signed up on, or null when the owner added the address
      */
     public function __construct(
         public string $sender,
@@ -25,6 +26,7 @@ class NewsletterConfirmationMail extends AccountMail
         public string $url,
         public int $days,
         public ?Address $newsletterAddress = null,
+        public ?string $signupPage = null,
     ) {
     }
 

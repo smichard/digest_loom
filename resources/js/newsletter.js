@@ -127,6 +127,20 @@ export function createUndo() {
     };
 }
 
+/**
+ * Where a recipient came from, for the owner's list: empty for an address the owner added, otherwise "Signed up on the
+ * public page" or "Signed up on edition 3".
+ * @param {{source: String, consent_source: String|null}} recipient
+ * @return {String}
+ */
+export function recipientOrigin({source, consent_source}) {
+    if (source !== 'signup') {
+        return '';
+    }
+    const edition = /^edition_(\d+)$/.exec(consent_source || '');
+    return edition ? `Signed up on edition ${edition[1]}` : 'Signed up on the public page';
+}
+
 export const RECIPIENT_STATUS = {pending: 'Pending', confirmed: 'Confirmed', unsubscribed: 'Unsubscribed'};
 
 /**

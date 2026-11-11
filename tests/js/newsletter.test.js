@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, test} from 'vitest';
-import {copyText, createUndo, descriptionCounter, newsletterAddresses, newsletterButton, newsletterUrlName, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
+import {copyText, createUndo, descriptionCounter, newsletterAddresses, newsletterButton, newsletterUrlName, recipientOrigin, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
 
 describe('newsletter url name', () => {
     // The same cases as tests/Unit/NewsletterUrlNameTest.php, so the live preview shows the address that is used
@@ -154,5 +154,17 @@ describe('copy text', () => {
     test('false when the browser refuses or has no clipboard', async () => {
         expect(await copyText('x', {writeText: async () => { throw new Error('denied'); }})).toBe(false);
         expect(await copyText('x', undefined)).toBe(false);
+    });
+});
+
+describe('recipient origin', () => {
+    test('nothing for an address the owner added', () => {
+        expect(recipientOrigin({source: 'owner', consent_source: null})).toBe('');
+    });
+
+    test('the public page or an edition', () => {
+        expect(recipientOrigin({source: 'signup', consent_source: 'overview'})).toBe('Signed up on the public page');
+        expect(recipientOrigin({source: 'signup', consent_source: 'edition_3'})).toBe('Signed up on edition 3');
+        expect(recipientOrigin({source: 'signup', consent_source: null})).toBe('Signed up on the public page');
     });
 });

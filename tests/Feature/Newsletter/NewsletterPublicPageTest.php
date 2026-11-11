@@ -183,7 +183,7 @@ final class NewsletterPublicPageTest extends TestCase
         $response->assertSee('href="https://news.example' . $this->archive($this->user, 1) . '" rel="prev"', false);
         $response->assertSee('href="https://news.example' . $this->archive($this->user, 4) . '" rel="next"', false);
         $response->assertSee('Enjoyed this issue?');
-        $response->assertSee('href="https://news.example' . $this->archive($this->user) . '#subscribe"', false);
+        $response->assertSee('href="https://news.example' . $this->archive($this->user) . '?from=edition_3#subscribe"', false);
         // As sent, minus the unsubscribe link, and nothing that loads from elsewhere
         $response->assertDontSee('Unsubscribe');
         $response->assertDontSee('[[newsletter-unsubscribe]]');

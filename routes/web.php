@@ -60,6 +60,10 @@ Route::middleware('throttle:read')->group(function () {
 // carry a session cookie; the rate limit is per client IP
 Route::middleware(['throttle:read', 'newsletter.available'])->withoutMiddleware('web')->group(function () {
     Route::get('/newsletter/{id}/{name?}', [NewsletterArchiveController::class, 'index'])->where('id', '[a-z0-9]{12}');
+    // The sign-up form posts to the page's own address and the page answers itself; the name is not checked, a
+    // redirect would lose the post
+    Route::post('/newsletter/{id}/{name?}', [NewsletterArchiveController::class, 'signUp'])->where('id', '[a-z0-9]{12}')
+        ->middleware(['throttle:newsletter-signup-ip', 'throttle:newsletter-signup']);
     Route::get('/newsletter/{id}/{name}/{edition}', [NewsletterArchiveController::class, 'edition'])->where('id', '[a-z0-9]{12}')->where('edition', 'edition_[1-9][0-9]*');
 });
 

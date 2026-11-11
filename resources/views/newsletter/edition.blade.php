@@ -10,5 +10,5 @@
         <span class="text-right">@if ($next !== null)<a href="{{ $next['url'] }}" rel="next" class="underline hover:no-underline">#{{ $next['number'] }} {{ $next['subject'] }} &rarr;</a>@endif</span>
     </nav>
 @endif
-    <p class="mt-8 rounded-sm bg-gray-100 dark:bg-dark-surface px-4 py-3">Enjoyed this issue? <a href="{{ $overview }}#subscribe" class="font-bold underline hover:no-underline">Subscribe</a></p>
+    <p class="mt-8 rounded-sm bg-gray-100 dark:bg-dark-surface px-4 py-3">Enjoyed this issue? <a href="{{ $overview }}?from=edition_{{ $number }}#subscribe" class="font-bold underline hover:no-underline">Subscribe</a></p>
 @endsection
