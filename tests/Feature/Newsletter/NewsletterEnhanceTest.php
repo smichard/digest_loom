@@ -59,7 +59,7 @@ final class NewsletterEnhanceTest extends TestCase
         $this->putJson('/newsletter', ['number' => 1, 'subject' => 'S', 'free_text' => 'mine']);
 
         $this->postJson('/newsletter/enhance', ['number' => 1, 'text' => 'mine'])
-            ->assertUnprocessable()->assertJsonPath('message', 'Set up an AI provider in Settings → Social Media.');
+            ->assertUnprocessable()->assertJsonPath('message', 'Set up an AI provider in Settings → AI.');
         $this->assertSame('mine', Newsletter::current($this->user)->free_text);
     }
 

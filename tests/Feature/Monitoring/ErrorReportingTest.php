@@ -64,6 +64,18 @@ final class ErrorReportingTest extends TestCase
         }
     }
 
+    public function test_an_mcp_token_is_removed_from_a_report(): void
+    {
+        $tracker = $this->captureErrorReports();
+        $token = 'mcp_dl_' . str_repeat('Ab3-_', 9);
+        Route::get('/boom-mcp', fn () => throw new RuntimeException("Rejected {$token}"));
+
+        $this->get('/boom-mcp', ['Authorization' => 'Bearer ' . $token])->assertStatus(500);
+
+        $this->assertStringContainsString('[redacted]', $tracker->eventsJson());
+        $this->assertStringNotContainsString($token, $tracker->eventsJson());
+    }
+
     public function test_sign_in_and_confirmation_tokens_are_removed_from_the_path(): void
     {
         $tracker = $this->captureErrorReports();

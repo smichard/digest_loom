@@ -148,7 +148,7 @@ final class ShareTextGeneratorTest extends TestCase
     {
         Http::fake();
 
-        $this->expectExceptionObject(new ShareTextException('Set up an AI provider in Settings → Social Media.'));
+        $this->expectExceptionObject(new ShareTextException('Set up an AI provider in Settings → AI.'));
         try {
             $this->generate();
         } finally {
@@ -213,7 +213,7 @@ final class ShareTextGeneratorTest extends TestCase
             $this->generate();
             $this->fail('No exception thrown');
         } catch (ShareTextException $exception) {
-            $this->assertEquals("Your saved API key can't be read any more. Enter it again in Settings → Social Media.", $exception->getMessage());
+            $this->assertEquals("Your saved API key can't be read any more. Enter it again in Settings → AI.", $exception->getMessage());
         }
         Http::assertNothingSent();
     }

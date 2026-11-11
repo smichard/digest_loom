@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'newsletter.available' => \App\Http\Middleware\EnsureNewslettersAvailable::class,
+            'mcp.token' => \App\Http\Middleware\McpAuthenticate::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

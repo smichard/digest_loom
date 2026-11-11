@@ -56,6 +56,12 @@ final class SettingsControllerTest extends TestCase
             'model' => 'claude-test',
             'api_key' => 'sk-secret-123',
             'forget_api_key' => false,
+        ], $overrides);
+    }
+
+    protected function social(array $overrides = []): array
+    {
+        return array_merge([
             'networks' => ['linkedin'],
             'system_prompts' => ['linkedin' => 'Be brief.'],
         ], $overrides);
@@ -297,8 +303,6 @@ final class SettingsControllerTest extends TestCase
             ->where('ai.model', 'claude-test')
             ->where('ai.has_api_key', true)
             ->where('ai.api_key_unreadable', false)
-            ->where('ai.system_prompts.linkedin', 'Be brief.')
-            ->where('ai.default_system_prompts.linkedin', AppSettings::DEFAULT_AI_SYSTEM_PROMPT)
             ->where('ai.fixed_endpoints.anthropic', 'https://api.anthropic.com/v1')
             ->missing('ai.api_key'));
         $this->assertStringNotContainsString('sk-secret-123', $response->getContent());
@@ -346,10 +350,10 @@ final class SettingsControllerTest extends TestCase
             ->where('ai.provider', 'openai')
             ->where('ai.model', 'gpt-5-mini')
             ->where('ai.has_api_key', false)
-            ->where('ai.networks', Network::options())
-            ->where('ai.share_networks', ['linkedin'])
-            ->where('ai.mastodon_instance', '')
-            ->where('ai.system_prompts', array_combine(
+            ->where('social.networks', Network::options())
+            ->where('social.share_networks', ['linkedin'])
+            ->where('social.mastodon_instance', '')
+            ->where('social.system_prompts', array_combine(
                 array_column(Network::cases(), 'value'),
                 array_map(fn (Network $network) => $network->defaultPrompt(), Network::cases()),
             )));
@@ -367,8 +371,6 @@ final class SettingsControllerTest extends TestCase
             'ai_endpoint' => 'http://localhost:11434/v1',
             'ai_model' => 'claude-test',
             'ai_api_key' => 'sk-secret-123',
-            'share_networks' => 'linkedin',
-            'ai_system_prompt' => 'Be brief.',
         ], $this->savedSettings());
     }
 
@@ -432,8 +434,8 @@ final class SettingsControllerTest extends TestCase
 
     public function test_default_prompt_is_not_saved(): void
     {
-        $this->putJson('/settings/ai', $this->ai())->assertNoContent();
-        $this->putJson('/settings/ai', $this->ai(['system_prompts' => ['linkedin' => AppSettings::DEFAULT_AI_SYSTEM_PROMPT]]))->assertNoContent();
+        $this->putJson('/settings/social', $this->social())->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['system_prompts' => ['linkedin' => AppSettings::DEFAULT_AI_SYSTEM_PROMPT]]))->assertNoContent();
 
         $this->assertArrayNotHasKey('ai_system_prompt', $this->savedSettings());
     }
@@ -509,42 +511,42 @@ final class SettingsControllerTest extends TestCase
 
     public function test_save_a_network_selection(): void
     {
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['threads', 'bluesky'], 'system_prompts' => []]))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['threads', 'bluesky'], 'system_prompts' => []]))->assertNoContent();
 
         $this->assertEquals('bluesky,threads', $this->savedSettings()['share_networks']);
-        $this->get('/settings/ai')->assertInertia(fn (Assert $page) => $page->where('ai.share_networks', ['bluesky', 'threads']));
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.share_networks', ['bluesky', 'threads']));
     }
 
     public function test_nothing_selected_is_rejected(): void
     {
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['bluesky']]))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['bluesky']]))->assertNoContent();
 
-        $this->putJson('/settings/ai', $this->ai(['networks' => []]))->assertUnprocessable()
+        $this->putJson('/settings/social', $this->social(['networks' => []]))->assertUnprocessable()
             ->assertJsonValidationErrors(['networks' => 'Select at least one network.']);
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['bluesky', 'x']]))->assertUnprocessable()->assertJsonValidationErrors('networks.1');
+        $this->putJson('/settings/social', $this->social(['networks' => ['bluesky', 'x']]))->assertUnprocessable()->assertJsonValidationErrors('networks.1');
 
         $this->assertEquals('bluesky', $this->savedSettings()['share_networks']);
     }
 
     public function test_selection_is_per_user(): void
     {
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['bluesky']]))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['bluesky']]))->assertNoContent();
 
         $this->actingAsUser();
-        $this->get('/settings/ai')->assertInertia(fn (Assert $page) => $page->where('ai.share_networks', ['linkedin']));
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.share_networks', ['linkedin']));
     }
 
     public function test_mastodon_instance_is_normalized(): void
     {
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['mastodon'], 'mastodon_instance' => ' https://Mastodon.Social/ ']))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['mastodon'], 'mastodon_instance' => ' https://Mastodon.Social/ ']))->assertNoContent();
 
         $this->assertEquals('https://mastodon.social', $this->savedSettings()['mastodon_instance']);
-        $this->get('/settings/ai')->assertInertia(fn (Assert $page) => $page->where('ai.mastodon_instance', 'https://mastodon.social'));
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.mastodon_instance', 'https://mastodon.social'));
     }
 
     public function test_mastodon_needs_an_instance(): void
     {
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['mastodon'], 'mastodon_instance' => '']))->assertUnprocessable()
+        $this->putJson('/settings/social', $this->social(['networks' => ['mastodon'], 'mastodon_instance' => '']))->assertUnprocessable()
             ->assertJsonValidationErrors(['mastodon_instance' => 'Enter the address of your Mastodon instance.']);
 
         $this->assertArrayNotHasKey('share_networks', $this->savedSettings());
@@ -553,30 +555,30 @@ final class SettingsControllerTest extends TestCase
     public function test_mastodon_instance_must_be_an_https_origin(): void
     {
         foreach (['http://mastodon.social', 'https://mastodon.social/share', 'https://mastodon.social?x=1', 'https://user@mastodon.social', 'javascript:alert(1)', 'mastodon.social'] as $instance) {
-            $this->putJson('/settings/ai', $this->ai(['networks' => ['mastodon'], 'mastodon_instance' => $instance]))->assertUnprocessable()
+            $this->putJson('/settings/social', $this->social(['networks' => ['mastodon'], 'mastodon_instance' => $instance]))->assertUnprocessable()
                 ->assertJsonValidationErrors(['mastodon_instance' => 'Enter only https:// and the address of your instance, e.g. https://mastodon.social.']);
         }
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['mastodon'], 'mastodon_instance' => 'https://social.example.com:8443']))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['mastodon'], 'mastodon_instance' => 'https://social.example.com:8443']))->assertNoContent();
 
         $this->assertEquals('https://social.example.com:8443', $this->savedSettings()['mastodon_instance']);
     }
 
     public function test_deselecting_mastodon_keeps_the_instance(): void
     {
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['mastodon'], 'mastodon_instance' => 'https://mastodon.social']))->assertNoContent();
-        $this->putJson('/settings/ai', $this->ai(['networks' => ['linkedin'], 'mastodon_instance' => '']))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['mastodon'], 'mastodon_instance' => 'https://mastodon.social']))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['linkedin'], 'mastodon_instance' => '']))->assertNoContent();
 
         $this->assertEquals('https://mastodon.social', $this->savedSettings()['mastodon_instance']);
     }
 
     public function test_prompts_per_network(): void
     {
-        $this->putJson('/settings/ai', $this->ai([
+        $this->putJson('/settings/social', $this->social([
             'networks' => ['linkedin', 'threads'],
             'system_prompts' => ['linkedin' => 'Long.', 'threads' => 'Short.'],
         ]))->assertNoContent();
         // Threads back to its default, LinkedIn not sent: only Threads changes
-        $this->putJson('/settings/ai', $this->ai([
+        $this->putJson('/settings/social', $this->social([
             'networks' => ['threads'],
             'system_prompts' => ['threads' => AppSettings::DEFAULT_THREADS_SYSTEM_PROMPT],
         ]))->assertNoContent();
@@ -584,6 +586,52 @@ final class SettingsControllerTest extends TestCase
         $saved = $this->savedSettings();
         $this->assertEquals('Long.', $saved['ai_system_prompt']);
         $this->assertArrayNotHasKey('ai_system_prompt_threads', $saved);
-        $this->putJson('/settings/ai', $this->ai(['system_prompts' => ['x' => 'Nope']]))->assertUnprocessable()->assertJsonValidationErrors('system_prompts');
+        $this->putJson('/settings/social', $this->social(['system_prompts' => ['x' => 'Nope']]))->assertUnprocessable()->assertJsonValidationErrors('system_prompts');
+    }
+
+    public function test_each_menu_keeps_the_values_of_the_other(): void
+    {
+        $this->putJson('/settings/social', $this->social(['networks' => ['bluesky'], 'system_prompts' => ['bluesky' => 'Short.']]))->assertNoContent();
+        $this->putJson('/settings/ai', $this->ai(['model' => 'claude-one']))->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['threads']]))->assertNoContent();
+
+        $saved = $this->savedSettings();
+        $this->assertEquals('claude-one', $saved['ai_model']);
+        $this->assertEquals('sk-secret-123', $saved['ai_api_key']);
+        $this->assertEquals('threads', $saved['share_networks']);
+        $this->assertEquals('Short.', $saved['ai_system_prompt_bluesky']);
+    }
+
+    public function test_social_section_shows_the_prompts(): void
+    {
+        $this->putJson('/settings/social', $this->social())->assertNoContent();
+
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page
+            ->where('social.system_prompts.linkedin', 'Be brief.')
+            ->where('social.default_system_prompts.linkedin', AppSettings::DEFAULT_AI_SYSTEM_PROMPT));
+    }
+
+    public function test_each_menu_shows_only_its_own_values(): void
+    {
+        $this->putJson('/settings/ai', $this->ai())->assertNoContent();
+        $this->putJson('/settings/social', $this->social(['networks' => ['bluesky']]))->assertNoContent();
+
+        $this->get('/settings/social')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('section', 'social')
+            ->where('social.share_networks', ['bluesky'])
+            ->has('social.networks')
+            ->missing('ai.share_networks')
+            ->missing('social.provider')
+            ->where('ai.provider', 'anthropic'));
+    }
+
+    public function test_the_ai_form_does_not_touch_networks(): void
+    {
+        $this->putJson('/settings/social', $this->social(['networks' => ['bluesky']]))->assertNoContent();
+        $this->putJson('/settings/ai', $this->ai(['networks' => ['threads'], 'system_prompts' => ['threads' => 'Ignored.']]))->assertNoContent();
+
+        $saved = $this->savedSettings();
+        $this->assertEquals('bluesky', $saved['share_networks']);
+        $this->assertArrayNotHasKey('ai_system_prompt_threads', $saved);
     }
 }

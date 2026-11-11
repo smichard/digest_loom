@@ -19,6 +19,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\Request;
+use App\Http\Middleware\McpAuthenticate;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -100,6 +101,9 @@ class AppServiceProvider extends ServiceProvider
             config('limits.rate.feed'),
             'feed:' . sha1(is_string($request->query('token')) ? $request->query('token') : '') . ':' . $request->ip(),
         ));
+        // Per MCP token, hashed like the stored one; answers in the MCP error format with the time to wait
+        RateLimiter::for('mcp', fn (Request $request) => self::perMinute(config('limits.rate.mcp'), 'mcp:' . hash('sha256', (string) $request->bearerToken()))
+            ->response(fn (Request $request, array $headers) => McpAuthenticate::error(429, 'Slow down: too many requests. Try again in ' . ($headers['Retry-After'] ?? 60) . ' seconds.', $headers)));
         // Newsletter messages across the installation, so a large list doesn't trip the mail provider
         RateLimiter::for('newsletter-mail', fn () => Limit::perMinute(max(1, (int) config('newsletter.send_per_minute'))));
         // Per IP, like the starred feed

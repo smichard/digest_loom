@@ -54,6 +54,7 @@ The following features are built into the application:
 - Starred / read-later posts, stored on the server per user and shared by all of that user's devices. They survive old posts being pruned.
 - RSS feed of each user's starred posts at a personal `/favorites?token=…` URL (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
 - Share list for starred posts with AI-drafted, editable posts for Bluesky, LinkedIn, Mastodon and Threads (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
+- MCP server: ask Claude, Cursor or another MCP client about your feeds, search, star posts and manage the share list and digests with a personal token (see [MCP Server](#mcp-server)).
 - Optional newsletter: bundle share list posts into numbered editions with your own text and template, and send them to recipients who confirmed by email (see [Newsletter](#newsletter)).
 - Ready-to-use docker image.
 - Mobile screen compatible.
@@ -466,6 +467,11 @@ HSTS_MAX_AGE=31536000
 # Newsletters curated from the share list, see the Newsletter section.
 # NEWSLETTER_ENABLED=true
 
+# The MCP server for AI assistants, see the MCP Server section. On by default;
+# false makes /mcp answer 404 and hides the MCP block of the AI menu.
+# MCP_ENABLED=true
+# MCP_RATE_PER_MINUTE=60
+
 # Selling plans through Paddle (SaaS only), see the Billing section.
 # BILLING_ENABLED=true
 
@@ -673,13 +679,15 @@ The left pane lists the menus and the right side shows the selected one.
   - Dark background: the page background of the dark theme, or "Use default".
   - Auto-advance: whether flip view turns its pages automatically, and how often (10 s, 15 s, 30 s, 45 s, 1 min or 2 min).
 - **Feeds**: the feed list, see [Feed Configuration](#feed-configuration).
-- **Social Media**: the networks you share to and the AI provider that drafts the posts in the [share list](#share-list).
+- **Social Media** (`/settings/social`): the networks you share to and the instructions for the posts in the [share list](#share-list). The AI provider that writes the posts is set in the AI menu.
   - Networks: tick the networks you share to: `Bluesky`, `LinkedIn`, `Mastodon` and `Threads`. Only `LinkedIn` is ticked until you change it, and at least one must stay ticked. A text is generated for each ticked network, so every network costs one AI generation per post.
   - Mastodon instance: shown while `Mastodon` is ticked. Enter only the address of your instance, such as `https://mastodon.social`; the app adds the share path itself. Only `https://` addresses without a path are accepted.
+  - Instructions: one tab per ticked network with the instructions (system prompt) for that network's posts. The LinkedIn default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The Bluesky, Mastodon and Threads defaults follow the same rules with that network's length limit, link included: 300 characters for Bluesky, 500 for Mastodon and Threads. The post details are sent with the labels of the "Input" section. "Use default" goes back to the tab's default. Instructions saved before there were several networks are the LinkedIn instructions, and the instructions of an unticked network are kept.
+- **AI** (`/settings/ai`), below Social Media and on every plan: the [MCP connection](#mcp-server) first, then the AI provider that drafts the posts in the [share list](#share-list) and the summary of a [digest](#email-digest).
+  - MCP: the server URL, your personal token, a switch for your own MCP access, Regenerate token, snippets for Claude Desktop and Cursor with the real URL, and example prompts. It is not shown when the operator turned MCP off with `MCP_ENABLED=false`. See [MCP Server](#mcp-server).
   - Provider: `OpenAI`, `Anthropic`, `OpenRouter` or `OpenAI compatible`. The first three use their official API endpoint (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://openrouter.ai/api/v1`). For `OpenAI compatible`, enter the base URL of any API that speaks the OpenAI chat completions format, for example `http://ollama:11434/v1`. Such an endpoint may run without a key. An endpoint on a private address, such as a local Ollama, must be listed in `FETCH_ALLOWED_HOSTS` (for example `FETCH_ALLOWED_HOSTS=ollama:11434`, see [Outbound Requests](#outbound-requests)).
   - Model: the model name sent to the provider, for example `gpt-5-mini` or `claude-sonnet-5-5`.
   - API key: stored encrypted in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key". The key is bound to the endpoint it was saved for: changing the provider or endpoint removes the saved key unless a new one is entered in the same save, and the menu warns about this before saving. Requests to the provider don't follow redirects, so an endpoint can't pass the key on to another host; a redirect shows up as a provider error.
-  - Instructions: one tab per ticked network with the instructions (system prompt) for that network's posts. The LinkedIn default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The Bluesky, Mastodon and Threads defaults follow the same rules with that network's length limit, link included: 300 characters for Bluesky, 500 for Mastodon and Threads. The post details are sent with the labels of the "Input" section. "Use default" goes back to the tab's default. Instructions saved before there were several networks are the LinkedIn instructions, and the instructions of an unticked network are kept.
 - **Digest**: shown when the installation offers [email digests](#email-digest). A table of up to ten digests, edited in place and saved together with one Save: when a row is invalid nothing is saved and the row is marked. "All times shown in <time zone>." names the time zone of the account. A row has:
   - Name: 1 to 50 characters, unique among your digests regardless of case. It is in the email's subject ("<app name> — <name>: 5 new posts") and heading.
   - When: daily or weekly (with a weekday) and the hour. The digest arrives within 15 minutes after this time; a digest added or changed after today's hour starts with the next one.
@@ -690,7 +698,7 @@ The left pane lists the menus and the right side shows the selected one.
 - **Account**: your name, how you signed in ("Local account" or the OIDC button label; accounts created by the removed email sign-in show "Email link"), your contact email, your time zone and the [starred posts feed](#starred-posts-rss-feed) URL.
   - Email: the account's contact email, marked "verified" or "not verified". Account email other than confirmations only goes to a verified address. OIDC accounts show the address from the provider with "Managed by" and the OIDC button label; it is verified when the provider says so and changes with the provider. The local account and email accounts can enter an address under "Add email" or "Change email" when [email](#email) is configured: "Send confirmation link" mails a link to the new address that is valid for 24 hours and works once. The email changes only when that link is opened and confirmed while signed in as the same account; entering another address makes the earlier link invalid. For an email account the confirmed address is also the one it signs in with, so an address another email account uses is refused. When a verified address is replaced, the old address is told which address replaced it.
   - Time zone: directly below the email, an IANA time zone such as `Europe/Berlin`, in which all your digest times are read. It starts at your browser's until you save; changing it applies to future due times and never sends a digest for a time that already passed in the old zone.
-  - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, your saved settings (including the time zone), your digests (name, frequency, weekday, hour, tags, AI summary choice and on/off state) and your digest history (each delivery's digest name, period, status, number of posts, whether it had a summary and when it was sent). Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the feed token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.
+  - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, your saved settings (including the time zone), your digests (name, frequency, weekday, hour, tags, AI summary choice and on/off state) and your digest history (each delivery's digest name, period, status, number of posts, whether it had a summary and when it was sent). Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the feed token, the MCP token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.
   - Delete account: type your account name exactly as shown and choose "Delete account". This permanently deletes the account with its feeds list, starred posts, share list, settings, digest history, pending email links and its copies of thumbnails; it can't be undone, so download your data first if you want a copy. Feeds that other users follow keep working for them; a feed nobody follows any more is deleted after 7 days, as when its last follower removes it. Every browser signed in as the account, also with "Stay signed in", is sent to the login page on its next request, and its starred posts feed URL returns 404. If the account had a verified email and [email](#email) is configured, that address is told the account was deleted. Deleting the local account removes its data too; signing in again with `AUTH_USERNAME` starts a new, empty account.
 
 - **Admin**: shown to [administrators](#admin-console) only, links the admin console.
@@ -762,7 +770,7 @@ Every page announces it in its HTML head, so browsers and feed readers can find 
 
 Starred posts can be collected in a share list, with a post drafted by AI for each one and each network ticked in Settings → Social Media.
 
-1. Set up an AI provider in Settings → Social Media (see [Settings](#settings)).
+1. Set up an AI provider in Settings → AI (see [Settings](#settings)).
 2. Click the share button left of the star on a starred post. The button only appears on starred posts. Clicking it again removes the post from the share list, together with its text.
 3. Open the share list with the "Share List" link below "Starred" in the sidebar, or at `/share`. "« Back" returns to the starred view or the home page, depending on where you came from.
 
@@ -776,6 +784,64 @@ In the share list each post is shown as in the list view, with one tab per ticke
 
 The share list keeps its own copy of each post, so unstarring a post does not remove it. Like the stars, every user has their own share list, stored in the database within `/app/storage`. Only your own starred posts can be added, and the texts are generated with your own AI settings.
 Generation runs in the queue worker, which the Docker image starts automatically. In a manual install, `php artisan queue:work` must be running, otherwise posts stay at "Generating…".
+
+## MCP Server
+
+An MCP server lets an AI assistant such as Claude or Cursor work with your feeds: ask "what is new today?", search, star posts, fill the [share list](#share-list) or set up a [digest](#email-digest), without opening the app. It is included on every plan and follows the same rules and limits as the web interface, so a user on a plan without the share list or digests meets the same upgrade message there.
+
+- **Endpoint:** `<APP_URL>/mcp`, the MCP Streamable HTTP transport (POST only). It does not use sessions or cookies: every request carries the personal token as `Authorization: Bearer <token>`.
+- **Token:** every user has one token, created the first time they open Settings → AI. It looks like `mcp_dl_` and 43 random characters, is shown in full once and afterwards only as `mcp_dl_••••` and its last four characters. Only a SHA-256 hash is stored, so a lost token can't be shown again: "Regenerate token" (with a confirmation) replaces it and the old one stops working at once. The menu shows when the token was created and last used. Treat it like a password; it gives access to your feeds, stars, share list and digests, and nothing of other users.
+- **Switches:**
+  - The operator can turn MCP off for the whole installation with `MCP_ENABLED=false` (default `true`). `/mcp` then answers 404 before any token is looked at, the AI menu has no MCP block and no tokens are created. Turning it on again restores everything; existing tokens are kept.
+  - Each user can turn their own MCP access off in the AI menu. Their token is then refused with 403 and "MCP access is switched off for this account", but kept, and works again when switched on. Regenerating keeps the switch as it is. A suspended account is refused too.
+- **Rate limit:** `MCP_RATE_PER_MINUTE` requests per minute and token (default 60, `0` for unlimited). Over it the server answers 429 with `Retry-After` and the message "Slow down: too many requests. Try again in N seconds." Requests with a wrong token are limited per client IP by the same number, which needs correct forwarded headers behind a proxy (see [Security Headers](#security-headers)); a valid token is never held back by them.
+- **Client setup:** the AI menu shows ready-made snippets with the real URL. Claude Desktop reaches a remote server through `mcp-remote`:
+
+  ```json
+  {
+    "mcpServers": {
+      "rss-reader": {
+        "command": "npx",
+        "args": ["-y", "mcp-remote", "https://rss.example.com/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+        "env": {"AUTH_HEADER": "Bearer <your token>"}
+      }
+    }
+  }
+  ```
+
+  and Cursor takes the URL and header directly in `mcp.json`:
+
+  ```json
+  {
+    "mcpServers": {
+      "rss-reader": {
+        "url": "https://rss.example.com/mcp",
+        "headers": {"Authorization": "Bearer <your token>"}
+      }
+    }
+  }
+  ```
+
+  Over plain `http://` (a local test) `mcp-remote` needs `--allow-http`, which the menu adds.
+- **Tools:** thirteen, all listed for every plan. Posts are identified by the IDs the tools return; days such as "yesterday" or "last friday" are read in the account's time zone (Settings → Account).
+
+  | Tool | What it does | Plan |
+  |---|---|---|
+  | `get_posts` | The posts of one day (ISO date, `today`, `yesterday`, `N days ago`, `last <weekday>`), newest first, with a 200-character plain-text excerpt; filter by feed, tag or starred only; 20 per page (at most 50) | all |
+  | `search_posts` | Up to five words of at least two characters, all of which must appear in the title or description, in any case and matched as plain text; optional first and last day, feed, tag, starred only; paged like `get_posts` | all |
+  | `get_post` | One post with its stored description as plain text (up to 2000 characters) and whether it is starred or in the share list; no article is fetched and no AI is used | all |
+  | `get_new_count` | The posts that arrived since a time (`N hours ago`, a day or an ISO date-time; default 24 hours), in total and for the ten feeds with the most. The app has no read or unread state, so this is not an unread count | all |
+  | `list_feeds`, `list_tags` | The feeds with ID, name, URL, tags and hidden flag; the tags with their number of feeds | all |
+  | `mark_posts` | Star or unstar up to 50 posts, with a result for each; repeating changes nothing; the star limit applies | all |
+  | `add_to_share_list` | Add starred posts (up to 50) to the share list; each gets an AI text per selected network, which uses your daily AI generations | share list |
+  | `list_share_list`, `remove_from_share_list` | The share list with each network's text status and text (up to 1000 characters); remove entries by share ID | share list |
+  | `create_digest` | A new digest with the fields of the Digest menu, switched on, under the same rules (name, hour, tags of your feeds, ten digests at most, verified email, AI summary only with the AI plan and a provider) | digest |
+  | `list_digests`, `delete_digest` | The digests with the account time zone; delete one with its history | all |
+
+- **Plans and errors:** a tool the plan lacks, or a limit that is used up, comes back as an error result, not a protocol error, that starts with a code and the same message the web interface shows: `PLAN_UPGRADE_REQUIRED` (it names the plan that has the feature), `LIMIT_REACHED`, `NOT_FOUND` (also for an ID of another user's data, so nothing leaks) and `NOT_STARRED`. Tools that handle several IDs answer each ID on its own. The tool descriptions say which plan a tool needs.
+- **Isolation and logs:** every request runs as the token's owner and sees only that user's data. Each tool call is logged as one line with the tool name, account ID and outcome, never the token, the arguments or any post text, and tokens are removed from [error reports](#error-reporting).
+- **Untrusted text:** an assistant reads feed titles and descriptions, which anyone can write, and could be talked into calling a tool by them (prompt injection). The tools that delete (`mark_posts` with `unstar`, `remove_from_share_list`, `delete_digest`) are marked destructive, so clients ask for confirmation, and none of the tools can read other users' data, change settings or the account, send email to anyone else or reach other servers. Keep the confirmation for destructive tools switched on in your client.
+- **Trying it:** `curl -s <APP_URL>/mcp -H 'Authorization: Bearer <token>' -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` lists the tools.
 
 ## Kiosk / Information Display
 
@@ -804,7 +870,7 @@ chromium --kiosk "https://rss.example.com/t/News?autoplay=30"
 
 ## Outbound Requests
 
-The server fetches URLs on behalf of its users: feed URLs, the article pages behind posts (for their preview images), the images themselves, the favicons of the feeds' websites (or of the picture origin) and the AI endpoint set in Settings → Social Media.
+The server fetches URLs on behalf of its users: feed URLs, the article pages behind posts (for their preview images), the images themselves, the favicons of the feeds' websites (or of the picture origin) and the AI endpoint set in Settings → AI.
 All of these requests follow the same rules:
 
 - **Public addresses only.** Only `http` and `https` URLs on ports 80 and 443 are fetched, and only when every address the host resolves to is publicly routable. Private networks, loopback, link-local (including the cloud metadata address `169.254.169.254`), carrier-grade NAT, multicast and reserved ranges are refused, also when written as decimal, hexadecimal, IPv4-mapped IPv6 or NAT64 addresses. URLs with a user name or password are refused.
@@ -961,6 +1027,7 @@ Each user is limited in how much of the server they can use. The defaults are ge
 | `RATE_LIMIT_READ` | 300 | Page and read requests per minute and user |
 | `RATE_LIMIT_WRITE` | 60 | Changing requests (POST, PUT, DELETE) per minute and user |
 | `RATE_LIMIT_FEED` | 60 | `/favorites` requests per minute per feed token and IP |
+| `MCP_RATE_PER_MINUTE` | 60 | [MCP](#mcp-server) requests per minute per token |
 | `APP_PRUNE_POSTS_AFTER_DAYS` | 90 | Age in days after which posts and their thumbnails are deleted, `false` to keep them |
 
 - **Quotas:** an action that would go over a quota is refused with a message naming the limit, for example "You can follow at most 300 feeds." Lowering a limit never deletes anything: a user over the new limit keeps their data and can save at most as many feeds as the limit allows. Settings → Feeds shows "42 of 300 feeds". When an old browser's stars are imported, as many as fit are added.
@@ -1058,7 +1125,7 @@ Prices, the Paddle account and its verification, and the terms the checkout link
 
 ## Secrets and Backups
 
-The AI API keys saved under Settings → Social Media are stored encrypted with the application key (`APP_KEY`). Other settings, feeds, stars and the share list are stored as plain data. Keys saved by an earlier version are encrypted automatically when the container starts the new version.
+The AI API keys saved under Settings → AI are stored encrypted with the application key (`APP_KEY`). Other settings, feeds, stars and the share list are stored as plain data. Keys saved by an earlier version are encrypted automatically when the container starts the new version.
 
 What a copy of your data reveals:
 
@@ -1071,7 +1138,7 @@ What a copy of your data reveals:
 
 For hosted use, supply `APP_KEY` from a Kubernetes or OpenShift Secret, or a Podman secret, instead of letting the container write `/app/storage/app.key`. When `APP_KEY` is set, no `app.key` file is written, so the key isn't on the volume. Create a key with `docker run --rm quay.io/michard/rss-feed:latest php85 artisan key:generate --show`.
 
-Back up `app.key` (or the secret) separately from the database. Without it the saved API keys can't be decrypted: the Social Media menu then shows "Your saved API key can't be read any more. Enter it again.", and share texts fail with the same hint until each user enters their key again. Sessions and "Stay signed in" cookies also end, so everyone signs in again.
+Back up `app.key` (or the secret) separately from the database. Without it the saved API keys can't be decrypted: the AI menu then shows "Your saved API key can't be read any more. Enter it again.", and share texts fail with the same hint until each user enters their key again. Sessions and "Stay signed in" cookies also end, so everyone signs in again.
 
 To rotate the application key:
 
@@ -1162,7 +1229,7 @@ Try a restore before you need one. This drill restores the newest backup into a 
    docker exec -u www rss-restore-drill php85 artisan rss:backup:restore latest --force
    ```
 3. Restart the drill container, so it uses the restored key: `docker restart rss-restore-drill`.
-4. Open http://localhost:8099 and sign in. Check that your feeds, stars, share list and settings are there, and that Settings → Social Media says a key is saved.
+4. Open http://localhost:8099 and sign in. Check that your feeds, stars, share list and settings are there, and that Settings → AI says a key is saved.
 5. Remove the drill container and its volume on the same day: `docker rm -f rss-restore-drill && docker volume rm rss-restore-drill`. A drill container left running would make its own daily backups into the same bucket.
 
 To restore the real installation, run step 2 in its own container and restart it.
@@ -1185,7 +1252,7 @@ Three opt-in parts tell you about problems before your users do. Each is off unt
 
 With `SENTRY_DSN` set, unexpected exceptions in pages, commands and queue jobs go to [Sentry](https://sentry.io) or a self-hosted [GlitchTip](https://glitchtip.com), with the stack trace, route or command, environment and version. A queue job is reported once, when its last attempt failed, with its class in the `job` tag. Validation errors, 404s, 401s, 429s and refusals shown to users (quotas, failed sign-ins) are not reported. Every error still goes to the container log, as without a DSN.
 
-Reports carry the account ID but no email addresses, names, IP addresses, request bodies, cookies, `Authorization`, `x-api-key` or `Paddle-Signature` headers, or function arguments. Tokens are replaced with `[redacted]` in URLs, headers, breadcrumbs and messages: the feed token (`?token=`), sign-in and email confirmation links, the signature of unsubscribe links, `_ptxn` and the OIDC `code`. **When adding a route with a secret in its path or query, add it to `App\Monitoring\Redactor`.**
+Reports carry the account ID but no email addresses, names, IP addresses, request bodies, cookies, `Authorization`, `x-api-key` or `Paddle-Signature` headers, or function arguments. Tokens are replaced with `[redacted]` in URLs, headers, breadcrumbs and messages: the feed token (`?token=`), MCP tokens (`mcp_dl_…`, anywhere in a message), sign-in and email confirmation links, the signature of unsubscribe links, `_ptxn` and the OIDC `code`. **When adding a route with a secret in its path or query, add it to `App\Monitoring\Redactor`.**
 
 Setup: create a PHP (or Laravel) project in Sentry or GlitchTip, copy its DSN into `SENTRY_DSN` and restart the container. `docker exec -u www <container> php85 artisan sentry:test` sends a test event. A GlitchTip DSN looks like `https://<key>@glitchtip.example.com/<project-id>`.
 

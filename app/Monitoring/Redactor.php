@@ -25,7 +25,7 @@ class Redactor
     protected const array HEADERS = ['authorization', 'cookie', 'set-cookie', 'x-api-key', 'paddle-signature'];
 
     /**
-     * The text with tokens in URLs and paths and email addresses replaced.
+     * The text with tokens in URLs and paths, MCP tokens and email addresses replaced.
      */
     public static function scrub(string $text): string
     {
@@ -35,6 +35,8 @@ class Redactor
         foreach (self::TOKEN_PATHS as $path) {
             $text = preg_replace('#(' . preg_quote($path, '#') . ')[^/?&\#\s"\']+#', '$1' . self::REDACTED, $text) ?? $text;
         }
+
+        $text = preg_replace('/mcp_dl_[A-Za-z0-9_-]+/', self::REDACTED, $text) ?? $text;
 
         return preg_replace('/[^\s@<>"\'(),;:\/]+@[^\s@<>"\'(),;:\/]+\.[a-z]{2,}/i', self::REDACTED, $text) ?? $text;
     }

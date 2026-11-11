@@ -107,7 +107,7 @@ final class GenerateShareTextJobTest extends TestCase
 
         $entry = ShareText::query()->first();
         $this->assertEquals(ShareText::FAILED, $entry->status);
-        $this->assertEquals('Set up an AI provider in Settings → Social Media.', $entry->error);
+        $this->assertEquals('Set up an AI provider in Settings → AI.', $entry->error);
     }
 
     public function test_failed_hook_marks_a_pending_entry_failed(): void
@@ -157,7 +157,7 @@ final class GenerateShareTextJobTest extends TestCase
         Http::assertNothingSent();
         $entry->refresh();
         $this->assertEquals(ShareText::FAILED, $entry->status);
-        $this->assertEquals('Set up an AI provider in Settings → Social Media.', $entry->error);
+        $this->assertEquals('Set up an AI provider in Settings → AI.', $entry->error);
     }
 
     public function test_text_uses_its_networks_instructions(): void

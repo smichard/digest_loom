@@ -10,6 +10,7 @@ use App\Http\Controllers\DigestUnsubscribeController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\McpSettingsController;
 use App\Http\Controllers\NewsletterArchiveController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\NewsletterLinkController;
@@ -82,7 +83,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
         Route::get('/settings/account/email/{token}', [AccountEmailController::class, 'show']);
         Route::get('/settings/account/export', [AccountController::class, 'export']);
-        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'ai', 'digest', 'newsletter', 'plan', 'account']);
+        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'social', 'ai', 'digest', 'newsletter', 'plan', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);
         // 404 unless billing is active
@@ -107,6 +108,9 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::put('/settings', [SettingsController::class, 'update']);
         Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);
         Route::put('/settings/ai', [SettingsController::class, 'updateAi']);
+        Route::put('/settings/social', [SettingsController::class, 'updateSocial']);
+        Route::post('/settings/ai/mcp-token', [McpSettingsController::class, 'regenerate']);
+        Route::post('/settings/ai/mcp-enabled', [McpSettingsController::class, 'setEnabled']);
         Route::put('/settings/digest', [SettingsController::class, 'updateDigest']);
         Route::post('/billing/change', [BillingController::class, 'change']);
     });

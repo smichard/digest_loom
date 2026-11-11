@@ -19,6 +19,7 @@ final class RedactorTest extends TestCase
             'paddle transaction' => ['/settings/plan?_ptxn=txn_01abc', '/settings/plan?_ptxn=[redacted]'],
             'oidc code' => ['/auth/oidc/callback?state=s&code=secret-code', '/auth/oidc/callback?state=s&code=[redacted]'],
             'in a message' => ['GET /favorites?token=abc123 failed', 'GET /favorites?token=[redacted] failed'],
+            'mcp token' => ['Bad tool call with mcp_dl_AbC-123_xyz in it', 'Bad tool call with [redacted] in it'],
             'email address' => ['No account for alice@example.com', 'No account for [redacted]'],
             'other parameters kept' => ['/t/news?autoplay=30', '/t/news?autoplay=30'],
         ];

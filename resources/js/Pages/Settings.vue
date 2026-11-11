@@ -8,7 +8,7 @@
 
                 <nav class="mb-3 md:mb-8" aria-label="Settings menu">
                     <h2 class="font-bold mb-2 dark:text-gray-400">Settings</h2>
-                    <ul class="flex gap-4 md:block md:space-y-1">
+                    <ul class="flex flex-wrap gap-x-4 gap-y-1 md:block md:space-y-1">
                         <li v-for="item in menu" :key="item.section">
                             <Link :href="item.href"
                                   class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300"
@@ -150,32 +150,68 @@
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
                 </div>
             </form>
-            <form v-if="section === 'ai'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveAi">
-                <p class="text-sm text-gray-600 dark:text-gray-500">Used to write a post for each selected network in the share list.</p>
-                <p v-if="ai.upgrade" class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
-                    {{ ai.upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
-                </p>
+            <form v-if="section === 'social'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveSocial">
+                <p class="text-sm text-gray-600 dark:text-gray-500">The networks you share to. Each post in the share list gets a text for each selected network, written by the AI provider from the <Link href="settings/ai" class="underline hover:text-black dark:hover:text-gray-300">AI</Link> menu.</p>
 
                 <div>
                     <fieldset>
                         <legend class="font-bold mb-2 dark:text-gray-400">Networks</legend>
                         <div class="space-y-1">
-                            <label v-for="network in ai.networks" :key="network.value" class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
-                                <input type="checkbox" :value="network.value" v-model="aiForm.networks"> {{ network.label }}
+                            <label v-for="network in social.networks" :key="network.value" class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                                <input type="checkbox" :value="network.value" v-model="socialForm.networks"> {{ network.label }}
                             </label>
                         </div>
                         <p v-if="errors.networks" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.networks }}</p>
                     </fieldset>
 
-                    <label v-if="aiForm.networks.includes('mastodon')" class="mt-4 block">
+                    <label v-if="socialForm.networks.includes('mastodon')" class="mt-4 block">
                         <span class="block font-bold mb-1 dark:text-gray-400">Mastodon instance *</span>
-                        <input type="url" v-model="aiForm.mastodonInstance" placeholder="https://mastodon.social" :aria-invalid="errors.mastodon_instance ? 'true' : null"
+                        <input type="url" v-model="socialForm.mastodonInstance" placeholder="https://mastodon.social" :aria-invalid="errors.mastodon_instance ? 'true' : null"
                                class="w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
                                :class="errors.mastodon_instance ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
                         <span class="mt-1 block text-sm text-gray-600 dark:text-gray-500">Only the address of your instance is needed, the app adds the rest.</span>
                         <span v-if="errors.mastodon_instance" class="mt-1 block text-sm text-red-600 dark:text-red-400">{{ errors.mastodon_instance }}</span>
                     </label>
                 </div>
+
+                <div v-if="selectedNetworks.length">
+                    <h3 id="ai-instructions" class="font-bold mb-1 dark:text-gray-400">Instructions</h3>
+                    <div role="tablist" aria-labelledby="ai-instructions" class="flex flex-wrap gap-4 mb-2 border-b border-gray-200 dark:border-dark-raised">
+                        <button v-for="network in selectedNetworks" :key="network.value" type="button" role="tab"
+                                :id="`ai-prompt-tab-${network.value}`" :aria-controls="`ai-prompt-panel-${network.value}`"
+                                :aria-selected="network.value === socialForm.promptTab ? 'true' : 'false'"
+                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-black dark:hover:text-gray-300"
+                                :class="network.value === socialForm.promptTab ? 'border-gray-800 text-black dark:border-gray-300 dark:text-gray-300' : 'border-transparent text-gray-600 dark:text-gray-500'"
+                                @click="socialForm.promptTab = network.value">{{ network.label }}</button>
+                    </div>
+                    <div v-for="network in selectedNetworks" v-show="network.value === socialForm.promptTab" :key="network.value"
+                         role="tabpanel" :id="`ai-prompt-panel-${network.value}`" :aria-labelledby="`ai-prompt-tab-${network.value}`">
+                        <div class="flex items-center justify-between mb-1">
+                            <label :for="`ai-system-prompt-${network.value}`" class="text-sm text-gray-600 dark:text-gray-500">{{ network.label }} instructions</label>
+                            <button type="button" class="text-sm font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300 disabled:opacity-50"
+                                    :disabled="socialForm.systemPrompts[network.value] === social.default_system_prompts[network.value]"
+                                    @click="socialForm.systemPrompts[network.value] = social.default_system_prompts[network.value]">Use default</button>
+                        </div>
+                        <textarea :id="`ai-system-prompt-${network.value}`" v-model="socialForm.systemPrompts[network.value]" rows="20" spellcheck="false"
+                                  class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page font-mono text-xs leading-relaxed"></textarea>
+                        <p v-if="errors[`system_prompts.${network.value}`]" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors[`system_prompts.${network.value}`] }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <button type="submit" :disabled="saving"
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                        Save
+                    </button>
+                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                </div>
+            </form>
+            <McpBlock v-if="section === 'ai' && mcp" :mcp="mcp"/>
+            <form v-if="section === 'ai'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveAi">
+                <p class="text-sm text-gray-600 dark:text-gray-500">The provider, model and API key that write the share list texts and the digest summary.</p>
+                <p v-if="ai.upgrade" class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+                    {{ ai.upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
+                </p>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="block">
@@ -220,30 +256,6 @@
                         <input type="checkbox" v-model="aiForm.forgetApiKey"> Remove saved key
                     </label>
                     <p v-if="errors.api_key" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.api_key }}</p>
-                </div>
-
-                <div v-if="selectedNetworks.length">
-                    <h3 id="ai-instructions" class="font-bold mb-1 dark:text-gray-400">Instructions</h3>
-                    <div role="tablist" aria-labelledby="ai-instructions" class="flex flex-wrap gap-4 mb-2 border-b border-gray-200 dark:border-dark-raised">
-                        <button v-for="network in selectedNetworks" :key="network.value" type="button" role="tab"
-                                :id="`ai-prompt-tab-${network.value}`" :aria-controls="`ai-prompt-panel-${network.value}`"
-                                :aria-selected="network.value === aiForm.promptTab ? 'true' : 'false'"
-                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-black dark:hover:text-gray-300"
-                                :class="network.value === aiForm.promptTab ? 'border-gray-800 text-black dark:border-gray-300 dark:text-gray-300' : 'border-transparent text-gray-600 dark:text-gray-500'"
-                                @click="aiForm.promptTab = network.value">{{ network.label }}</button>
-                    </div>
-                    <div v-for="network in selectedNetworks" v-show="network.value === aiForm.promptTab" :key="network.value"
-                         role="tabpanel" :id="`ai-prompt-panel-${network.value}`" :aria-labelledby="`ai-prompt-tab-${network.value}`">
-                        <div class="flex items-center justify-between mb-1">
-                            <label :for="`ai-system-prompt-${network.value}`" class="text-sm text-gray-600 dark:text-gray-500">{{ network.label }} instructions</label>
-                            <button type="button" class="text-sm font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300 disabled:opacity-50"
-                                    :disabled="aiForm.systemPrompts[network.value] === ai.default_system_prompts[network.value]"
-                                    @click="aiForm.systemPrompts[network.value] = ai.default_system_prompts[network.value]">Use default</button>
-                        </div>
-                        <textarea :id="`ai-system-prompt-${network.value}`" v-model="aiForm.systemPrompts[network.value]" rows="20" spellcheck="false"
-                                  class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page font-mono text-xs leading-relaxed"></textarea>
-                        <p v-if="errors[`system_prompts.${network.value}`]" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors[`system_prompts.${network.value}`] }}</p>
-                    </div>
                 </div>
 
                 <div class="flex items-center gap-4">
@@ -492,7 +504,8 @@
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
         {section: 'feeds', label: 'Feeds', href: 'settings/feeds'},
-        {section: 'ai', label: 'Social Media', href: 'settings/ai'},
+        {section: 'social', label: 'Social Media', href: 'settings/social'},
+        {section: 'ai', label: 'AI', href: 'settings/ai'},
         {section: 'digest', label: 'Digest', href: 'settings/digest'},
         {section: 'newsletter', label: 'Newsletter', href: 'settings/newsletter'},
         {section: 'plan', label: 'Plan', href: 'settings/plan'},
@@ -520,11 +533,17 @@
             model: ai.model,
             apiKey: '',
             forgetApiKey: false,
-            networks: [...ai.share_networks],
-            mastodonInstance: ai.mastodon_instance,
+        };
+    }
+
+    /** Editable copy of the Social Media settings. */
+    function socialFormFrom(social) {
+        return {
+            networks: [...social.share_networks],
+            mastodonInstance: social.mastodon_instance,
             // Prompts of all networks, so edits survive unticking and ticking a network again
-            systemPrompts: {...ai.system_prompts},
-            promptTab: ai.share_networks[0] || null,
+            systemPrompts: {...social.system_prompts},
+            promptTab: social.share_networks[0] || null,
         };
     }
 
@@ -564,6 +583,12 @@
                 default: 0,
             },
             ai: Object,
+            social: Object,
+            // Null outside the AI menu and when the operator switched MCP off
+            mcp: {
+                type: Object,
+                default: null,
+            },
             account: {
                 type: Object,
                 default: null,
@@ -607,6 +632,7 @@
                 feedRows: editableRows(this.rows),
                 providerOptions: PROVIDER_OPTIONS,
                 aiForm: aiFormFrom(this.ai),
+                socialForm: socialFormFrom(this.social),
                 feedUrl: this.account?.feed_url || '',
                 emailForm: {email: '', message: '', error: '', busy: false},
                 timezoneForm: {timezone: this.account ? accountTimezone(this.account, browserTimeZone()) : 'UTC', message: '', error: '', busy: false},
@@ -662,7 +688,7 @@
             },
             // Ticked networks in display order, whatever order they were ticked in
             selectedNetworks() {
-                return this.ai.networks.filter(network => this.aiForm.networks.includes(network.value));
+                return this.social.networks.filter(network => this.socialForm.networks.includes(network.value));
             },
             pickerColor() {
                 return expandColor(this.form.useDefaultBackground ? this.general.default_dark_background : this.form.darkBackground);
@@ -677,16 +703,19 @@
                 this.digestErrors = {rows: {}, table: ''};
             },
             ai(ai) {
-                const promptTab = this.aiForm.promptTab;
                 this.aiForm = aiFormFrom(ai);
-                if (ai.share_networks.includes(promptTab)) {
-                    this.aiForm.promptTab = promptTab;
+            },
+            social(social) {
+                const promptTab = this.socialForm.promptTab;
+                this.socialForm = socialFormFrom(social);
+                if (social.share_networks.includes(promptTab)) {
+                    this.socialForm.promptTab = promptTab;
                 }
             },
             // Open the first selected network's instructions once the open tab is unticked
             selectedNetworks(networks) {
-                if (!networks.some(network => network.value === this.aiForm.promptTab)) {
-                    this.aiForm.promptTab = networks[0]?.value || null;
+                if (!networks.some(network => network.value === this.socialForm.promptTab)) {
+                    this.socialForm.promptTab = networks[0]?.value || null;
                 }
             },
         },
@@ -813,14 +842,24 @@
                     model: this.aiForm.model,
                     api_key: this.aiForm.forgetApiKey ? null : this.aiForm.apiKey,
                     forget_api_key: this.aiForm.forgetApiKey,
-                    networks: this.selectedNetworks.map(network => network.value),
-                    mastodon_instance: this.aiForm.mastodonInstance,
-                    system_prompts: Object.fromEntries(this.selectedNetworks.map(network => [network.value, this.aiForm.systemPrompts[network.value]])),
                 });
                 this.saving = false;
                 this.showResult(result, 'Saved.');
                 if (result.ok) {
                     router.reload({only: ['ai']});
+                }
+            },
+            async saveSocial() {
+                this.saving = true;
+                const result = await requestJson('PUT', 'settings/social', {
+                    networks: this.selectedNetworks.map(network => network.value),
+                    mastodon_instance: this.socialForm.mastodonInstance,
+                    system_prompts: Object.fromEntries(this.selectedNetworks.map(network => [network.value, this.socialForm.systemPrompts[network.value]])),
+                });
+                this.saving = false;
+                this.showResult(result, 'Saved.');
+                if (result.ok) {
+                    router.reload({only: ['social']});
                 }
             },
             hourLabel,

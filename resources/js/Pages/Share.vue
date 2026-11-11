@@ -8,7 +8,7 @@
 
                 <div class="mb-3 md:mb-8">
                     <h2 class="font-bold mb-2 dark:text-gray-400">Share List</h2>
-                    <p class="text-sm text-gray-600 dark:text-gray-500">Each post gets a text for each network selected in <Link href="settings/ai" class="underline hover:text-black dark:hover:text-gray-300">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-500">Each post gets a text for each network selected in <Link href="settings/social" class="underline hover:text-black dark:hover:text-gray-300">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
                     <p v-if="generations.limit > 0" class="mt-3 text-sm text-gray-600 dark:text-gray-500">{{ generations.left }} of {{ generations.limit }} generations left today</p>
                     <p v-if="generations.next_in" class="text-sm text-gray-600 dark:text-gray-500">Next generation available in {{ waitTime(generations.next_in) }}</p>
                 </div>

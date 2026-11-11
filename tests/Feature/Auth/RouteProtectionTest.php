@@ -25,7 +25,7 @@ final class RouteProtectionTest extends TestCase
      * confirmation theirs, the unsubscribe links and Paddle's webhook their signature. A newsletter's archive is
      * public once its owner published it.
      */
-    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'n/{handle}', 'n/{handle}/{number}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook'];
+    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'n/{handle}', 'n/{handle}/{number}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook', 'mcp'];
 
     public static function protectedRoutes(): array
     {
@@ -47,6 +47,9 @@ final class RouteProtectionTest extends TestCase
             'save general' => ['PUT', '/settings'],
             'save feeds' => ['PUT', '/settings/feeds'],
             'save ai' => ['PUT', '/settings/ai'],
+            'save social' => ['PUT', '/settings/social'],
+            'regenerate mcp token' => ['POST', '/settings/ai/mcp-token'],
+            'switch mcp' => ['POST', '/settings/ai/mcp-enabled'],
             'digest menu' => ['GET', '/settings/digest'],
             'save digest' => ['PUT', '/settings/digest'],
             'account menu' => ['GET', '/settings/account'],

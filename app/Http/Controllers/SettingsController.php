@@ -7,9 +7,11 @@ use App\Billing\Entitlements;
 use App\Billing\PaddleClient;
 use App\Billing\Plan;
 use App\Config\AppSettings;
+use App\Digest\DigestRules;
 use App\Digest\Digests;
 use App\Feeds\UserFeeds;
 use App\Limits\Quota;
+use App\Mcp\McpMenu;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use App\Newsletter\Newsletters;
@@ -39,7 +41,7 @@ class SettingsController extends Controller
     // Namespace of the attributes that make an OPML export lossless for this application
     protected const string OPML_NAMESPACE = 'urn:rss-reader:opml:1';
 
-    public const string DIGEST_NEEDS_EMAIL = 'Add and confirm an email address in Account to receive digests.';
+    public const string DIGEST_NEEDS_EMAIL = DigestRules::NEEDS_EMAIL;
 
     private const CSS_NAMED_COLORS = ' aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato transparent turquoise violet wheat white whitesmoke yellow yellowgreen currentcolor ';
 
@@ -72,15 +74,19 @@ class SettingsController extends Controller
                 'model' => $settings->aiModel(),
                 'has_api_key' => $settings->hasAiApiKey(),
                 'api_key_unreadable' => $settings->hasUnreadableAiApiKey(),
+                'fixed_endpoints' => AppSettings::AI_ENDPOINTS,
+                'default_models' => AppSettings::AI_DEFAULT_MODELS,
+                // The upgrade note when the user's plan has no AI share texts
+                'upgrade' => $this->planNote('ai', Plan::aiMessage()),
+            ],
+            // The MCP block of the AI menu; null elsewhere and when the operator switched MCP off
+            'mcp' => $section === 'ai' ? app(McpMenu::class)->for(Auth::user()) : null,
+            'social' => [
                 'networks' => Network::options(),
                 'share_networks' => array_map(fn (Network $network) => $network->value, $settings->shareNetworks()),
                 'mastodon_instance' => $settings->mastodonInstance(),
                 'system_prompts' => $this->networkMap(fn (Network $network) => $settings->aiSystemPrompt($network)),
                 'default_system_prompts' => $this->networkMap(fn (Network $network) => $network->defaultPrompt()),
-                'fixed_endpoints' => AppSettings::AI_ENDPOINTS,
-                'default_models' => AppSettings::AI_DEFAULT_MODELS,
-                // The upgrade note when the user's plan has no AI share texts
-                'upgrade' => $this->planNote('ai', Plan::aiMessage()),
             ],
             // Null when the installation has no digests, then the menu is not shown
             'digest' => Digests::available() ? $this->digest($settings) : null,
@@ -115,9 +121,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * Save the AI settings. An empty key keeps the saved key unless the effective endpoint changes;
-     * a prompt equal to the default is not saved, so a later change of the default applies.
-     * Prompts of networks that aren't sent are kept, so a deselected network keeps its instructions.
+     * Save the AI provider, model and key. An empty key keeps the saved key unless the effective endpoint changes.
      */
     public function updateAi(Request $request, AppSettings $settings): Response
     {
@@ -127,14 +131,48 @@ class SettingsController extends Controller
             'model' => ['required', 'string', 'max:200'],
             'api_key' => ['nullable', 'string', 'max:1000'],
             'forget_api_key' => ['nullable', 'boolean'],
+        ], [
+            'endpoint.required_if' => 'The endpoint is required for an OpenAI compatible provider.',
+            'endpoint.regex' => 'The endpoint must start with http:// or https:// and contain no spaces.',
+        ]);
+
+        $values = [
+            'ai_provider' => $data['provider'],
+            'ai_model' => trim($data['model']),
+        ];
+        if ($data['provider'] === 'openai_compatible') {
+            $values['ai_endpoint'] = rtrim($data['endpoint'], '/');
+        }
+
+        // The saved key belongs to the endpoint it was entered for: a new endpoint without a new key drops it
+        $endpointChanged = $settings->aiEndpoint() !== AppSettings::effectiveEndpoint($data['provider'], $data['endpoint'] ?? null);
+
+        $apiKey = trim($data['api_key'] ?? '');
+        if ($apiKey !== '') {
+            $values['ai_api_key'] = $apiKey;
+        } elseif ($endpointChanged || ($data['forget_api_key'] ?? false)) {
+            $values['ai_api_key'] = null;
+        }
+
+        $settings->save($values);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Save the share networks, the Mastodon instance and the instructions per network.
+     * A prompt equal to the default is not saved, so a later change of the default applies.
+     * Prompts of networks that aren't sent are kept, so a deselected network keeps its instructions.
+     */
+    public function updateSocial(Request $request, AppSettings $settings): Response
+    {
+        $data = $request->validate([
             'networks' => ['sometimes', 'array', 'min:1'],
             'networks.*' => ['string', Rule::enum(Network::class)],
             'mastodon_instance' => ['nullable', 'string', 'max:300'],
             'system_prompts' => ['nullable', 'array:' . implode(',', array_column(Network::cases(), 'value'))],
             'system_prompts.*' => ['nullable', 'string', 'max:10000'],
         ], [
-            'endpoint.required_if' => 'The endpoint is required for an OpenAI compatible provider.',
-            'endpoint.regex' => 'The endpoint must start with http:// or https:// and contain no spaces.',
             'networks.min' => 'Select at least one network.',
         ]);
 
@@ -153,8 +191,6 @@ class SettingsController extends Controller
         }
 
         $values = [
-            'ai_provider' => $data['provider'],
-            'ai_model' => trim($data['model']),
             'share_networks' => implode(',', array_map(fn (Network $network) => $network->value, $networks)),
         ];
         if ($mastodonInstance !== null) {
@@ -164,19 +200,6 @@ class SettingsController extends Controller
             if (array_key_exists($network->value, $data['system_prompts'] ?? [])) {
                 $values[$network->promptKey()] = $this->customPrompt($network, $data['system_prompts'][$network->value]);
             }
-        }
-        if ($data['provider'] === 'openai_compatible') {
-            $values['ai_endpoint'] = rtrim($data['endpoint'], '/');
-        }
-
-        // The saved key belongs to the endpoint it was entered for: a new endpoint without a new key drops it
-        $endpointChanged = $settings->aiEndpoint() !== AppSettings::effectiveEndpoint($data['provider'], $data['endpoint'] ?? null);
-
-        $apiKey = trim($data['api_key'] ?? '');
-        if ($apiKey !== '') {
-            $values['ai_api_key'] = $apiKey;
-        } elseif ($endpointChanged || ($data['forget_api_key'] ?? false)) {
-            $values['ai_api_key'] = null;
         }
 
         $settings->save($values);
@@ -214,12 +237,12 @@ class SettingsController extends Controller
             'digests.max' => 'You can have at most ' . Digest::MAX_PER_USER . ' digests.',
             'digests.*.name.required' => 'A name is required.',
             'digests.*.name.max' => 'The name can have at most 50 characters.',
-            'digests.*.tags.*.in' => 'Choose tags of your feeds.',
+            'digests.*.tags.*.in' => DigestRules::TAGS_OF_FEEDS,
         ]);
 
         $validator->after(function ($validator) use ($request, $user, $settings) {
             $plan = Entitlements::for($user);
-            $verified = $user->email !== null && $user->email_verified_at !== null;
+            $verified = DigestRules::hasVerifiedEmail($user);
             $names = [];
             foreach ((array) $request->input('digests', []) as $i => $row) {
                 if (!is_array($row)) {
@@ -239,14 +262,14 @@ class SettingsController extends Controller
                     if (!$plan->has('ai')) {
                         $validator->errors()->add("digests.{$i}.ai_summary", Plan::aiMessage());
                     } elseif (!$settings->hasAiProvider()) {
-                        $validator->errors()->add("digests.{$i}.ai_summary", 'Set up an AI provider in AI to include a summary.');
+                        $validator->errors()->add("digests.{$i}.ai_summary", DigestRules::NEEDS_PROVIDER);
                     }
                 }
             }
             foreach ($names as $rows) {
                 if (count($rows) > 1) {
                     foreach ($rows as $i) {
-                        $validator->errors()->add("digests.{$i}.name", 'This name is already used.');
+                        $validator->errors()->add("digests.{$i}.name", DigestRules::NAME_TAKEN);
                     }
                 }
             }
@@ -483,7 +506,7 @@ class SettingsController extends Controller
                 default => 'Local account',
             },
             'email' => $user->email,
-            'email_verified' => $user->email !== null && $user->email_verified_at !== null,
+            'email_verified' => DigestRules::hasVerifiedEmail($user),
             // A new address needs a confirmation mail, so it can only be entered when mail is configured
             'email_editable' => (bool) config('mail.configured') && AccountEmailController::editable($user),
             'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
@@ -536,7 +559,7 @@ class SettingsController extends Controller
                 'ends_on' => $subscription->scheduled_cancel_at?->format('Y-m-d'),
             ] : null,
             'plans' => $plans,
-            'email_verified' => $user->email !== null && $user->email_verified_at !== null,
+            'email_verified' => DigestRules::hasVerifiedEmail($user),
             // The portal also shows the invoices of an ended subscription
             'can_manage' => $user->paddle_customer_id !== null && $subscription !== null,
         ];
@@ -587,7 +610,7 @@ class SettingsController extends Controller
             'ai_ready' => $settings->hasAiProvider() && $this->planNote('ai', '') === null,
             // The upgrade note when the user's plan has no digest
             'upgrade' => $this->planNote('digest', Plan::digestMessage()),
-            'email_verified' => $user->email !== null && $user->email_verified_at !== null,
+            'email_verified' => DigestRules::hasVerifiedEmail($user),
         ];
     }
 
@@ -642,7 +665,7 @@ class SettingsController extends Controller
             return [];
         }
 
-        return array_values(array_unique($user->feeds()->get()->flatMap(fn (UserFeed $userFeed) => $userFeed->tags)->all()));
+        return DigestRules::tagsOf($user);
     }
 
     protected function customPrompt(Network $network, ?string $prompt): ?string

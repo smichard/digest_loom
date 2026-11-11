@@ -122,6 +122,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasOne<McpToken, $this>
+     */
+    public function mcpToken(): HasOne
+    {
+        return $this->hasOne(McpToken::class);
+    }
+
+    /**
      * The user's digests, in the order they were created.
      * @return HasMany<Digest, $this>
      */

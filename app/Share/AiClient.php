@@ -34,12 +34,12 @@ class AiClient
         $key = $settings->aiApiKey();
 
         if ($key === '' && $settings->hasUnreadableAiApiKey()) {
-            throw new ShareTextException("Your saved API key can't be read any more. Enter it again in Settings → Social Media.");
+            throw new ShareTextException("Your saved API key can't be read any more. Enter it again in Settings → AI.");
         }
 
         // A local OpenAI compatible server may not need a key, the hosted providers always do
         if ($endpoint === '' || $model === '' || ($key === '' && $provider !== 'openai_compatible')) {
-            throw new ShareTextException('Set up an AI provider in Settings → Social Media.');
+            throw new ShareTextException('Set up an AI provider in Settings → AI.');
         }
 
         $text = $provider === 'anthropic'
