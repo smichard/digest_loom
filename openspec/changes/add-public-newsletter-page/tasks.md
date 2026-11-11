@@ -31,5 +31,5 @@
 
 ## 5. Docs and integration
 
-- [ ] 5.1 Update the README newsletter section for the public page (toggle, address, description limit, header image, sign-up, abuse limits, `NEWSLETTER_PRIVACY_URL`, GD requirement); verify by reading that no `Publish past editions online` or `/n/` text remains
-- [ ] 5.2 Run the gates: `php artisan test` (only the two known local `.env` failures expected), `vendor/bin/phpstan analyse --memory-limit=1G`, the JS tests, a browser check of mobile and desktop widths with keyboard navigation and no CSP violations in the console, and `openspec validate add-public-newsletter-page --strict`; verify they pass
+- [x] 5.1 Update the README newsletter section for the public page (toggle, address, description limit, header image, sign-up, abuse limits, `NEWSLETTER_PRIVACY_URL`, GD requirement); verify by reading that no `Publish past editions online` or `/n/` text remains
+- [x] 5.2 Run the gates: `php artisan test` (only the two known local `.env` failures expected), `vendor/bin/phpstan analyse --memory-limit=1G`, the JS tests, a browser check of mobile and desktop widths with keyboard navigation and no CSP violations in the console, and `openspec validate add-public-newsletter-page --strict`; verify they pass
