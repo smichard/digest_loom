@@ -17,7 +17,7 @@ Every response, including static files and downloaded thumbnails, SHALL carry `X
 - **THEN** the response has all listed headers
 
 ### Requirement: A Content Security Policy restricts what pages load
-Every response SHALL carry a `Content-Security-Policy` that allows scripts, styles, fonts, connections and images only from the site itself (images also as `data:` and, with object storage, from the origin of `PUBLIC_STORAGE_URL`). It SHALL allow inline style attributes but no inline scripts, block plugins, restrict `base-uri` and `form-action` to the site, and forbid framing. `CSP_EXTRA` SHALL be able to replace or add directives. The UI SHALL work under this policy without console errors.
+Every response SHALL carry a `Content-Security-Policy` that allows scripts, styles, fonts, connections and images only from the site (images also as `data:` and, with object storage, from the origin of `PUBLIC_STORAGE_URL`). It SHALL allow inline style attributes but no inline scripts, block plugins, restrict `base-uri` and `form-action` to the site, and forbid framing. `CSP_EXTRA` SHALL replace or add directives. Only the billing checkout page SHALL differ.
 
 #### Scenario: Inline script blocked
 - **WHEN** a page somehow contains `<script>alert(1)</script>`
@@ -71,3 +71,10 @@ When `SESSION_SECURE_COOKIE` is unset, the session, XSRF and remember cookies SH
 #### Scenario: Behind Traefik
 - **WHEN** Traefik at `172.18.0.2` forwards a request with `X-Forwarded-For: 203.0.113.7` and `X-Forwarded-Proto: https`
 - **THEN** the application sees client `203.0.113.7` and treats the request as HTTPS
+
+### Requirement: The checkout page allows Paddle's checkout
+The billing checkout page's policy SHALL be the policy above, including `CSP_EXTRA`, plus the script, frame and connection sources that Paddle's checkout needs, and nothing else. No other page SHALL allow Paddle's sources.
+
+#### Scenario: Checkout page only
+- **WHEN** billing is active and the settings page and the checkout page are requested
+- **THEN** only the checkout page's policy allows Paddle's sources, and the settings page's policy is unchanged

@@ -48,3 +48,14 @@ The export SHALL NOT contain the AI API key, the feed token, or any session or s
 #### Scenario: Saved API key
 - **WHEN** a user with a saved AI API key downloads their data
 - **THEN** the file contains their AI provider, endpoint, model and prompt, and does not contain the key in any form
+
+### Requirement: Export includes the subscription
+When the account has a subscription, the export SHALL contain its plan, status, renewal or end date and creation date. It SHALL NOT contain Paddle's customer or subscription IDs.
+
+#### Scenario: Subscription
+- **WHEN** a Pro user whose subscription renews on 2027-01-31 downloads their data
+- **THEN** the export contains the plan "Pro", status `active` and the renewal date, and no Paddle customer or subscription ID
+
+#### Scenario: No subscription
+- **WHEN** a user who never subscribed downloads their data
+- **THEN** the export's subscription is empty

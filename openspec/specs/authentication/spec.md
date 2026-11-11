@@ -6,7 +6,7 @@ Only people with a local account or an allowed OIDC identity can use the applica
 ## Requirements
 
 ### Requirement: Every page requires a login
-Every page and endpoint SHALL require a signed-in user. The only exceptions SHALL be the login page and login request, the OIDC redirect and callback, the email sign-in link request and confirmation, the digest unsubscribe link, the health check `/up` and `/favorites` with a valid token. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
+Every page and endpoint SHALL require a signed-in user. The only exceptions SHALL be the login page and login request, the OIDC redirect and callback, the email sign-in link request and confirmation, the digest unsubscribe link, the Paddle webhook, the health check `/up` and `/favorites` with a valid token. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
 
 #### Scenario: Redirect and return
 - **WHEN** a visitor without a session opens `/t/customer?autoplay=30`
@@ -27,6 +27,10 @@ Every page and endpoint SHALL require a signed-in user. The only exceptions SHAL
 #### Scenario: Digest unsubscribe
 - **WHEN** a visitor without a session opens a valid digest unsubscribe link
 - **THEN** the unsubscribe page is shown instead of a redirect to `/login`
+
+#### Scenario: Paddle webhook
+- **WHEN** Paddle sends a signed webhook to `/billing/paddle/webhook`
+- **THEN** it is processed without a session, while `/billing/checkout` without a session redirects to `/login`
 
 ### Requirement: Local login from environment variables
 When `AUTH_USERNAME` and either `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH` are set, the login page SHALL offer a username and password form. `AUTH_PASSWORD_HASH` SHALL take precedence over `AUTH_PASSWORD`. The password SHALL NOT be stored in the database. On success the local account SHALL be created if it doesn't exist.
