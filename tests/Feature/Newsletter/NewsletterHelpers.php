@@ -21,13 +21,13 @@ trait NewsletterHelpers
     }
 
     /**
-     * The archive path of the user's newsletter as it is now: /newsletter/<id>/<name>[/<number>].
+     * The archive path of the user's newsletter as it is now: /newsletter/<id>/<name>[/edition_<number>].
      */
     protected function archive(User $user, ?int $number = null, ?string $name = null): string
     {
         $newsletter = $user->newsletter()->firstOrFail();
 
-        return '/newsletter/' . $newsletter->public_id . '/' . ($name ?? \App\Models\Newsletter::urlName($newsletter->name)) . ($number !== null ? '/' . $number : '');
+        return '/newsletter/' . $newsletter->public_id . '/' . ($name ?? \App\Models\Newsletter::urlName($newsletter->name)) . ($number !== null ? '/edition_' . $number : '');
     }
 
     protected function sharePost(User $user, string $url, array $values = []): SharedPost

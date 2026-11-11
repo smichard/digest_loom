@@ -70,7 +70,7 @@ final class NewsletterProfileTest extends TestCase
     {
         $this->save('ab')->assertJsonValidationErrors('name');
         $this->save(str_repeat('a', 61))->assertJsonValidationErrors('name');
-        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 281)])->assertJsonValidationErrors('introduction');
+        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 281)])->assertJsonValidationErrors(['introduction' => 'The description can have at most 280 characters.']);
         $this->assertNull($this->user->newsletter()->first());
     }
 

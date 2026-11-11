@@ -101,7 +101,7 @@ final class NewsletterArchiveTest extends TestCase
         $this->send('First')->update(['published' => false]);
 
         $this->get($this->archive($this->user))->assertOk()
-            ->assertSeeInOrder(['Running On Clouds', 'Notes on the cloud.', 'No edition is published yet.']);
+            ->assertSeeInOrder(['Running On Clouds', 'Notes on the cloud.', 'No issues published yet — be there for the first one!']);
     }
 
     public function test_unsafe_introduction(): void
@@ -113,7 +113,7 @@ final class NewsletterArchiveTest extends TestCase
         $response->assertDontSee('<script>alert(1)</script>', false);
         $response->assertDontSee('<b>bold</b>', false);
         $response->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
-        $response->assertSee('<p style="margin: 0 0 12px;">&lt;b&gt;bold&lt;/b&gt; &amp; more</p>', false);
+        $response->assertSee('<p class="mt-3">&lt;b&gt;bold&lt;/b&gt; &amp; more</p>', false);
     }
 
     public function test_read_an_edition(): void
@@ -180,7 +180,7 @@ final class NewsletterArchiveTest extends TestCase
         $this->profile('Cloud Notes', 'Notes on the cloud.', true);
         $id = $this->user->newsletter()->sole()->public_id;
 
-        $this->get($oldEdition)->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/cloud-notes/3")->assertHeader('Cache-Control', 'no-cache, public');
+        $this->get($oldEdition)->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/cloud-notes/edition_3")->assertHeader('Cache-Control', 'no-cache, public');
         $this->get($oldList)->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/cloud-notes");
         $this->get($this->archive($this->user, 3))->assertOk()->assertSee("https://news.example/newsletter/{$id}/cloud-notes", false);
     }
@@ -206,7 +206,7 @@ final class NewsletterArchiveTest extends TestCase
     public function test_a_hidden_archive_is_not_found_instead_of_redirecting(): void
     {
         $this->send('First');
-        $outdated = "/newsletter/{$this->user->newsletter()->sole()->public_id}/old-name/1";
+        $outdated = "/newsletter/{$this->user->newsletter()->sole()->public_id}/old-name/edition_1";
         $this->profile('Cloud Notes', '', false);
 
         $this->get($outdated)->assertNotFound();
@@ -218,7 +218,7 @@ final class NewsletterArchiveTest extends TestCase
         $this->send('First');
 
         $this->get('/n/running_on_clouds')->assertNotFound();
-        $this->get('/n/running_on_clouds/1')->assertNotFound();
+        $this->get('/n/running_on_clouds/edition_1')->assertNotFound();
     }
 
     public function test_two_newsletters_with_one_name_show_only_their_own_editions(): void

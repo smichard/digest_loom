@@ -1,33 +1,36 @@
-{{-- The public archive of a newsletter. Inline style attributes only, like the editions, so it renders under the
-     production Content Security Policy without the app's CSS or JavaScript. The introduction is escaped; line breaks
-     become <br> after escaping --}}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $name }}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #111827;">
-<main style="max-width: 600px; margin: 0 auto; padding: 24px 12px;">
-    <div style="padding: 24px; background-color: #ffffff; border-radius: 8px;">
-        <h1 style="margin: 0 0 16px; font-size: 24px; line-height: 1.3;">{{ $name }}</h1>
+{{-- A newsletter's public overview page: name, description (escaped, line breaks kept), the sign-up block and the
+     published editions, newest first --}}
+@extends('newsletter.layout')
+@section('content')
+    <h1 class="text-3xl font-bold break-words">{{ $name }}</h1>
 @foreach ($introduction as $paragraph)
-        <p style="margin: 0 0 12px;">{!! nl2br(e($paragraph)) !!}</p>
+    <p class="mt-3">{!! nl2br(e($paragraph)) !!}</p>
 @endforeach
-@if ($editions === [])
-        <p style="margin: 16px 0 0; color: #6b7280;">No edition is published yet.</p>
+
+    <section id="subscribe" class="mt-8" aria-labelledby="subscribe-heading">
+        <h2 id="subscribe-heading" class="text-xl font-bold">Subscribe</h2>
+@include('newsletter.signup')
+    </section>
+
+    <section class="mt-10" aria-labelledby="editions-heading">
+        <h2 id="editions-heading" class="text-xl font-bold">Editions</h2>
+@if ($editions->isEmpty())
+        <p class="mt-3 text-gray-600 dark:text-gray-400">No issues published yet — be there for the first one!</p>
 @else
-        <ul style="margin: 16px 0 0; padding: 0; list-style: none;">
+        <ul class="mt-3 divide-y divide-gray-200 dark:divide-dark-line border-y border-gray-200 dark:border-dark-line">
 @foreach ($editions as $edition)
-            <li style="padding: 12px 0; border-top: 1px solid #e5e7eb;">
-                <a href="{{ $edition['url'] }}" style="color: #111827; font-weight: bold;">{{ $edition['subject'] }}</a>
-                <div style="color: #6b7280; font-size: 13px;">#{{ $edition['number'] }}@if ($edition['sent_at'] !== null) · <time datetime="{{ $edition['sent_at']->toIso8601String() }}">{{ $edition['sent_at']->format('j M Y') }}</time>@endif</div>
+            <li class="py-3">
+                <a href="{{ $edition['url'] }}" class="font-bold underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ $edition['subject'] }}</a>
+                <div class="text-sm text-gray-600 dark:text-gray-400">#{{ $edition['number'] }}@if ($edition['sent_at'] !== null) · <time datetime="{{ $edition['sent_at']->toIso8601String() }}">{{ $edition['sent_at']->format('j M Y') }}</time>@endif</div>
             </li>
 @endforeach
         </ul>
+@if ($newer !== null || $older !== null)
+        <nav class="mt-4 flex justify-between" aria-label="Pages">
+            <span>@if ($newer !== null)<a href="{{ $newer }}" rel="prev" class="font-bold underline hover:no-underline">&larr; Newer</a>@endif</span>
+            <span>@if ($older !== null)<a href="{{ $older }}" rel="next" class="font-bold underline hover:no-underline">Older &rarr;</a>@endif</span>
+        </nav>
 @endif
-    </div>
-</main>
-</body>
-</html>
+@endif
+    </section>
+@endsection

@@ -45,7 +45,7 @@
 
             <div class="mt-6">
                 <h4 id="newsletter-header-image" class="font-bold mb-1 dark:text-gray-400">Header image</h4>
-                <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Shown at the top of your public page and used in link previews. JPEG, PNG or WebP, at least 400 pixels wide, up to 2 MB. About 1200 × 630 pixels works best. Photo metadata is removed.</p>
+                <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Shown at the top of your public page and used in link previews. JPEG, PNG or WebP, at least 400 pixels wide, up to 2 MB. The recommended size is 1200 × 400 pixels. Photo metadata is removed.</p>
                 <p v-if="!menu.profile.public_id" class="text-sm text-gray-600 dark:text-gray-500">Save a name first, then add an image.</p>
                 <template v-else>
                     <img v-if="menu.profile.header_image" :src="menu.profile.header_image" :alt="'Header image of ' + menu.profile.name" class="mb-3 max-h-48 w-auto max-w-full rounded-sm border border-gray-300 dark:border-dark-line">

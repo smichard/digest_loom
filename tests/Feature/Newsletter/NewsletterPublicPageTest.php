@@ -1,0 +1,253 @@
+<?php
+
+namespace Tests\Feature\Newsletter;
+
+use App\Models\User;
+use App\Newsletter\NewsletterHeaderImage;
+use App\Newsletter\NewsletterProfile;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+final class NewsletterPublicPageTest extends TestCase
+{
+    use NewsletterHelpers;
+    use RefreshDatabase;
+
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->enableNewsletters();
+        Storage::fake('public');
+        $this->user = User::factory()->create(['email_verified_at' => now()]);
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true);
+    }
+
+    /**
+     * Sent editions 1..$count without going through the send, newest sent last.
+     * @param list<int> $hidden
+     */
+    protected function editions(int $count, array $hidden = []): void
+    {
+        $rows = [];
+        for ($number = 1; $number <= $count; $number++) {
+            $rows[] = [
+                'user_id' => $this->user->id, 'number' => $number, 'status' => 'sent', 'subject' => "Subject {$number}",
+                'free_text' => "Words of edition {$number}", 'html' => "<html><body><!--archive-nav--><p>Body {$number}</p><!--unsubscribe--><a href=\"[[newsletter-unsubscribe]]\">Unsubscribe</a><!--/unsubscribe--></body></html>",
+                'text' => '', 'sent_at' => Carbon::parse('2026-01-01')->addDays($number), 'published' => !in_array($number, $hidden, true),
+                'created_at' => now(), 'updated_at' => now(),
+            ];
+        }
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::table('newsletter_editions')->insert($chunk);
+        }
+    }
+
+    protected function image(): void
+    {
+        $this->actingAs($this->user)->post('/settings/newsletter/header-image', ['image' => UploadedFile::fake()->image('h.jpg', 2400, 800)], ['Accept' => 'application/json'])->assertOk();
+        auth()->logout();
+        $this->user->unsetRelation('newsletter');
+    }
+
+    public function test_overview_metadata_and_header_image(): void
+    {
+        $this->image();
+        $sources = NewsletterHeaderImage::sources($this->user->newsletter()->sole());
+
+        $response = $this->get($this->archive($this->user))->assertOk();
+
+        $response->assertSee('<title>Running On Clouds</title>', false);
+        $response->assertSee('<meta name="description" content="Notes on the cloud.">', false);
+        $response->assertSee('<link rel="canonical" href="https://news.example' . $this->archive($this->user) . '">', false);
+        $response->assertSee('<meta property="og:image" content="' . $sources['src'] . '">', false);
+        $response->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
+        $response->assertSee('srcset="', false);
+        $response->assertSee(' 400w, ', false);
+        $response->assertSee(' 1200w"', false);
+        $response->assertSee('width="1200" height="400" alt="Running On Clouds" loading="lazy"', false);
+        $this->assertStringEndsWith('-1200.jpg', $sources['src']);
+    }
+
+    public function test_the_description_is_cut_for_the_meta_tag(): void
+    {
+        NewsletterProfile::save($this->user, 'Running On Clouds', str_repeat('word ', 80), true);
+
+        $content = $this->get($this->archive($this->user))->assertOk()->getContent();
+
+        preg_match('/<meta name="description" content="([^"]*)"/', $content, $match);
+        $this->assertLessThanOrEqual(161, mb_strlen($match[1]));
+        $this->assertStringEndsWith('…', $match[1]);
+    }
+
+    public function test_without_an_image_there_is_a_banner_in_the_first_templates_accent(): void
+    {
+        $this->template($this->user, ['name' => 'Second', 'position' => 2, 'accent_color' => '#00aa00']);
+        $this->template($this->user, ['name' => 'First', 'position' => 1, 'accent_color' => '#cc0000']);
+
+        $response = $this->get($this->archive($this->user))->assertOk();
+
+        $response->assertSee('background-color: #cc0000', false);
+        $response->assertDontSee('<img', false);
+        $response->assertSee('<meta name="twitter:card" content="summary">', false);
+        $response->assertDontSee('og:image');
+    }
+
+    public function test_the_banner_uses_the_default_accent_without_templates(): void
+    {
+        $this->get($this->archive($this->user))->assertOk()->assertSee('background-color: #2563eb', false);
+    }
+
+    public function test_a_hostile_name_is_escaped_everywhere(): void
+    {
+        NewsletterProfile::save($this->user, 'A "quoted" <b>name</b>', "<script>alert(1)</script>", true);
+        $this->editions(1);
+
+        foreach ([$this->archive($this->user), $this->archive($this->user, 1)] as $path) {
+            $response = $this->get($path)->assertOk();
+            $response->assertDontSee('<b>name</b>', false);
+            $response->assertDontSee('<script', false);
+            $response->assertSee('A &quot;quoted&quot; &lt;b&gt;name&lt;/b&gt;', false);
+        }
+    }
+
+    public function test_pages_have_no_script(): void
+    {
+        $this->editions(2);
+
+        foreach ([$this->archive($this->user), $this->archive($this->user, 2)] as $path) {
+            $this->get($path)->assertOk()->assertDontSee('<script', false);
+        }
+    }
+
+    public function test_a_large_archive_is_paged_newest_first(): void
+    {
+        $this->editions(120);
+        $base = $this->archive($this->user);
+
+        $first = $this->get($base)->assertOk();
+        $first->assertSeeInOrder(['Subject 120', 'Subject 71'])->assertDontSee('Subject 70<')->assertSee('Older')->assertDontSee('Newer');
+        $first->assertSee('href="https://news.example' . $base . '?page=2"', false);
+
+        $this->get($base . '?page=2')->assertOk()->assertSee('Subject 70<', false)->assertSee('Newer')->assertSee('Older')
+            ->assertSee('href="https://news.example' . $base . '"', false)->assertSee('?page=3', false);
+        $this->get($base . '?page=3')->assertOk()->assertSee('Subject 20<', false)->assertSee('Subject 1<', false)->assertSee('Newer')->assertDontSee('Older')
+            ->assertSee('href="https://news.example' . $base . '?page=2"', false);
+        $this->get($base . '?page=4')->assertNotFound();
+        $this->get($base . '?page=99')->assertNotFound();
+    }
+
+    public function test_the_empty_state(): void
+    {
+        $this->get($this->archive($this->user))->assertOk()->assertSee('No issues published yet — be there for the first one!')->assertDontSee('Newer');
+    }
+
+    public function test_hidden_editions_are_not_listed(): void
+    {
+        $this->editions(3, [2]);
+
+        $this->get($this->archive($this->user))->assertOk()->assertSee('Subject 3<', false)->assertSee('Subject 1<', false)->assertDontSee('Subject 2<', false);
+    }
+
+    public function test_the_overview_stays_cheap_with_many_editions(): void
+    {
+        $this->editions(600);
+        DB::enableQueryLog();
+
+        $response = $this->get($this->archive($this->user))->assertOk();
+
+        $this->assertLessThanOrEqual(8, count(DB::getQueryLog()));
+        $this->assertSame(50, substr_count($response->getContent(), '<li class="py-3">'));
+        $this->assertStringNotContainsString('Body 600', $response->getContent());
+    }
+
+    public function test_an_edition_page(): void
+    {
+        $this->editions(4, [2]);
+
+        $response = $this->get($this->archive($this->user, 3))->assertOk();
+
+        $response->assertSee('<title>Subject 3</title>', false);
+        $response->assertSee('<meta name="description" content="Words of edition 3">', false);
+        $response->assertSee('<link rel="canonical" href="https://news.example' . $this->archive($this->user, 3) . '">', false);
+        $response->assertSee('<meta property="og:type" content="article">', false);
+        $response->assertSee('Body 3');
+        $response->assertSee('4 Jan 2026');
+        // The name links to the overview, the neighbours skip the hidden edition, the teaser leads to the form
+        $response->assertSee('<a href="https://news.example' . $this->archive($this->user) . '" class="font-bold underline hover:no-underline">Running On Clouds</a>', false);
+        $response->assertSee('href="https://news.example' . $this->archive($this->user, 1) . '" rel="prev"', false);
+        $response->assertSee('href="https://news.example' . $this->archive($this->user, 4) . '" rel="next"', false);
+        $response->assertSee('Enjoyed this issue?');
+        $response->assertSee('href="https://news.example' . $this->archive($this->user) . '#subscribe"', false);
+        // As sent, minus the unsubscribe link, and nothing that loads from elsewhere
+        $response->assertDontSee('Unsubscribe');
+        $response->assertDontSee('[[newsletter-unsubscribe]]');
+        $this->assertDoesNotMatchRegularExpression('/<(script|link|iframe)\b/i', preg_replace('/<link rel="canonical"[^>]*>/', '', $response->getContent()));
+        $this->assertDoesNotMatchRegularExpression('/\b(?:src|href)="https?:\/\/(?!news\.example)/i', (string) $response->getContent());
+        $this->assertSame([], $response->headers->getCookies());
+    }
+
+    public function test_first_and_last_editions_have_one_neighbour_and_a_single_one_has_none(): void
+    {
+        $this->editions(3);
+
+        $this->get($this->archive($this->user, 1))->assertOk()->assertDontSee('rel="prev"', false)->assertSee('rel="next"', false);
+        $this->get($this->archive($this->user, 3))->assertOk()->assertSee('rel="prev"', false)->assertDontSee('rel="next"', false);
+
+        DB::table('newsletter_editions')->whereIn('number', [1, 3])->update(['published' => false]);
+        $this->get($this->archive($this->user, 2))->assertOk()->assertDontSee('rel="prev"', false)->assertDontSee('rel="next"', false);
+    }
+
+    public function test_the_edition_falls_back_to_the_first_link_and_the_header_image(): void
+    {
+        $this->image();
+        $this->editions(1);
+        DB::table('newsletter_editions')->update(['free_text' => '', 'snapshot' => json_encode(['template' => [], 'items' => [['url' => 'https://example.com/a', 'title' => 'First link title', 'description' => '', 'feed_name' => '']]])]);
+
+        $response = $this->get($this->archive($this->user, 1))->assertOk();
+
+        $response->assertSee('<meta name="description" content="First link title">', false);
+        $response->assertSee('<meta property="og:image" content="', false);
+    }
+
+    public function test_malformed_edition_segments_are_not_found(): void
+    {
+        $this->editions(3);
+        $id = $this->user->newsletter()->sole()->public_id;
+
+        foreach (['edition_abc', 'edition_0', 'edition_03', 'edition_', '3', 'edition_1x', 'Edition_1'] as $segment) {
+            $this->get("/newsletter/{$id}/running-on-clouds/{$segment}")->assertNotFound();
+        }
+        $this->get("/newsletter/{$id}/old-name/edition_abc")->assertNotFound();
+    }
+
+    public function test_every_public_route_is_not_found_while_the_page_is_off(): void
+    {
+        $this->editions(2);
+        $paths = [$this->archive($this->user), $this->archive($this->user, 1), $this->archive($this->user, null, 'old-name'), $this->archive($this->user, 1, 'old-name'), $this->archive($this->user) . '?page=2'];
+
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', false);
+        foreach ($paths as $path) {
+            $this->get($path)->assertNotFound();
+        }
+
+        // Turned on again: the editions' published states were kept
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true);
+        $this->get($this->archive($this->user, 1))->assertOk();
+        $this->get($this->archive($this->user, 1, 'old-name'))->assertStatus(301);
+    }
+
+    public function test_the_public_layout_loads_the_app_stylesheet_with_the_custom_one(): void
+    {
+        $layout = (string) file_get_contents(resource_path('views/newsletter/layout.blade.php'));
+
+        $this->assertStringContainsString("@vite(['resources/css/app.css'])", $layout);
+        $this->assertStringNotContainsString('resources/js', $layout);
+        $this->assertStringContainsString("@import './custom.css';", (string) file_get_contents(resource_path('css/app.css')));
+    }
+}

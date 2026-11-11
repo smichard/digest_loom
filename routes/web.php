@@ -60,7 +60,7 @@ Route::middleware('throttle:read')->group(function () {
 // carry a session cookie; the rate limit is per client IP
 Route::middleware(['throttle:read', 'newsletter.available'])->withoutMiddleware('web')->group(function () {
     Route::get('/newsletter/{id}/{name?}', [NewsletterArchiveController::class, 'index'])->where('id', '[a-z0-9]{12}');
-    Route::get('/newsletter/{id}/{name}/{number}', [NewsletterArchiveController::class, 'edition'])->where('id', '[a-z0-9]{12}')->whereNumber('number');
+    Route::get('/newsletter/{id}/{name}/{edition}', [NewsletterArchiveController::class, 'edition'])->where('id', '[a-z0-9]{12}')->where('edition', 'edition_[1-9][0-9]*');
 });
 
 // Paddle's webhook checks its own signature over the raw body, so it works without a session or CSRF token. It is

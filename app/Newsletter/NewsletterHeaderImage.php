@@ -2,6 +2,8 @@
 
 namespace App\Newsletter;
 
+use App\Config\PublicStorage;
+use App\Mail\MailUrl;
 use App\Models\Newsletter;
 use Illuminate\Support\Facades\Storage;
 
@@ -103,6 +105,29 @@ final class NewsletterHeaderImage
         }
 
         return array_map(fn (int $width) => $base . '-' . $width . '.' . $ext, array_values(array_filter(self::WIDTHS, fn (int $width) => $width <= $largest)));
+    }
+
+    /**
+     * What a page needs to show the image: the largest file's absolute address, the responsive set, and the size of the
+     * largest file. Null without an image.
+     * @return array{src: string, srcset: string, width: int, height: int}|null
+     */
+    public static function sources(Newsletter $newsletter): ?array
+    {
+        $largest = (int) $newsletter->header_image_width;
+        $paths = self::paths($newsletter->header_image, $newsletter->header_image_ext, $largest);
+        if ($paths === []) {
+            return null;
+        }
+        $urls = array_map(fn (string $path) => PublicStorage::bucketUrl($path) ?? MailUrl::to('storage/' . $path), $paths);
+        $widths = array_values(array_filter(self::WIDTHS, fn (int $width) => $width <= $largest));
+
+        return [
+            'src' => end($urls),
+            'srcset' => implode(', ', array_map(fn (string $url, int $width) => $url . ' ' . $width . 'w', $urls, $widths)),
+            'width' => $largest,
+            'height' => (int) $newsletter->header_image_height,
+        ];
     }
 
     private function deleteFiles(?string $base, ?string $ext, int $largest): void

@@ -33,6 +33,8 @@ class NewsletterSettingsController extends Controller
             'name' => ['required', 'string', 'min:' . Newsletter::MIN_NAME, 'max:' . Newsletter::MAX_NAME],
             'introduction' => ['nullable', 'string', ...($unchanged ? [] : ['max:' . Newsletter::MAX_INTRODUCTION])],
             'archive_public' => ['required', 'boolean'],
+        ], [
+            'introduction.max' => 'The description can have at most ' . Newsletter::MAX_INTRODUCTION . ' characters.',
         ]);
         NewsletterProfile::save($user, trim($data['name']), $data['introduction'] ?? '', (bool) $data['archive_public']);
 

@@ -25,7 +25,7 @@ final class RouteProtectionTest extends TestCase
      * confirmation theirs, the unsubscribe links and Paddle's webhook their signature. A newsletter's archive is
      * public once its owner published it.
      */
-    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'newsletter/{id}/{name?}', 'newsletter/{id}/{name}/{number}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook', 'mcp'];
+    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'newsletter/{id}/{name?}', 'newsletter/{id}/{name}/{edition}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook', 'mcp'];
 
     public static function protectedRoutes(): array
     {
@@ -220,7 +220,7 @@ final class RouteProtectionTest extends TestCase
 
         $id = $user->newsletter()->sole()->public_id;
         $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()->assertSee('Running On Clouds');
-        $this->get("/newsletter/{$id}/running-on-clouds/1")->assertOk()->assertSee('First edition');
+        $this->get("/newsletter/{$id}/running-on-clouds/edition_1")->assertOk()->assertSee('First edition');
         $this->get('/newsletter/editions/1')->assertRedirect(url('login'));
         $this->assertGuest();
     }
