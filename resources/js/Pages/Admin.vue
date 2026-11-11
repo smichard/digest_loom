@@ -1,6 +1,6 @@
 <template>
-    <div class="md:flex h-full min-h-0">
-        <div class="md:w-1/3 xl:w-1/4 md:flex md:justify-end md:border-r dark:border-black px-6 bg-gray-50 dark:bg-dark-surface md:px-12 md:overflow-auto py-3">
+    <TwoColumnPage content-relative>
+        <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mb-6 md:mb-8">
                     <Link href="settings" class="font-bold text-black dark:text-gray-400">&laquo; Settings</Link>
@@ -18,10 +18,9 @@
                     </ul>
                 </nav>
             </div>
-        </div>
+        </template>
 
-        <div class="relative md:w-2/3 xl:w-3/4 px-6 md:px-12 md:overflow-auto md:h-full py-2">
-            <h2 class="font-bold text-black dark:text-gray-400 mb-4">Admin / {{ currentLabel }}</h2>
+        <h2 class="font-bold text-black dark:text-gray-400 mb-4">Admin / {{ currentLabel }}</h2>
 
             <div v-if="tab === 'accounts' && accounts" class="pb-8 space-y-4">
                 <form class="flex gap-2 max-w-lg" role="search" @submit.prevent="runSearch">
@@ -261,8 +260,7 @@
                     </p>
                 </section>
             </div>
-        </div>
-    </div>
+    </TwoColumnPage>
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
@@ -271,6 +269,7 @@
     import {requestJson} from "../http";
     import {pollUntil} from "../plan";
     import {accountAction, accountStatus, auditDetails, BACKUP_REQUESTED, consoleHref, dateText, durationText, limitText, LIMITS, loadStoredBackups, RESTORE_DRILL_URL, SIGN_IN_METHODS, sizeText} from "../admin";
+    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
 
     const BUTTON = 'rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50';
     const DANGER = 'rounded-sm border-2 px-4 py-1 font-bold text-red-700 border-red-300 hover:bg-red-50 dark:text-red-400 dark:border-red-900 dark:hover:bg-dark-raised disabled:opacity-50';
@@ -285,7 +284,7 @@
     }
 
     export default {
-        components: {InlineConfirm, Pager},
+        components: {InlineConfirm, Pager, TwoColumnPage},
         props: {
             tab: String,
             billing: Boolean,

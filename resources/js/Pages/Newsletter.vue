@@ -1,6 +1,6 @@
 <template>
-    <div class="md:flex h-full min-h-0">
-        <div class="md:w-1/3 xl:w-1/4 md:flex md:justify-end md:border-r dark:border-black px-6 bg-gray-50 dark:bg-dark-surface md:px-12 md:overflow-auto py-3">
+    <TwoColumnPage>
+        <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mb-6 md:mb-8">
                     <Link href="share" class="font-bold text-black dark:text-gray-400">&laquo; Share List</Link>
@@ -30,10 +30,9 @@
                     <p v-if="publishError" class="mt-2 text-sm text-red-600 dark:text-red-400" role="status">{{ publishError }}</p>
                 </div>
             </div>
-        </div>
+        </template>
 
-        <div class="md:w-2/3 xl:w-3/4 px-6 md:px-12 md:overflow-auto md:h-full py-2">
-            <h2 class="font-bold text-black dark:text-gray-400 mb-4">Edition {{ edition.number }}</h2>
+        <h2 class="font-bold text-black dark:text-gray-400 mb-4">Edition {{ edition.number }}</h2>
 
             <div class="max-w-2xl space-y-6 pb-8">
                 <div class="grid gap-4 sm:grid-cols-3">
@@ -102,19 +101,19 @@
                     </ul>
                 </div>
             </div>
-        </div>
-    </div>
+    </TwoColumnPage>
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "../Parts/InlineConfirm.vue";
     import {requestJson} from "../http";
     import {createUndo, sendBlockers, sendQuestion} from "../newsletter";
+    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
 
     const SAVE_DELAY_MS = 800;
 
     export default {
-        components: {InlineConfirm},
+        components: {InlineConfirm, TwoColumnPage},
         props: {
             // The current edition: number, subject, free_text, template_id (null for Default) and items
             edition: Object,

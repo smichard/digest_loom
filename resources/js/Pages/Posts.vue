@@ -1,14 +1,16 @@
 <template>
-    <div class="md:flex h-full min-h-0">
-        <Notice/>
-        <FlipView v-if="postFormat === 'flip'" :posts="shownPosts" :has-more="hasMore" :page="page" :feeds="feeds" :tag="tag" :feed="feed" :search="search" :since="since" :starred="starred" :autoplay-seconds="autoplaySeconds" :saved-autoplay-seconds="autoplay"
-                  :empty-text="starred ? 'No starred posts' : 'No posts'">
-            <template v-if="noFeeds" #empty>
-                <p class="text-xl font-bold">No feeds yet.</p>
-                <Link href="settings/feeds" class="font-bold underline hover:text-black dark:hover:text-gray-200">Add feeds in Settings</Link>
-            </template>
-        </FlipView>
-        <div v-show="postFormat !== 'flip'" class="md:w-1/3 xl:w-1/4 md:flex md:justify-end md:border-r dark:border-black px-6 bg-gray-50 dark:bg-dark-surface md:px-12 md:overflow-auto py-3">
+    <TwoColumnPage :columns-visible="postFormat !== 'flip'">
+        <template #overlay>
+            <Notice/>
+            <FlipView v-if="postFormat === 'flip'" :posts="shownPosts" :has-more="hasMore" :page="page" :feeds="feeds" :tag="tag" :feed="feed" :search="search" :since="since" :starred="starred" :autoplay-seconds="autoplaySeconds" :saved-autoplay-seconds="autoplay"
+                      :empty-text="starred ? 'No starred posts' : 'No posts'">
+                <template v-if="noFeeds" #empty>
+                    <p class="text-xl font-bold">No feeds yet.</p>
+                    <Link href="settings/feeds" class="font-bold underline hover:text-black dark:hover:text-gray-200">Add feeds in Settings</Link>
+                </template>
+            </FlipView>
+        </template>
+        <template #sidebar>
             <div class="md:hidden mb-2">
                 <button @click="mobileShowOptions = !mobileShowOptions"
                         class="border w-full rounded-sm py-1 px-3 hover:bg-gray-100 dark:hover:bg-dark-raised border-2 text-gray-600 dark:text-gray-400 dark:border-dark-line gap-3 font-bold flex items-center">
@@ -102,9 +104,8 @@
 
             </div>
             </Teleport>
-        </div>
-        <div v-if="postFormat !== 'flip'" class="md:w-2/3 xl:w-3/4 px-6 md:px-12 md:overflow-auto md:h-full py-2">
-            <div class="flex items-center justify-between mb-2">
+        </template>
+        <div class="flex items-center justify-between mb-2">
                 <h2 class="font-bold text-black dark:text-gray-400">
                     <Link href="./">Posts</Link>
                     <span v-if="tag"> / #{{ tag }}</span>
@@ -138,8 +139,7 @@
                 </div>
 
             </div>
-        </div>
-    </div>
+    </TwoColumnPage>
 
 </template>
 <script>
@@ -153,9 +153,10 @@
     import {starred as starredStore} from "../starred";
     import {shared as sharedStore} from "../shared";
     import {parseAutoplayParam} from "../flip/autoplay";
+    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
 
     export default {
-        components: {FlipView, FormatSelector, Tag, Feed, Post, Notice},
+        components: {FlipView, FormatSelector, Tag, Feed, Post, Notice, TwoColumnPage},
         props: {
             page: Number,
             feeds: Array,

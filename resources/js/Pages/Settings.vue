@@ -1,6 +1,6 @@
 <template>
-    <div class="md:flex h-full min-h-0">
-        <div class="md:w-1/3 xl:w-1/4 md:flex md:justify-end md:border-r dark:border-black px-6 bg-gray-50 dark:bg-dark-surface md:px-12 md:overflow-auto py-3">
+    <TwoColumnPage content-relative>
+        <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mb-6 md:mb-8">
                     <Link href="./" class="font-bold text-black dark:text-gray-400">&laquo; Back</Link>
@@ -18,11 +18,10 @@
                     </ul>
                 </nav>
             </div>
-        </div>
+        </template>
 
         <!-- relative: the visually hidden row labels are absolutely positioned, so they must stay inside this scrolling pane instead of stretching the page -->
-        <div class="relative md:w-2/3 xl:w-3/4 px-6 md:px-12 md:overflow-auto md:h-full py-2">
-            <h2 class="font-bold text-black dark:text-gray-400 mb-4">Settings / {{ currentLabel }}</h2>
+        <h2 class="font-bold text-black dark:text-gray-400 mb-4">Settings / {{ currentLabel }}</h2>
 
             <form v-if="section === 'general'" class="max-w-lg space-y-8 pb-8" @submit.prevent="saveGeneral">
                 <fieldset>
@@ -460,8 +459,7 @@
                     <p v-if="deleteForm.error" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{{ deleteForm.error }}</p>
                 </form>
             </div>
-        </div>
-    </div>
+    </TwoColumnPage>
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
@@ -472,6 +470,7 @@
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
     import {browserTimeZone, digestFormFrom, digestPayload, hourLabel, WEEKDAYS} from "../digest";
     import {currentPlanText, feedLimitText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
+    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
 
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
@@ -537,7 +536,7 @@
     }
 
     export default {
-        components: {NewsletterSettings, TagsHint},
+        components: {NewsletterSettings, TagsHint, TwoColumnPage},
         props: {
             section: String,
             general: Object,

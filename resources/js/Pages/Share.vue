@@ -1,6 +1,6 @@
 <template>
-    <div class="md:flex h-full min-h-0">
-        <div class="md:w-1/3 xl:w-1/4 md:flex md:justify-end md:border-r dark:border-black px-6 bg-gray-50 dark:bg-dark-surface md:px-12 md:overflow-auto py-3">
+    <TwoColumnPage>
+        <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mb-6 md:mb-8">
                     <Link :href="backHref" class="font-bold text-black dark:text-gray-400">&laquo; Back</Link>
@@ -13,10 +13,9 @@
                     <p v-if="generations.next_in" class="text-sm text-gray-600 dark:text-gray-500">Next generation available in {{ waitTime(generations.next_in) }}</p>
                 </div>
             </div>
-        </div>
+        </template>
 
-        <div class="md:w-2/3 xl:w-3/4 px-6 md:px-12 md:overflow-auto md:h-full py-2">
-            <h2 class="font-bold text-black dark:text-gray-400 mb-2">Share List</h2>
+        <h2 class="font-bold text-black dark:text-gray-400 mb-2">Share List</h2>
 
             <p v-if="plan_required" class="my-4 rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
                 {{ plan_required }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
@@ -83,8 +82,7 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+    </TwoColumnPage>
 </template>
 <script>
     import {reactive} from "vue";
@@ -93,6 +91,7 @@
     import {requestJson} from "../http";
     import {shareUrl} from "../shareTargets";
     import {newsletterButton} from "../newsletter";
+    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
 
     const SAVE_DELAY_MS = 800;
     const POLL_INTERVAL_MS = 3000;
@@ -102,7 +101,7 @@
     }
 
     export default {
-        components: {Post},
+        components: {Post, TwoColumnPage},
         props: {
             posts: Array,
             // The selected networks, in display order
