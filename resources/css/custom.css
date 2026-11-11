@@ -1,0 +1,24 @@
+/*
+ * Application-wide branding tokens and component overrides.
+ * Keep local visual customizations here so framework and vendor files stay untouched.
+ */
+@font-face {
+    font-family: "Inter Variable";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/InterVariable-latin.woff2") format("woff2");
+}
+
+@theme {
+    --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --color-gray-50: #fafaf9;
+    --color-gray-100: #f5f5f4;
+    --color-gray-900: #1c1917;
+    --color-blue-600: #0d9488;
+}
+
+/* Tighten post titles without changing reusable utility classes. */
+.rss-post h3 {
+    letter-spacing: -0.01em;
+}

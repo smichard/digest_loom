@@ -1283,6 +1283,47 @@ A command is built-in to test RSS feeds where needed. This will just provide a b
 php artisan rss:test-feed https://danb.me/blog/index.xml
 ```
 
+## Customizing the styling
+
+Use [`resources/css/custom.css`](resources/css/custom.css) for local branding. It is imported at the end of `resources/css/app.css`, after Tailwind and the app's base styles, so its plain CSS rules take precedence. Keep your changes in this file rather than editing Tailwind or other vendor files; those files are generated or replaced when dependencies are updated.
+
+Change the shared design tokens in its `@theme` block to restyle utilities throughout the app:
+
+```css
+@theme {
+    --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --color-gray-50: #fafaf9;
+    --color-gray-100: #f5f5f4;
+    --color-gray-900: #1c1917;
+    --color-blue-600: #0d9488;
+}
+```
+
+The gray 900 token also sets the default dark page background. `APP_DARK_BACKGROUND` continues to override that background.
+
+Fonts should be shipped with the app, not loaded from a third-party host. Put the WOFF2 file under `resources/fonts/`, keep its license alongside it, and declare it in `custom.css` with a relative URL and a system fallback:
+
+```css
+@font-face {
+    font-family: "Inter Variable";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/InterVariable-latin.woff2") format("woff2");
+}
+```
+
+To change an existing component detail that has no design token, add a short comment and a plain selector after the `@theme` block. For example, the post title spacing is customized like this:
+
+```css
+/* Tighten post titles without changing reusable utility classes. */
+.rss-post h3 {
+    letter-spacing: -0.01em;
+}
+```
+
+Avoid `!important`; unlayered rules in `custom.css` take precedence over Tailwind's layered utility rules. Do not edit Tailwind source, files under `vendor/` or `node_modules/`, or generated CSS in `public/build/`.
+
 ## Attribution
 
 This is primarily built using the following great projects and technologies:
