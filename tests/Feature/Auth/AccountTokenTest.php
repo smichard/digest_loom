@@ -17,7 +17,7 @@ final class AccountTokenTest extends TestCase
         $user = User::factory()->create();
 
         $token = AccountToken::issue(AccountToken::EMAIL_CHANGE, 'new@example.org', $user);
-        $other = AccountToken::issue(AccountToken::SIGN_IN, 'dana@example.org');
+        $other = AccountToken::issue(AccountToken::EMAIL_CHANGE, 'dana@example.org');
 
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $token);
         $this->assertNotEquals($token, $other);
@@ -28,50 +28,44 @@ final class AccountTokenTest extends TestCase
         $this->assertStringNotContainsString($token, json_encode(DB::table('account_tokens')->get()));
     }
 
-    public function test_sign_in_links_last_15_minutes_and_email_changes_a_day(): void
+    public function test_email_changes_last_a_day(): void
     {
-        $signIn = AccountToken::issue(AccountToken::SIGN_IN, 'dana@example.org');
         $change = AccountToken::issue(AccountToken::EMAIL_CHANGE, 'new@example.org', User::factory()->create());
-
-        $this->travel(14)->minutes();
-        $this->assertNotNull(AccountToken::findUsable(AccountToken::SIGN_IN, $signIn));
-        $this->travel(2)->minutes();
-        $this->assertNull(AccountToken::findUsable(AccountToken::SIGN_IN, $signIn));
-        $this->assertNull(AccountToken::consume(AccountToken::SIGN_IN, $signIn));
 
         $this->travel(23)->hours();
         $this->assertNotNull(AccountToken::findUsable(AccountToken::EMAIL_CHANGE, $change));
-        $this->travel(1)->hours();
+        $this->travel(2)->hours();
         $this->assertNull(AccountToken::consume(AccountToken::EMAIL_CHANGE, $change));
     }
 
     public function test_consume_works_once_and_find_usable_does_not_use_it_up(): void
     {
-        $token = AccountToken::issue(AccountToken::SIGN_IN, 'dana@example.org');
+        $token = AccountToken::issue(AccountToken::EMAIL_CHANGE, 'dana@example.org');
 
-        $this->assertEquals('dana@example.org', AccountToken::findUsable(AccountToken::SIGN_IN, $token)?->email);
-        $this->assertEquals('dana@example.org', AccountToken::findUsable(AccountToken::SIGN_IN, $token)?->email);
+        $this->assertEquals('dana@example.org', AccountToken::findUsable(AccountToken::EMAIL_CHANGE, $token)?->email);
+        $this->assertEquals('dana@example.org', AccountToken::findUsable(AccountToken::EMAIL_CHANGE, $token)?->email);
 
-        $consumed = AccountToken::consume(AccountToken::SIGN_IN, $token);
+        $consumed = AccountToken::consume(AccountToken::EMAIL_CHANGE, $token);
         $this->assertEquals('dana@example.org', $consumed?->email);
         $this->assertNotNull($consumed->used_at);
 
-        $this->assertNull(AccountToken::consume(AccountToken::SIGN_IN, $token));
-        $this->assertNull(AccountToken::findUsable(AccountToken::SIGN_IN, $token));
+        $this->assertNull(AccountToken::consume(AccountToken::EMAIL_CHANGE, $token));
+        $this->assertNull(AccountToken::findUsable(AccountToken::EMAIL_CHANGE, $token));
     }
 
     public function test_token_only_works_for_its_purpose(): void
     {
         $token = AccountToken::issue(AccountToken::EMAIL_CHANGE, 'new@example.org', User::factory()->create());
 
-        $this->assertNull(AccountToken::consume(AccountToken::SIGN_IN, $token));
-        $this->assertNull(AccountToken::consume(AccountToken::SIGN_IN, 'unknown'));
+        // 'sign_in' is the purpose of the removed email links
+        $this->assertNull(AccountToken::consume('sign_in', $token));
+        $this->assertNull(AccountToken::consume(AccountToken::EMAIL_CHANGE, 'unknown'));
         $this->assertNotNull(AccountToken::consume(AccountToken::EMAIL_CHANGE, $token));
     }
 
     public function test_of_two_concurrent_consumes_only_one_succeeds(): void
     {
-        $token = AccountToken::issue(AccountToken::SIGN_IN, 'dana@example.org');
+        $token = AccountToken::issue(AccountToken::EMAIL_CHANGE, 'dana@example.org');
         $other = null;
 
         // Right before this request marks the token, a second request (another tab, a mail scanner) consumes it.
@@ -79,11 +73,11 @@ final class AccountTokenTest extends TestCase
         DB::connection()->beforeExecuting(function (string $query) use ($token, &$other) {
             if ($other === null && str_starts_with(strtolower($query), 'update')) {
                 $other = false;
-                $other = AccountToken::consume(AccountToken::SIGN_IN, $token);
+                $other = AccountToken::consume(AccountToken::EMAIL_CHANGE, $token);
             }
         });
 
-        $this->assertNull(AccountToken::consume(AccountToken::SIGN_IN, $token));
+        $this->assertNull(AccountToken::consume(AccountToken::EMAIL_CHANGE, $token));
         $this->assertInstanceOf(AccountToken::class, $other);
         $this->assertEquals(1, AccountToken::query()->whereNotNull('used_at')->count());
     }
@@ -92,7 +86,7 @@ final class AccountTokenTest extends TestCase
     {
         $user = User::factory()->create();
         AccountToken::issue(AccountToken::EMAIL_CHANGE, 'new@example.org', $user);
-        AccountToken::issue(AccountToken::SIGN_IN, 'dana@example.org');
+        AccountToken::issue(AccountToken::EMAIL_CHANGE, 'dana@example.org');
 
         $user->delete();
 

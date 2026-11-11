@@ -155,34 +155,6 @@ final class AccountEmailTest extends TestCase
         $this->assertEquals('admin@example.com', $owner->refresh()->email);
     }
 
-    public function test_email_account_moves_its_sign_in_address(): void
-    {
-        $gina = $this->actingAsUser(User::factory()->email()->create(['email' => 'gina@old.example', 'auth_subject' => 'gina@old.example']));
-        $token = $this->requestChange('gina@new.example');
-
-        $this->postJson("/settings/account/email/{$token}")->assertOk();
-
-        $gina->refresh();
-        $this->assertEquals('gina@new.example', $gina->email);
-        $this->assertEquals('gina@new.example', $gina->auth_subject);
-        $this->assertSame($gina->id, User::query()->where('auth_provider', User::EMAIL)->where('auth_subject', 'gina@new.example')->sole()->id);
-        $this->assertFalse(User::query()->where('auth_provider', User::EMAIL)->where('auth_subject', 'gina@old.example')->exists());
-    }
-
-    public function test_address_of_another_email_account_is_refused(): void
-    {
-        User::factory()->email()->create(['email' => 'taken@example.com', 'auth_subject' => 'taken@example.com']);
-        $user = $this->actingAsUser(User::factory()->email()->create(['email' => 'mine@example.com', 'auth_subject' => 'mine@example.com']));
-        $token = $this->requestChange('taken@example.com');
-
-        $this->postJson("/settings/account/email/{$token}")->assertStatus(409)->assertJson(['message' => 'This address is already used by another account.']);
-
-        $user->refresh();
-        $this->assertEquals('mine@example.com', $user->email);
-        $this->assertEquals('mine@example.com', $user->auth_subject);
-        Mail::assertNotQueued(EmailChanged::class);
-    }
-
     public function test_old_verified_address_is_told_about_the_change(): void
     {
         $this->actingAsUser(User::factory()->email()->create(['email' => 'hal@old.example']));

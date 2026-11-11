@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A single-use token of a link in account email. The token itself is only in the link; the database keeps its
- * SHA-256, so a copy of the database can't be used to sign in.
+ * A single-use token of a link in account email (address confirmation). The token itself is only in the link;
+ * the database keeps its SHA-256, so a copy of the database can't be used to confirm an address.
  *
  * @property int $id
  * @property string $purpose
@@ -23,12 +23,10 @@ use Illuminate\Support\Carbon;
  */
 class AccountToken extends Model
 {
-    public const string SIGN_IN = 'sign_in';
     public const string EMAIL_CHANGE = 'email_change';
 
     // How long a link of each purpose stays valid
     public const array LIFETIME_MINUTES = [
-        self::SIGN_IN => 15,
         self::EMAIL_CHANGE => 24 * 60,
     ];
 
@@ -45,7 +43,6 @@ class AccountToken extends Model
 
     /**
      * Store a new token for the given purpose and target address and return the token for the link.
-     * The user is null for a sign-in link of an address without an account.
      */
     public static function issue(string $purpose, string $email, ?User $user = null): string
     {

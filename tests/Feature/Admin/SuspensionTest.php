@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\EmailSignInController;
 use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
 use App\Models\Feed;
@@ -47,30 +46,6 @@ final class SuspensionTest extends TestCase
         $this->postJson('/login', ['username' => 'admin', 'password' => 'secret'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.username.0', 'This account is suspended.');
-        $this->assertGuest();
-    }
-
-    public function test_email_link_request_gets_the_usual_answer_and_no_link(): void
-    {
-        config(['mail.configured' => true, 'rss_auth.email.enabled' => true, 'rss_auth.email.allow_all' => true]);
-        Mail::fake();
-        $this->suspend(User::factory()->email()->create(['email' => 'spam@example.net', 'auth_subject' => 'spam@example.net']));
-
-        $this->postJson('/auth/email', ['email' => 'spam@example.net'])->assertOk()->assertExactJson(['message' => EmailSignInController::SENT]);
-
-        Mail::assertNothingQueued();
-        $this->assertSame(0, AccountToken::query()->count());
-    }
-
-    public function test_email_link_from_before_the_suspension_is_refused_on_the_confirmation_page(): void
-    {
-        config(['mail.configured' => true, 'rss_auth.email.enabled' => true, 'rss_auth.email.allow_all' => true]);
-        $user = User::factory()->email()->create(['email' => 'spam@example.net', 'auth_subject' => 'spam@example.net']);
-        $token = AccountToken::issue(AccountToken::SIGN_IN, 'spam@example.net', $user);
-        $this->suspend($user);
-
-        $this->get('/auth/email/' . $token)->assertInertia(fn (Assert $page) => $page->where('error', 'This account is suspended.'));
-        $this->postJson('/auth/email/' . $token)->assertUnprocessable()->assertJson(['message' => 'This account is suspended.']);
         $this->assertGuest();
     }
 

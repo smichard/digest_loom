@@ -170,15 +170,13 @@ final class AccountDeletionTest extends TestCase
     {
         $dana = User::factory()->email()->create(['name' => 'dana', 'email' => 'dana@example.org', 'auth_subject' => 'dana@example.org']);
         AccountToken::issue(AccountToken::EMAIL_CHANGE, 'dana@new.example', $dana);
-        AccountToken::issue(AccountToken::SIGN_IN, 'dana@example.org', $dana);
-        AccountToken::issue(AccountToken::SIGN_IN, 'dana@example.org');
-        $other = AccountToken::issue(AccountToken::SIGN_IN, 'erin@example.org');
+        $other = AccountToken::issue(AccountToken::EMAIL_CHANGE, 'erin@example.org');
 
         $this->actingAsUser($dana);
         $this->deleteAccount('dana')->assertOk();
 
         $this->assertEquals(['erin@example.org'], AccountToken::query()->pluck('email')->all());
-        $this->assertNotNull(AccountToken::findUsable(AccountToken::SIGN_IN, $other));
+        $this->assertNotNull(AccountToken::findUsable(AccountToken::EMAIL_CHANGE, $other));
     }
 
     public function test_digest_settings_and_deliveries_are_deleted(): void

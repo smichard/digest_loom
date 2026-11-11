@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Monitoring;
 
-use App\Mail\SignInLinkMail;
+use App\Mail\ConfirmEmailChange;
 use App\Models\BackupRun;
 use App\Models\Feed;
 use App\Models\User;
@@ -209,14 +209,14 @@ final class HealthEndpointTest extends TestCase
 
     public function test_mail_failures(): void
     {
-        $this->failJob(SignInLinkMail::class, 1);
-        $this->failJob(SignInLinkMail::class, 2);
+        $this->failJob(ConfirmEmailChange::class, 1);
+        $this->failJob(ConfirmEmailChange::class, 2);
         $this->failJob('App\\Jobs\\SendDigestJob', 3);
         $this->failJob('App\\Jobs\\RefreshFeedJob', 3);
 
         $this->health()->assertJsonPath('checks.mail.status', 'degraded')
             ->assertJsonPath('checks.mail.value', 3)
-            ->assertJsonPath('checks.mail.message', '3 failed in the last 24 hours: SendDigestJob (1), SignInLinkMail (2)');
+            ->assertJsonPath('checks.mail.message', '3 failed in the last 24 hours: ConfirmEmailChange (2), SendDigestJob (1)');
     }
 
     protected function configureBackups(): void
@@ -281,7 +281,7 @@ final class HealthEndpointTest extends TestCase
         config(['health.heartbeat_url' => 'https://hc-ping.example.com/secret-uuid']);
         $user = User::factory()->create(['name' => 'Alice Example', 'email' => 'alice@example.com']);
         UserFeed::factory()->create(['user_id' => $user->id, 'name' => 'Alice Private Feed', 'feed_id' => Feed::factory()->create(['url' => 'https://private.example.com/feed.xml', 'last_fetch_error' => 'Timed out'])]);
-        $this->failJob(SignInLinkMail::class, 1);
+        $this->failJob(ConfirmEmailChange::class, 1);
         $this->backupRun(BackupRun::BACKUP, BackupRun::FAILED, 1);
         BackupRun::query()->update(['object_name' => 'rss-backup-object', 'error' => 'Bucket secret-bucket denied']);
 

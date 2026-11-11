@@ -7,7 +7,6 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\DigestUnsubscribeController;
-use App\Http\Controllers\EmailSignInController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoginController;
@@ -34,9 +33,6 @@ Route::middleware('throttle:read')->group(function () {
     Route::post('/login', [LoginController::class, 'login']);
     Route::get('/auth/oidc/redirect', [OidcController::class, 'redirect']);
     Route::get('/auth/oidc/callback', [OidcController::class, 'callback']);
-    Route::post('/auth/email', [EmailSignInController::class, 'send']);
-    Route::get('/auth/email/{token}', [EmailSignInController::class, 'show']);
-    Route::post('/auth/email/{token}', [EmailSignInController::class, 'signIn']);
 });
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 'throttle:write']);
 

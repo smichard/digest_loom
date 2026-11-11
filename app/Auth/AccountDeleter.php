@@ -41,10 +41,6 @@ class AccountDeleter
         $notify = config('mail.configured') && $user->email !== null && $user->email_verified_at !== null ? $user->email : null;
 
         DB::transaction(function () use ($user, $feedIds, $alongside): void {
-            if ($user->auth_provider === User::EMAIL) {
-                // Pending sign-in links of the address, also those without the user's ID
-                AccountToken::query()->where('purpose', AccountToken::SIGN_IN)->where('email', $user->auth_subject)->delete();
-            }
             if ($alongside !== null) {
                 $alongside();
             }

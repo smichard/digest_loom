@@ -10,11 +10,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A remember cookie is only honoured for some days after the user's last sign-in: OIDC_SESSION_DAYS after the last
- * OIDC login, AUTH_EMAIL_SESSION_DAYS after the last sign-in by email link. After that they sign in again, so the
- * allowlist is checked again. The local account has no such limit.
+ * OIDC login. Accounts that signed in by email link, a method that no longer exists, keep their cookie for 30 days after
+ * their last sign-in. After that they sign in again, so the allowlist is checked again. The local account has no such limit.
  */
 class LimitRememberedSessions
 {
+    protected const int LEGACY_EMAIL_SESSION_DAYS = 30;
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = Auth::user();
@@ -35,7 +37,7 @@ class LimitRememberedSessions
     {
         return match ($user->auth_provider) {
             User::OIDC => (int) config('rss_auth.oidc.session_days'),
-            User::EMAIL => (int) config('rss_auth.email.session_days'),
+            User::EMAIL => self::LEGACY_EMAIL_SESSION_DAYS,
             default => null,
         };
     }

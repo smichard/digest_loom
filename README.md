@@ -119,6 +119,8 @@ Port 8080 is exposed by default for application access. This application does no
 
 > **Upgrading: a login is now required.** After updating, the site shows only the login page until you configure a way to sign in: `AUTH_USERNAME` with `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH`, and/or the `OIDC_*` variables. The starred posts feed moved to a personal URL with a token (`/favorites?token=…`, shown under Settings → Account); update your feed reader subscriptions. See [Authentication](#authentication).
 
+> **Upgrading: email sign-in was removed.** Sign-in by email link no longer exists, so `AUTH_EMAIL_ENABLED`, `AUTH_EMAIL_ALLOWED`, `AUTH_EMAIL_ALLOW_ALL` and `AUTH_EMAIL_SESSION_DAYS` do nothing and can be deleted from your environment. Unused sign-in links are invalidated by the upgrade. Accounts that were created by email link keep their data but can no longer sign in; their browsers are signed out within 30 days of their last sign-in. Use the local account or single sign-on instead.
+
 > **Upgrading: feeds on your LAN or a local Ollama.** The server now only fetches public addresses. Feeds on private addresses and a local AI endpoint stop working (they show "Address not allowed") until you list them in `FETCH_ALLOWED_HOSTS`, see [Outbound Requests](#outbound-requests).
 
 > **Upgrading behind a public load balancer or CDN:** forwarded headers (`X-Forwarded-For`, `-Proto`, `-Host`, `-Port`, `-Prefix`) are now only trusted from private addresses. If your proxy reaches the container from a public address, set `TRUSTED_PROXIES` to its addresses or ranges, otherwise the app sees the proxy's IP as the client and treats HTTPS requests as plain HTTP (no HSTS, no `Secure` cookies). See [Security Headers](#security-headers).
@@ -433,15 +435,13 @@ TRUSTED_PROXIES="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32,::1/128,fc
 # Defaults to 31536000 (one year).
 HSTS_MAX_AGE=31536000
 
-# The local account, single sign-on and email sign-in, see the Authentication section.
+# The local account and single sign-on, see the Authentication section.
 # AUTH_USERNAME=admin
 # AUTH_PASSWORD_HASH='$2y$12$...'
 # OIDC_ISSUER=https://auth.example.com
 # OIDC_CLIENT_ID=rss
 # OIDC_CLIENT_SECRET=...
 # OIDC_ALLOWED_GROUPS=rss
-# AUTH_EMAIL_ENABLED=true
-# AUTH_EMAIL_ALLOWED=@example.com
 
 # Sending account email, see the Email section.
 # APP_URL=https://rss.example.com
@@ -495,7 +495,7 @@ LOG_STACK=single,stderr
 
 ## Authentication
 
-Every page needs a signed-in user. The only exceptions are the login page, the OIDC redirect and callback, the email sign-in link request and confirmation pages (only when [email sign-in](#email-sign-in) is on), the health check `/up` and the starred posts feed with its token. Configure at least one way to sign in: the local login, single sign-on or email sign-in. With none, the site shows only a page explaining which variables to set.
+Every page needs a signed-in user. The only exceptions are the login page, the OIDC redirect and callback, the health check `/up` and the starred posts feed with its token. Configure at least one way to sign in: the local login or single sign-on. With none, the site shows only a page explaining which variables to set.
 
 ### Local login
 
@@ -563,28 +563,6 @@ identity_providers:
         token_endpoint_auth_method: client_secret_basic
 ```
 
-### Email sign-in
-
-People sign up and sign in with their email address: they enter it on the login page and get a single-use link by email, with no password. It needs [Email](#email) to be set up.
-
-```bash
-AUTH_EMAIL_ENABLED=true
-# Who may sign in: addresses and @domain entries, or everyone
-AUTH_EMAIL_ALLOWED=alice@example.com,@example.org
-# AUTH_EMAIL_ALLOW_ALL=true
-# Optional
-# AUTH_EMAIL_SESSION_DAYS=30
-```
-
-- Closed by default: without `AUTH_EMAIL_ALLOWED` or `AUTH_EMAIL_ALLOW_ALL=true` nobody gets a link, and the log notes "Email sign-in admits nobody yet". A `@example.org` entry admits every address at that domain, but not at its subdomains. Addresses are compared trimmed and lower-cased.
-- The allowlist is checked when a link is requested and again when it is used, so removing an address blocks its next sign-in.
-- The first sign-in with a link creates the account, named after the part of the address before the `@`, with the address as its verified email. An email account is always separate from a local or OIDC account with the same address.
-- A link is valid for 15 minutes and signs in once. Requesting a new link makes the earlier unused ones invalid.
-- Opening a link shows a page with the address, "Stay signed in" and a "Sign in" button; only that button uses up the link. Mail security scanners that open links (Microsoft Defender Safe Links, Mimecast, …) therefore don't use it up or sign in. The link works in any browser, for example on the phone after requesting it on the laptop.
-- A "Stay signed in" cookie of an email user is honoured for `AUTH_EMAIL_SESSION_DAYS` after their last sign-in by link.
-- Requests are limited to 3 emails per address and 10 requests per client IP within 15 minutes. The answer is always "Check your inbox. If this address may sign in, a link is on its way.", whether the address has an account, may sign in or is over a limit, so the form doesn't reveal which addresses are known. Someone who hits the limit gets no new email, but their earlier link keeps working.
-- Without `AUTH_EMAIL_ENABLED=true` or without a configured mailer, the login page doesn't show the email form and the `/auth/email` pages return 404.
-
 ### Starred posts feed and kiosks
 
 - Every user has a personal `/favorites?token=…` URL (Settings → Account), so feed readers and agents work without a session. See [Starred Posts RSS Feed](#starred-posts-rss-feed).
@@ -606,7 +584,7 @@ access_control:
 
 ## Email
 
-The app can send account email, such as sign-in links and confirmations. It is off until you choose a mailer and a sender and set the public URL of the site. Without these, nothing offers to send email and everything else works as before.
+The app can send account email, such as address confirmations and account notices. It is off until you choose a mailer and a sender and set the public URL of the site. Without these, nothing offers to send email and everything else works as before.
 
 ```bash
 # The public URL of the site. Links in email always use it, never the host of the request
@@ -691,7 +669,7 @@ The left pane lists the menus and the right side shows the selected one.
   - When: daily or weekly (with a weekday), the hour and the time zone. The time zone starts at your browser's until you save. The digest arrives within 15 minutes after this time; a digest turned on after today's hour starts with the next one.
   - Posts from: "All feeds on my home page" (hidden feeds are left out) or the feeds with the chosen tags.
   - Include an AI summary: a short overview of the listed posts, written by your AI provider from their titles, feeds and descriptions. Only available once an AI provider is set up in Social Media. It costs one AI generation per digest on your own key.
-- **Account**: your name, how you signed in ("Local account", "Email link" or the OIDC button label), your contact email and the [starred posts feed](#starred-posts-rss-feed) URL.
+- **Account**: your name, how you signed in ("Local account" or the OIDC button label; accounts created by the removed email sign-in show "Email link"), your contact email and the [starred posts feed](#starred-posts-rss-feed) URL.
   - Email: the account's contact email, marked "verified" or "not verified". Account email other than confirmations only goes to a verified address. OIDC accounts show the address from the provider with "Managed by" and the OIDC button label; it is verified when the provider says so and changes with the provider. The local account and email accounts can enter an address under "Add email" or "Change email" when [email](#email) is configured: "Send confirmation link" mails a link to the new address that is valid for 24 hours and works once. The email changes only when that link is opened and confirmed while signed in as the same account; entering another address makes the earlier link invalid. For an email account the confirmed address is also the one it signs in with, so an address another email account uses is refused. When a verified address is replaced, the old address is told which address replaced it.
   - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, your saved settings (including the digest settings) and your digest history (each digest's period, status, number of posts, whether it had a summary and when it was sent). Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the feed token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.
   - Delete account: type your account name exactly as shown and choose "Delete account". This permanently deletes the account with its feeds list, starred posts, share list, settings, digest history, pending email links and its copies of thumbnails; it can't be undone, so download your data first if you want a copy. Feeds that other users follow keep working for them; a feed nobody follows any more is deleted after 7 days, as when its last follower removes it. Every browser signed in as the account, also with "Stay signed in", is sent to the login page on its next request, and its starred posts feed URL returns 404. If the account had a verified email and [email](#email) is configured, that address is told the account was deleted. Deleting the local account removes its data too; signing in again with `AUTH_USERNAME` starts a new, empty account.
@@ -725,7 +703,7 @@ OIDC_ADMIN_GROUPS=rss-admins
 **Accounts** lists the accounts, 50 per page and newest first, searchable by name or email. Each shows the name, email and whether it is verified, the sign-in method, the plan (only with [billing](#billing-saas-only)), when it was created and last signed in, the number of feeds and stars, and the status (active, suspended or admin). The console deliberately shows no feed names, starred posts, share texts or settings. Choosing an account's name opens its actions. They work on every account except your own, and each asks for an inline confirmation:
 
 - **Suspend** with a reason, and **Unsuspend**. A suspended account:
-  - can't sign in by any method and sees "This account is suspended."; a requested email link is answered as usual, but no link is sent
+  - can't sign in by any method and sees "This account is suspended."
   - is signed out on its next request in every browser, also with "Stay signed in"
   - has a starred posts feed URL that returns 404
   - gets no digest and no other email except the notice that the account was deleted
@@ -797,7 +775,7 @@ This opens the page in flip view with auto-advance on, and it takes precedence o
 After the last page it starts again at the first page and reloads the posts, so new posts appear without a manual reload.
 Auto-advance pauses while the menu drawer is open, for 60 seconds after someone touches, swipes, scrolls or types, and while the browser tab is hidden.
 
-Sign in once on the kiosk with "Stay signed in" ticked. The browser then stays signed in across restarts and container updates (for OIDC users up to `OIDC_SESSION_DAYS` after their last sign-in through the provider, for email users up to `AUTH_EMAIL_SESSION_DAYS` after their last sign-in by link).
+Sign in once on the kiosk with "Stay signed in" ticked. The browser then stays signed in across restarts and container updates (for OIDC users up to `OIDC_SESSION_DAYS` after their last sign-in through the provider).
 
 For example, to show the `#News` tag on a kiosk PC:
 

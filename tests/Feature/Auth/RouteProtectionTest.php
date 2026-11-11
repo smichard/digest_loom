@@ -145,28 +145,28 @@ final class RouteProtectionTest extends TestCase
             ->component('Login')
             ->where('local', false)
             ->where('oidc', null)
-            ->where('email', false)
             ->missing('posts'));
     }
 
-    public function test_email_sign_in_alone_is_a_login_method(): void
+    public function test_email_sign_in_alone_is_not_a_login_method(): void
     {
         config(['rss_auth.username' => '', 'rss_auth.oidc.issuer' => '', 'rss_auth.email.enabled' => true, 'mail.configured' => true]);
 
-        $this->assertTrue(LoginMethods::any());
-        $this->get('/')->assertRedirect(url('login'));
+        $this->assertFalse(LoginMethods::any());
         $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('local', false)
             ->where('oidc', null)
-            ->where('email', true));
+            ->missing('email'));
     }
 
-    public function test_email_link_page_needs_no_session(): void
+    public function test_former_email_sign_in_routes_are_gone(): void
     {
         config(['rss_auth.email.enabled' => true, 'mail.configured' => true]);
-        $token = AccountToken::issue(AccountToken::SIGN_IN, 'alice@example.com');
 
-        $this->get('/auth/email/' . $token)->assertOk()->assertInertia(fn (Assert $page) => $page->component('EmailLink'));
+        $this->postJson('/auth/email', ['email' => 'alice@example.com'])->assertNotFound();
+        $this->get('/auth/email/some-token')->assertNotFound();
+        $this->postJson('/auth/email/some-token')->assertNotFound();
+        $this->assertGuest();
     }
 
     public function test_newsletter_links(): void
