@@ -183,16 +183,16 @@ final class NewsletterGateTest extends TestCase
         $this->recipient($this->user, 'reader@example.com');
         $this->sendEdition('https://example.com/a');
         auth()->logout();
-        $this->get('/n/links_weekly')->assertOk();
-        $this->get('/n/links_weekly/1')->assertOk();
+        $this->get($this->archive($this->user))->assertOk();
+        $this->get($this->archive($this->user, 1))->assertOk();
 
         $this->downgrade();
-        $this->get('/n/links_weekly')->assertNotFound();
-        $this->get('/n/links_weekly/1')->assertNotFound();
+        $this->get($this->archive($this->user))->assertNotFound();
+        $this->get($this->archive($this->user, 1))->assertNotFound();
 
         $this->upgrade();
-        $this->get('/n/links_weekly')->assertOk()->assertSee('https://news.example/n/links_weekly/1');
-        $this->get('/n/links_weekly/1')->assertOk();
+        $this->get($this->archive($this->user))->assertOk()->assertSee('https://news.example' . $this->archive($this->user, 1));
+        $this->get($this->archive($this->user, 1))->assertOk();
     }
 
     public function test_complimentary_publisher(): void

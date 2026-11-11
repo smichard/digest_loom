@@ -59,8 +59,8 @@ Route::middleware('throttle:read')->group(function () {
 // A newsletter's public archive needs no account. It runs without the session, so its cacheable responses never
 // carry a session cookie; the rate limit is per client IP
 Route::middleware(['throttle:read', 'newsletter.available'])->withoutMiddleware('web')->group(function () {
-    Route::get('/n/{handle}', [NewsletterArchiveController::class, 'index'])->where('handle', '[a-z0-9_]{3,40}');
-    Route::get('/n/{handle}/{number}', [NewsletterArchiveController::class, 'edition'])->where('handle', '[a-z0-9_]{3,40}')->whereNumber('number');
+    Route::get('/newsletter/{id}/{name?}', [NewsletterArchiveController::class, 'index'])->where('id', '[a-z0-9]{12}');
+    Route::get('/newsletter/{id}/{name}/{number}', [NewsletterArchiveController::class, 'edition'])->where('id', '[a-z0-9]{12}')->whereNumber('number');
 });
 
 // Paddle's webhook checks its own signature over the raw body, so it works without a session or CSRF token. It is

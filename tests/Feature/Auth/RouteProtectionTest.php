@@ -25,7 +25,7 @@ final class RouteProtectionTest extends TestCase
      * confirmation theirs, the unsubscribe links and Paddle's webhook their signature. A newsletter's archive is
      * public once its owner published it.
      */
-    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'n/{handle}', 'n/{handle}/{number}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook', 'mcp'];
+    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'newsletter/{id}/{name?}', 'newsletter/{id}/{name}/{number}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook', 'mcp'];
 
     public static function protectedRoutes(): array
     {
@@ -117,6 +117,28 @@ final class RouteProtectionTest extends TestCase
         }
     }
 
+    public function test_the_archive_does_not_shadow_the_newsletter_routes(): void
+    {
+        config(['newsletter.enabled' => true, 'mail.configured' => true, 'app.url' => 'https://news.example']);
+
+        // Signed-in pages and recipient links keep working next to the archive's /newsletter/<id>/<name>
+        foreach (['/newsletter', '/newsletter/preview', '/newsletter/editions/1', '/newsletter/editions/1/view'] as $path) {
+            $this->get($path)->assertRedirect(url('login'));
+        }
+        foreach (['newsletter', 'newsletter/preview', 'newsletter/editions/{number}'] as $uri) {
+            $this->assertSame($uri, Route::getRoutes()->match(request()->create('/' . str_replace('{number}', '1', $uri)))->uri());
+        }
+        foreach (['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}'] as $uri) {
+            $this->assertSame($uri, Route::getRoutes()->match(request()->create('/' . str_replace(['{token}', '{recipient}'], [str_repeat('a', 64), '1'], $uri)))->uri());
+        }
+
+        // Only an ID of 12 lowercase letters and digits reaches the archive
+        $this->assertSame('newsletter/{id}/{name?}', Route::getRoutes()->match(request()->create('/newsletter/k3x9m2q7wz4a'))->uri());
+        $this->get('/newsletter/k3x9m2q7wz4a/anything')->assertNotFound();
+        $this->get('/newsletter/short/anything')->assertNotFound();
+        $this->get('/newsletter/K3X9M2Q7WZ4A/anything')->assertNotFound();
+    }
+
     public function test_page_request_returns_to_the_requested_url_after_login(): void
     {
         config(['rss_auth.username' => 'admin', 'rss_auth.password' => 'secret']);
@@ -196,8 +218,9 @@ final class RouteProtectionTest extends TestCase
         NewsletterProfile::save($user, 'Running On Clouds', '', true);
         $user->newsletterEditions()->create(['number' => 1, 'status' => 'sent', 'subject' => 'First', 'free_text' => '', 'html' => '<body><!--archive-nav-->First edition</body>', 'text' => '', 'sent_at' => now()]);
 
-        $this->get('/n/running_on_clouds')->assertOk()->assertSee('Running On Clouds');
-        $this->get('/n/running_on_clouds/1')->assertOk()->assertSee('First edition');
+        $id = $user->newsletter()->sole()->public_id;
+        $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()->assertSee('Running On Clouds');
+        $this->get("/newsletter/{$id}/running-on-clouds/1")->assertOk()->assertSee('First edition');
         $this->get('/newsletter/editions/1')->assertRedirect(url('login'));
         $this->assertGuest();
     }

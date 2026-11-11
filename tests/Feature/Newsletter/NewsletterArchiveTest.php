@@ -31,7 +31,7 @@ final class NewsletterArchiveTest extends TestCase
 
     protected function profile(string $name, string $introduction = '', bool $public = true): void
     {
-        $this->assertNull(NewsletterProfile::save($this->user, $name, $introduction, $public));
+        NewsletterProfile::save($this->user, $name, $introduction, $public);
     }
 
     /**
@@ -56,13 +56,13 @@ final class NewsletterArchiveTest extends TestCase
         $this->profile('Running On Clouds', '', false);
         $this->send('First');
 
-        $this->get('/n/running_on_clouds')->assertNotFound();
-        $this->get('/n/running_on_clouds/1')->assertNotFound();
+        $this->get($this->archive($this->user))->assertNotFound();
+        $this->get($this->archive($this->user, 1))->assertNotFound();
     }
 
     public function test_turned_on(): void
     {
-        $response = $this->get('/n/running_on_clouds')->assertOk();
+        $response = $this->get($this->archive($this->user))->assertOk();
 
         $response->assertSee('Running On Clouds');
         $response->assertHeader('Cache-Control', 'no-cache, public');
@@ -84,14 +84,14 @@ final class NewsletterArchiveTest extends TestCase
         $this->postJson('/newsletter/items', ['url' => 'https://example.com/draft'])->assertNoContent();
         auth()->logout();
 
-        $response = $this->get('/n/running_on_clouds')->assertOk();
+        $response = $this->get($this->archive($this->user))->assertOk();
 
         $response->assertSeeInOrder(['Notes on the cloud.', 'Third', '15 Nov 2026', 'First', '1 Nov 2026']);
-        $response->assertSee('https://news.example/n/running_on_clouds/3');
-        $response->assertSee('https://news.example/n/running_on_clouds/1');
+        $response->assertSee('https://news.example' . $this->archive($this->user, 3));
+        $response->assertSee('https://news.example' . $this->archive($this->user, 1));
         $response->assertDontSee('Second');
-        $response->assertDontSee('/n/running_on_clouds/2');
-        $response->assertDontSee('/n/running_on_clouds/4');
+        $response->assertDontSee($this->archive($this->user, 2));
+        $response->assertDontSee($this->archive($this->user, 4));
         $response->assertDontSee('reader@example.com');
         Carbon::setTestNow();
     }
@@ -100,7 +100,7 @@ final class NewsletterArchiveTest extends TestCase
     {
         $this->send('First')->update(['published' => false]);
 
-        $this->get('/n/running_on_clouds')->assertOk()
+        $this->get($this->archive($this->user))->assertOk()
             ->assertSeeInOrder(['Running On Clouds', 'Notes on the cloud.', 'No edition is published yet.']);
     }
 
@@ -108,7 +108,7 @@ final class NewsletterArchiveTest extends TestCase
     {
         $this->profile('Running On Clouds', "<script>alert(1)</script>\n\n<b>bold</b> & more", true);
 
-        $response = $this->get('/n/running_on_clouds')->assertOk();
+        $response = $this->get($this->archive($this->user))->assertOk();
 
         $response->assertDontSee('<script>alert(1)</script>', false);
         $response->assertDontSee('<b>bold</b>', false);
@@ -121,13 +121,13 @@ final class NewsletterArchiveTest extends TestCase
         $this->send('First');
         $this->send('Third');
 
-        $response = $this->get('/n/running_on_clouds/2')->assertOk();
+        $response = $this->get($this->archive($this->user, 2))->assertOk();
 
         $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
         $response->assertHeader('Cache-Control', 'no-cache, public');
         $response->assertSee('Words of Third');
         $response->assertSee('Link of Third');
-        $response->assertSee('<a href="https://news.example/n/running_on_clouds" style="color: #374151; text-decoration: none;">&larr; All editions</a>', false);
+        $response->assertSee('<a href="https://news.example' . $this->archive($this->user) . '" style="color: #374151; text-decoration: none;">&larr; All editions</a>', false);
         $response->assertDontSee('Unsubscribe');
         $response->assertDontSee('/newsletter/unsubscribe');
         $response->assertDontSee(NewsletterRenderer::UNSUBSCRIBE);
@@ -138,17 +138,17 @@ final class NewsletterArchiveTest extends TestCase
     public function test_revalidation(): void
     {
         $this->send('First');
-        $etag = $this->get('/n/running_on_clouds/1')->assertOk()->headers->get('ETag');
-        $listEtag = $this->get('/n/running_on_clouds')->assertOk()->headers->get('ETag');
+        $etag = $this->get($this->archive($this->user, 1))->assertOk()->headers->get('ETag');
+        $listEtag = $this->get($this->archive($this->user))->assertOk()->headers->get('ETag');
         $this->assertNotNull($etag);
 
-        $this->get('/n/running_on_clouds/1', ['If-None-Match' => $etag])->assertStatus(304)->assertContent('');
-        $this->get('/n/running_on_clouds', ['If-None-Match' => $listEtag])->assertStatus(304);
+        $this->get($this->archive($this->user, 1), ['If-None-Match' => $etag])->assertStatus(304)->assertContent('');
+        $this->get($this->archive($this->user), ['If-None-Match' => $listEtag])->assertStatus(304);
 
         // Hidden: a cache that revalidates gets the 404 at once, and the list has changed
         $this->user->newsletterEditions()->where('number', 1)->update(['published' => false]);
-        $this->get('/n/running_on_clouds/1', ['If-None-Match' => $etag])->assertNotFound();
-        $this->get('/n/running_on_clouds', ['If-None-Match' => $listEtag])->assertOk();
+        $this->get($this->archive($this->user, 1), ['If-None-Match' => $etag])->assertNotFound();
+        $this->get($this->archive($this->user), ['If-None-Match' => $listEtag])->assertOk();
     }
 
     public function test_hidden_edition(): void
@@ -156,8 +156,8 @@ final class NewsletterArchiveTest extends TestCase
         $this->send('First');
         $this->send('Second')->update(['published' => false]);
 
-        $this->get('/n/running_on_clouds/2')->assertNotFound();
-        $this->get('/n/running_on_clouds/1')->assertOk();
+        $this->get($this->archive($this->user, 2))->assertNotFound();
+        $this->get($this->archive($this->user, 1))->assertOk();
     }
 
     public function test_unsent_and_unknown_editions(): void
@@ -165,37 +165,73 @@ final class NewsletterArchiveTest extends TestCase
         $this->send('First');
         $this->assertSame(NewsletterEdition::DRAFT, Newsletter::current($this->user)->status);
 
-        $this->get('/n/running_on_clouds/2')->assertNotFound();
-        $this->get('/n/running_on_clouds/99')->assertNotFound();
-        $this->get('/n/nobody_here')->assertNotFound();
+        $this->get($this->archive($this->user, 2))->assertNotFound();
+        $this->get($this->archive($this->user, 99))->assertNotFound();
+        $this->get('/newsletter/aaaaaaaaaaaa/anything')->assertNotFound();
     }
 
-    public function test_old_link(): void
+    public function test_an_outdated_name_is_redirected_and_keeps_the_edition_number(): void
     {
         $this->send('First');
         $this->send('Second');
         $this->send('Third');
+        $oldList = $this->archive($this->user);
+        $oldEdition = $this->archive($this->user, 3);
         $this->profile('Cloud Notes', 'Notes on the cloud.', true);
-        $this->travel(1)->days();
+        $id = $this->user->newsletter()->sole()->public_id;
 
-        $this->get('/n/running_on_clouds/3')->assertStatus(301)->assertRedirect('https://news.example/n/cloud_notes/3')->assertHeader('Cache-Control', 'no-cache, public');
-        $this->get('/n/running_on_clouds')->assertStatus(301)->assertRedirect('https://news.example/n/cloud_notes');
-        $this->get('/n/cloud_notes/3')->assertOk()->assertSee('https://news.example/n/cloud_notes', false);
+        $this->get($oldEdition)->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/cloud-notes/3")->assertHeader('Cache-Control', 'no-cache, public');
+        $this->get($oldList)->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/cloud-notes");
+        $this->get($this->archive($this->user, 3))->assertOk()->assertSee("https://news.example/newsletter/{$id}/cloud-notes", false);
     }
 
-    public function test_old_link_after_90_days(): void
+    public function test_a_missing_or_wrong_name_is_redirected(): void
     {
-        $this->profile('Cloud Notes', '', true);
-        $this->travel(91)->days();
+        $id = $this->user->newsletter()->sole()->public_id;
 
-        $this->get('/n/running_on_clouds')->assertNotFound();
+        $this->get("/newsletter/{$id}")->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/running-on-clouds");
+        $this->get("/newsletter/{$id}/something-else")->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/running-on-clouds");
+        $this->get("/newsletter/{$id}/RUNNING-ON-CLOUDS")->assertStatus(301);
     }
 
-    public function test_old_link_while_the_archive_is_off(): void
+    public function test_a_name_without_letters_ends_in_newsletter(): void
     {
+        $this->profile('!!!', '', true);
+        $id = $this->user->newsletter()->sole()->public_id;
+
+        $this->get("/newsletter/{$id}/newsletter")->assertOk();
+        $this->get("/newsletter/{$id}/anything")->assertStatus(301)->assertRedirect("https://news.example/newsletter/{$id}/newsletter");
+    }
+
+    public function test_a_hidden_archive_is_not_found_instead_of_redirecting(): void
+    {
+        $this->send('First');
+        $outdated = "/newsletter/{$this->user->newsletter()->sole()->public_id}/old-name/1";
         $this->profile('Cloud Notes', '', false);
 
+        $this->get($outdated)->assertNotFound();
+        $this->get('/newsletter/' . $this->user->newsletter()->sole()->public_id)->assertNotFound();
+    }
+
+    public function test_the_old_handle_paths_are_gone(): void
+    {
+        $this->send('First');
+
         $this->get('/n/running_on_clouds')->assertNotFound();
+        $this->get('/n/running_on_clouds/1')->assertNotFound();
+    }
+
+    public function test_two_newsletters_with_one_name_show_only_their_own_editions(): void
+    {
+        $this->send('Mine first');
+        $other = User::factory()->create(['email_verified_at' => now()]);
+        NewsletterProfile::save($other, 'Running On Clouds', 'The other one.', true);
+        $other->newsletterEditions()->create(['number' => 1, 'status' => 'sent', 'subject' => 'Theirs first', 'free_text' => '', 'html' => '<body><!--archive-nav-->Words of theirs</body>', 'text' => '', 'sent_at' => now()]);
+
+        $this->assertNotSame($this->archive($this->user), $this->archive($other));
+        $this->get($this->archive($this->user))->assertOk()->assertSee('Mine first')->assertDontSee('Theirs first')->assertDontSee('The other one.');
+        $this->get($this->archive($other))->assertOk()->assertSee('Theirs first')->assertDontSee('Mine first')->assertSee('The other one.');
+        $this->get($this->archive($other, 1))->assertOk()->assertSee('Words of theirs');
     }
 
     public function test_suspended_account(): void
@@ -203,8 +239,8 @@ final class NewsletterArchiveTest extends TestCase
         $this->send('First');
         $this->user->forceFill(['suspended_at' => now(), 'suspension_reason' => 'Spam'])->save();
 
-        $this->get('/n/running_on_clouds')->assertNotFound();
-        $this->get('/n/running_on_clouds/1')->assertNotFound();
+        $this->get($this->archive($this->user))->assertNotFound();
+        $this->get($this->archive($this->user, 1))->assertNotFound();
     }
 
     public function test_newsletters_turned_off(): void
@@ -212,7 +248,7 @@ final class NewsletterArchiveTest extends TestCase
         $this->send('First');
         config(['newsletter.enabled' => false]);
 
-        $this->get('/n/running_on_clouds')->assertNotFound();
-        $this->get('/n/running_on_clouds/1')->assertNotFound();
+        $this->get($this->archive($this->user))->assertNotFound();
+        $this->get($this->archive($this->user, 1))->assertNotFound();
     }
 }

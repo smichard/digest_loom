@@ -32,10 +32,7 @@ class NewsletterSettingsController extends Controller
             'introduction' => ['nullable', 'string', 'max:' . Newsletter::MAX_INTRODUCTION],
             'archive_public' => ['required', 'boolean'],
         ]);
-        $refused = NewsletterProfile::save($user, trim($data['name']), $data['introduction'] ?? '', (bool) $data['archive_public']);
-        if ($refused !== null) {
-            throw ValidationException::withMessages(['name' => $refused]);
-        }
+        NewsletterProfile::save($user, trim($data['name']), $data['introduction'] ?? '', (bool) $data['archive_public']);
 
         return response()->json(NewsletterProfile::props($user));
     }

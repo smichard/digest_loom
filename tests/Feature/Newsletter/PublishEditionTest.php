@@ -56,8 +56,8 @@ final class PublishEditionTest extends TestCase
             ->where('past.0.number', 2)->where('past.0.published', false)
             ->where('past.1.number', 1)->where('past.1.published', true));
         auth()->logout();
-        $this->get('/n/running_on_clouds')->assertOk()->assertDontSee('Second');
-        $this->get('/n/running_on_clouds/2')->assertNotFound();
+        $this->get($this->archive($this->user))->assertOk()->assertDontSee('Second');
+        $this->get($this->archive($this->user, 2))->assertNotFound();
     }
 
     public function test_publish_again(): void
@@ -81,8 +81,8 @@ final class PublishEditionTest extends TestCase
             ->where('archive_public', true)
             ->where('past.0.number', 4)->where('past.0.published', true));
         auth()->logout();
-        $this->get('/n/running_on_clouds')->assertOk()->assertSee('Fourth');
-        $this->get('/n/running_on_clouds/4')->assertOk();
+        $this->get($this->archive($this->user))->assertOk()->assertSee('Fourth');
+        $this->get($this->archive($this->user, 4))->assertOk();
     }
 
     public function test_archive_not_public(): void

@@ -20,6 +20,16 @@ trait NewsletterHelpers
         config(['newsletter.enabled' => true, 'mail.configured' => true, 'app.url' => 'https://news.example']);
     }
 
+    /**
+     * The archive path of the user's newsletter as it is now: /newsletter/<id>/<name>[/<number>].
+     */
+    protected function archive(User $user, ?int $number = null, ?string $name = null): string
+    {
+        $newsletter = $user->newsletter()->firstOrFail();
+
+        return '/newsletter/' . $newsletter->public_id . '/' . ($name ?? \App\Models\Newsletter::urlName($newsletter->name)) . ($number !== null ? '/' . $number : '');
+    }
+
     protected function sharePost(User $user, string $url, array $values = []): SharedPost
     {
         return $user->sharedPosts()->create([

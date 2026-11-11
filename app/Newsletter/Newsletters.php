@@ -55,14 +55,13 @@ final class Newsletters
     }
 
     /**
-     * Editions and confirmation mails come from `<handle>@<NEWSLETTER_FROM_DOMAIN>`, or from MAIL_FROM_ADDRESS without
+     * Editions and confirmation mails come from `<public_id>@<NEWSLETTER_FROM_DOMAIN>`, or from MAIL_FROM_ADDRESS without
      * that domain, with the newsletter name as sender name in both cases.
      */
     public static function sender(Newsletter $newsletter): Address
     {
         $domain = self::fromDomain();
-        $handle = $newsletter->currentHandle?->handle;
-        $address = $domain !== null && $handle !== null ? "{$handle}@{$domain}" : (string) config('mail.from.address');
+        $address = $domain !== null ? "{$newsletter->public_id}@{$domain}" : (string) config('mail.from.address');
 
         return new Address($address, $newsletter->name);
     }

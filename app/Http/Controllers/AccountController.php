@@ -167,7 +167,7 @@ class AccountController extends Controller
     }
 
     /**
-     * The newsletter's name, handle, introduction and archive toggle, its templates, editions with their links and
+     * The newsletter's name, ID, introduction and archive toggle, its templates, editions with their links and
      * published state (without the rendered documents) and recipients with their consent times.
      * @return array<string, mixed>
      */
@@ -177,7 +177,7 @@ class AccountController extends Controller
 
         return [
             'name' => $newsletter?->name,
-            'handle' => $newsletter?->currentHandle?->handle,
+            'id' => $newsletter?->public_id,
             'introduction' => $newsletter?->introduction,
             'archive_public' => (bool) $newsletter?->archive_public,
             'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => $template->values())->all(),

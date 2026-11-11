@@ -43,7 +43,8 @@ final class NewsletterAccountDataTest extends TestCase
         $data = $this->get('/settings/account/export')->assertOk()->json('newsletter');
 
         $this->assertSame('Running On Clouds', $data['name']);
-        $this->assertSame('running_on_clouds', $data['handle']);
+        $this->assertSame($this->user->newsletter()->sole()->public_id, $data['id']);
+        $this->assertMatchesRegularExpression('/^[a-z0-9]{12}$/', $data['id']);
         $this->assertSame('', $data['introduction']);
         $this->assertFalse($data['archive_public']);
         $this->assertTrue($data['editions'][0]['published']);
@@ -67,7 +68,7 @@ final class NewsletterAccountDataTest extends TestCase
 
         app(AccountDeleter::class)->delete($this->user);
 
-        foreach (['newsletters', 'newsletter_handles', 'newsletter_templates', 'newsletter_editions', 'newsletter_items', 'newsletter_recipients', 'newsletter_suppressions', 'newsletter_deliveries'] as $table) {
+        foreach (['newsletters', 'newsletter_templates', 'newsletter_editions', 'newsletter_items', 'newsletter_recipients', 'newsletter_suppressions', 'newsletter_deliveries'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), $table);
         }
         Storage::disk('public')->assertMissing($thumbnail);
@@ -84,26 +85,22 @@ final class NewsletterAccountDataTest extends TestCase
         $data = $this->get('/settings/account/export')->assertOk()->json('newsletter');
 
         $this->assertNull($data['name']);
-        $this->assertNull($data['handle']);
+        $this->assertNull($data['id']);
         $this->assertFalse($data['archive_public']);
     }
 
-    public function test_handle_freed(): void
+    public function test_the_archive_is_gone_after_deletion(): void
     {
         NewsletterProfile::save($this->user, 'Running On Clouds', '', true);
-        // A retired handle is freed too
-        NewsletterProfile::save($this->user, 'Cloud Notes', '', true);
-        NewsletterProfile::save($this->user, 'Running On Clouds', '', true);
-        NewsletterProfile::save($this->user, 'Old Name', '', true);
+        $this->user->newsletterEditions()->where('number', 1)->update(['published' => true]);
+        $archive = $this->archive($this->user);
+        $edition = $this->archive($this->user, 1);
         auth()->logout();
-        $this->get('/n/old_name')->assertOk();
+        $this->get($archive)->assertOk();
 
         app(AccountDeleter::class)->delete($this->user);
 
-        $this->get('/n/old_name')->assertNotFound();
-        $this->get('/n/running_on_clouds/1')->assertNotFound();
-        $other = User::factory()->create();
-        $this->assertNull(NewsletterProfile::save($other, 'Running On Clouds', '', false));
-        $this->assertNull(NewsletterProfile::save($other, 'Old Name', '', false));
+        $this->get($archive)->assertNotFound();
+        $this->get($edition)->assertNotFound();
     }
 }

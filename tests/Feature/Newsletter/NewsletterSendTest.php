@@ -9,6 +9,7 @@ use App\Models\NewsletterEdition;
 use App\Models\NewsletterRecipient;
 use App\Models\User;
 use App\Newsletter\Newsletter;
+use App\Newsletter\Newsletters;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -173,9 +174,24 @@ final class NewsletterSendTest extends TestCase
         $this->sendEdition()->assertOk();
 
         $from = $this->messages()[0]->getFrom()[0];
-        $this->assertSame('running_on_clouds@news.example.com', $from->getAddress());
+        $this->assertSame($this->user->newsletter()->sole()->public_id . '@news.example.com', $from->getAddress());
+        $this->assertMatchesRegularExpression('/^[a-z0-9]{12}@news\.example\.com$/', $from->getAddress());
         $this->assertSame('Running On Clouds', $from->getName());
         $this->assertSame('curator@example.org', $this->messages()[0]->getReplyTo()[0]->getAddress());
+    }
+
+    public function test_two_newsletters_with_one_name_send_from_different_addresses(): void
+    {
+        config(['newsletter.from_domain' => 'news.example.com']);
+        NewsletterProfile::save($this->user, 'Weekly Links', '', false);
+        $other = User::factory()->create();
+        NewsletterProfile::save($other, 'Weekly Links', '', false);
+
+        $mine = Newsletters::sender($this->user->newsletter()->sole());
+        $theirs = Newsletters::sender($other->newsletter()->sole());
+
+        $this->assertSame($mine->name, $theirs->name);
+        $this->assertNotSame($mine->address, $theirs->address);
     }
 
     public function test_no_newsletter_domain(): void
@@ -207,7 +223,7 @@ final class NewsletterSendTest extends TestCase
         Log::shouldHaveReceived('warning')->with('NEWSLETTER_FROM_DOMAIN is not a hostname, newsletters are sent from MAIL_FROM_ADDRESS', ['domain' => 'news example'])->once();
     }
 
-    public function test_rename_during_the_send_switches_the_address(): void
+    public function test_rename_during_the_send_keeps_the_address_and_changes_the_sender_name(): void
     {
         config(['newsletter.from_domain' => 'news.example.com']);
         Queue::fake();
@@ -220,7 +236,9 @@ final class NewsletterSendTest extends TestCase
         NewsletterProfile::save($this->user, 'Cloud Notes', '', false);
         $jobs[1]->handle();
 
-        $this->assertSame(['links_weekly@news.example.com', 'cloud_notes@news.example.com'], array_map(fn (Email $email) => $email->getFrom()[0]->getAddress(), $this->messages()));
+        $address = $this->user->newsletter()->sole()->public_id . '@news.example.com';
+        $this->assertSame([$address, $address], array_map(fn (Email $email) => $email->getFrom()[0]->getAddress(), $this->messages()));
+        $this->assertSame(['Links Weekly', 'Cloud Notes'], array_map(fn (Email $email) => $email->getFrom()[0]->getName(), $this->messages()));
     }
 
     public function test_retried_job(): void

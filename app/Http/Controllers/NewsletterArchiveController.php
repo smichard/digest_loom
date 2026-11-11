@@ -6,15 +6,13 @@ use App\Billing\Entitlements;
 use App\Mail\MailUrl;
 use App\Models\Newsletter;
 use App\Models\NewsletterEdition;
-use App\Models\NewsletterHandle;
 use App\Newsletter\NewsletterRenderer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
 
 /**
- * A newsletter's public archive: the list of its published sent editions and each of them as sent, without the
+ * A newsletter's public archive, found by its ID with the name as a decorative path segment: the list of its published sent editions and each of them as sent, without the
  * personal unsubscribe link. Served without a session, so the responses carry no cookie and may be cached. Caches
  * revalidate every time (an ETag makes that a cheap 304), so hiding an edition or turning the archive off takes
  * effect at once.
@@ -24,21 +22,20 @@ class NewsletterArchiveController extends Controller
     protected const string CACHE = 'public, no-cache';
 
     /**
-     * The archive URL of a handle on APP_URL, with an optional edition number.
+     * The archive URL of a newsletter on APP_URL: /newsletter/<id>/<name>, with an optional edition number.
      */
-    public static function url(string $handle, ?int $number = null): string
+    public static function url(Newsletter $newsletter, ?int $number = null): string
     {
-        return MailUrl::to('n/' . $handle . ($number !== null ? '/' . $number : ''));
+        return MailUrl::to('newsletter/' . $newsletter->public_id . '/' . Newsletter::urlName($newsletter->name) . ($number !== null ? '/' . $number : ''));
     }
 
-    public function index(Request $request, string $handle): Response|RedirectResponse
+    public function index(Request $request, string $id, ?string $name = null): Response|RedirectResponse
     {
-        $newsletter = $this->resolve($handle);
-        if ($newsletter instanceof RedirectResponse) {
-            return $newsletter;
+        $newsletter = $this->resolve($id);
+        if ($name !== Newsletter::urlName($newsletter->name)) {
+            return $this->canonical($newsletter);
         }
 
-        $current = (string) $newsletter->currentHandle?->handle;
         $editions = $newsletter->user->newsletterEditions()
             ->where('status', NewsletterEdition::SENT)->where('published', true)
             ->orderByDesc('number')->get(['number', 'subject', 'sent_at']);
@@ -50,16 +47,16 @@ class NewsletterArchiveController extends Controller
                 'number' => $edition->number,
                 'subject' => $edition->subject,
                 'sent_at' => $edition->sent_at,
-                'url' => self::url($current, $edition->number),
+                'url' => self::url($newsletter, $edition->number),
             ])->all(),
         ]));
     }
 
-    public function edition(Request $request, string $handle, int $number): Response|RedirectResponse
+    public function edition(Request $request, string $id, ?string $name, int $number): Response|RedirectResponse
     {
-        $newsletter = $this->resolve($handle, '/' . $number);
-        if ($newsletter instanceof RedirectResponse) {
-            return $newsletter;
+        $newsletter = $this->resolve($id);
+        if ($name !== Newsletter::urlName($newsletter->name)) {
+            return $this->canonical($newsletter, $number);
         }
 
         $html = $newsletter->user->newsletterEditions()
@@ -67,7 +64,7 @@ class NewsletterArchiveController extends Controller
             ->value('html');
         abort_if($html === null, 404);
 
-        $public = NewsletterRenderer::public((string) $html, self::url((string) $newsletter->currentHandle?->handle));
+        $public = NewsletterRenderer::public((string) $html, self::url($newsletter));
 
         return $this->revalidated($request, response($public)->header('Content-Type', 'text/html; charset=UTF-8'));
     }
@@ -86,24 +83,24 @@ class NewsletterArchiveController extends Controller
     }
 
     /**
-     * The newsletter of a current handle while its archive is public, its account isn't suspended and its plan
-     * includes newsletters, or a
-     * permanent redirect from a handle it retired within the last 90 days. Anything else is 404.
+     * The newsletter with this ID while its archive is public, its account isn't suspended and its plan includes
+     * newsletters. Anything else is 404, so a hidden archive reveals nothing, not even through a redirect.
      */
-    protected function resolve(string $handle, string $suffix = ''): Newsletter|RedirectResponse
+    protected function resolve(string $id): Newsletter
     {
-        $row = NewsletterHandle::query()->with('newsletter.user')->where('handle', $handle)->first();
-        abort_if($row === null, 404);
-        $newsletter = $row->newsletter;
+        $newsletter = Newsletter::query()->with('user')->where('public_id', $id)->first();
+        abort_if($newsletter === null, 404);
         abort_unless($newsletter->archive_public && !$newsletter->user->isSuspended() && Entitlements::for($newsletter->user)->has('newsletter'), 404);
 
-        if ($row->retired_at === null) {
-            return $newsletter;
-        }
-        $current = $newsletter->currentHandle;
-        abort_if($current === null || $row->retired_at->lt(now()->subDays(NewsletterHandle::RESERVED_DAYS)), 404);
+        return $newsletter;
+    }
 
-        return redirect()->to(self::url($current->handle) . $suffix, 301)->header('Cache-Control', self::CACHE);
+    /**
+     * A permanent redirect to the address with the newsletter's current name, keeping the edition number.
+     */
+    protected function canonical(Newsletter $newsletter, ?int $number = null): RedirectResponse
+    {
+        return redirect()->to(self::url($newsletter, $number), 301)->header('Cache-Control', self::CACHE);
     }
 
     /**

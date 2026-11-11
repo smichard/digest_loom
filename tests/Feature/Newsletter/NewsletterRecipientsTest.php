@@ -111,7 +111,7 @@ final class NewsletterRecipientsTest extends TestCase
 
             return $mail->title === 'Running On Clouds'
                 && $envelope->subject === 'Confirm your subscription to Running On Clouds'
-                && $envelope->from?->address === 'running_on_clouds@news.example.com'
+                && $envelope->from?->address === $this->user->newsletter()->sole()->public_id . '@news.example.com'
                 && $envelope->from->name === 'Running On Clouds';
         });
     }

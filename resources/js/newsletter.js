@@ -20,31 +20,30 @@ export function newsletterButton(newsletter) {
 const ASCII = {ß: 'ss', æ: 'ae', ø: 'o', œ: 'oe', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i'};
 
 /**
- * A newsletter name's handle, with the rules of NewsletterHandle::from: ASCII, lower-cased, every run of other
- * characters one underscore, at most 40 characters.
+ * A newsletter name as a path segment, with the rules of Newsletter::urlName: ASCII, lower-cased, every run of other
+ * characters one hyphen, or "newsletter" when nothing is left.
  * @param {String} name
  * @return {String}
  */
-export function newsletterHandle(name) {
+export function newsletterUrlName(name) {
     const ascii = name.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[ßæøœłđðþı]/g, (letter) => ASCII[letter]);
-    const handle = ascii.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    return handle.slice(0, 40).replace(/_+$/, '');
+    return ascii.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'newsletter';
 }
 
 /**
- * What the Newsletter menu shows for a name while it is typed: the handle, the sender address and the archive link.
- * The handle is null while it is too short to be saved.
+ * What the Newsletter menu shows for a name while it is typed: the sender address and the archive link, both from the
+ * newsletter's ID. Both are null before the first save, when there is no ID yet.
  * @param {String} name
+ * @param {String|null} publicId
  * @param {{from_domain: String|null, from_address: String, archive_base: String}} addresses
- * @return {{handle: String|null, sender: String|null, archiveUrl: String|null}}
+ * @return {{sender: String|null, archiveUrl: String|null}}
  */
-export function newsletterAddresses(name, {from_domain, from_address, archive_base}) {
-    const handle = newsletterHandle(name);
-    if (handle.length < 3) {
-        return {handle: null, sender: null, archiveUrl: null};
+export function newsletterAddresses(name, publicId, {from_domain, from_address, archive_base}) {
+    if (!publicId) {
+        return {sender: null, archiveUrl: null};
     }
-    const address = from_domain ? `${handle}@${from_domain}` : from_address;
-    return {handle, sender: `${name.trim()} <${address}>`, archiveUrl: archive_base + handle};
+    const address = from_domain ? `${publicId}@${from_domain}` : from_address;
+    return {sender: `${name.trim()} <${address}>`, archiveUrl: `${archive_base}${publicId}/${newsletterUrlName(name)}`};
 }
 
 /**

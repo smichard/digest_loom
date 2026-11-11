@@ -2,8 +2,8 @@
     <div class="max-w-3xl space-y-10 pb-8">
         <section aria-labelledby="newsletter-profile">
             <h3 id="newsletter-profile" class="font-bold mb-1 dark:text-gray-400">Newsletter</h3>
-            <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Your newsletter's name is unique on this installation and gives its sender address and online archive. Sending needs a name.</p>
-            <p v-if="!menu.profile.handle" class="mb-3 text-sm font-bold text-gray-700 dark:text-gray-400">Choose a newsletter name first.</p>
+            <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Your newsletter's name is free text and appears as the sender name and in the online archive. Its permanent ID, made when you first save, gives the sender address and the archive link, so renaming never breaks them. Sending needs a name.</p>
+            <p v-if="!menu.profile.public_id" class="mb-3 text-sm font-bold text-gray-700 dark:text-gray-400">Choose a newsletter name first.</p>
 
             <form class="space-y-4" novalidate @submit.prevent="saveProfile">
                 <div>
@@ -11,12 +11,11 @@
                     <input id="newsletter-name" type="text" v-model="profileForm.name" maxlength="60" placeholder="Running On Clouds" aria-describedby="newsletter-name-addresses"
                            class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
                     <div id="newsletter-name-addresses" class="mt-1 text-sm text-gray-600 dark:text-gray-500">
-                        <dl v-if="preview.handle">
-                            <div><dt class="inline">Handle:</dt> <dd class="inline font-mono break-all">{{ preview.handle }}</dd></div>
+                        <dl v-if="preview.archiveUrl">
                             <div><dt class="inline">Sender:</dt> <dd class="inline break-all">{{ preview.sender }}</dd></div>
                             <div><dt class="inline">Archive:</dt> <dd class="inline break-all">{{ preview.archiveUrl }}</dd></div>
                         </dl>
-                        <p v-else-if="profileForm.name.trim()">The name needs at least 3 letters or digits.</p>
+                        <p v-else-if="profileForm.name.trim()">The sender address and archive link appear after you save.</p>
                     </div>
                 </div>
                 <label class="block">
@@ -27,7 +26,7 @@
                     <input type="checkbox" v-model="profileForm.archive_public">
                     <span class="font-bold dark:text-gray-400">Publish past editions online</span>
                 </label>
-                <p v-if="menu.profile.archive_public && menu.profile.handle" class="text-sm text-gray-600 dark:text-gray-500">
+                <p v-if="menu.profile.archive_public && menu.profile.public_id" class="text-sm text-gray-600 dark:text-gray-500">
                     Your archive: <a :href="archiveUrl" target="_blank" rel="noopener" class="font-bold underline hover:no-underline break-all">{{ archiveUrl }}</a>.
                     Hide single editions with <strong>Hide</strong> on the newsletter page.
                 </p>
@@ -140,7 +139,7 @@
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "./InlineConfirm.vue";
     import {requestJson} from "../http";
-    import {RECIPIENT_STATUS, newsletterAddresses, sortedResults, templateFormFrom} from "../newsletter";
+    import {RECIPIENT_STATUS, newsletterAddresses, newsletterUrlName, sortedResults, templateFormFrom} from "../newsletter";
 
     export default {
         components: {InlineConfirm},
@@ -168,10 +167,10 @@
         },
         computed: {
             preview() {
-                return newsletterAddresses(this.profileForm.name, this.menu.addresses);
+                return newsletterAddresses(this.profileForm.name, this.menu.profile.public_id, this.menu.addresses);
             },
             archiveUrl() {
-                return this.menu.addresses.archive_base + this.menu.profile.handle;
+                return this.menu.addresses.archive_base + this.menu.profile.public_id + '/' + newsletterUrlName(this.menu.profile.name);
             },
         },
         methods: {

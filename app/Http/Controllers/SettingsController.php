@@ -627,11 +627,11 @@ class SettingsController extends Controller
 
         return [
             'profile' => NewsletterProfile::props($user),
-            // What the menu needs to show the handle's sender address and archive link while the name is typed
+            // What the menu needs to show the sender address and archive link from the ID and the typed name
             'addresses' => [
                 'from_domain' => Newsletters::fromDomain(),
                 'from_address' => (string) config('mail.from.address'),
-                'archive_base' => rtrim((string) config('app.url'), '/') . '/n/',
+                'archive_base' => rtrim((string) config('app.url'), '/') . '/newsletter/',
             ],
             'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => [
                 'id' => $template->id,

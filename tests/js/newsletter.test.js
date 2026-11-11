@@ -1,38 +1,41 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, test} from 'vitest';
-import {createUndo, newsletterAddresses, newsletterButton, newsletterHandle, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
+import {createUndo, newsletterAddresses, newsletterButton, newsletterUrlName, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
 
-describe('newsletter handle', () => {
-    // The same cases as tests/Unit/NewsletterHandleTest.php, so the live preview shows the handle that is saved
-    const cases = JSON.parse(readFileSync('tests/Fixtures/newsletter-handles.json', 'utf8'));
+describe('newsletter url name', () => {
+    // The same cases as tests/Unit/NewsletterUrlNameTest.php, so the live preview shows the address that is used
+    const cases = JSON.parse(readFileSync('tests/Fixtures/newsletter-url-names.json', 'utf8'));
 
-    test.each(cases)('%s', (name, handle) => {
-        expect(newsletterHandle(name)).toBe(handle);
+    test.each(cases)('%s', (name, segment) => {
+        expect(newsletterUrlName(name)).toBe(segment);
     });
 
     test('examples from the spec', () => {
-        expect(newsletterHandle('Running On Clouds')).toBe('running_on_clouds');
-        expect(newsletterHandle('Café, Bar & Co.')).toBe('cafe_bar_co');
+        expect(newsletterUrlName('Café, Bar & Co.')).toBe('cafe-bar-co');
+        expect(newsletterUrlName('!!!')).toBe('newsletter');
     });
 });
 
 describe('newsletter addresses', () => {
-    const addresses = {from_domain: 'news.example.com', from_address: 'rss@example.org', archive_base: 'https://rss.example/n/'};
+    const addresses = {from_domain: 'news.example.com', from_address: 'rss@example.org', archive_base: 'https://rss.example/newsletter/'};
 
     test('with a newsletter domain', () => {
-        expect(newsletterAddresses(' Running On Clouds ', addresses)).toEqual({
-            handle: 'running_on_clouds',
-            sender: 'Running On Clouds <running_on_clouds@news.example.com>',
-            archiveUrl: 'https://rss.example/n/running_on_clouds',
+        expect(newsletterAddresses(' Running On Clouds ', 'k3x9m2q7wz4a', addresses)).toEqual({
+            sender: 'Running On Clouds <k3x9m2q7wz4a@news.example.com>',
+            archiveUrl: 'https://rss.example/newsletter/k3x9m2q7wz4a/running-on-clouds',
         });
     });
 
     test('without a newsletter domain', () => {
-        expect(newsletterAddresses('Running On Clouds', {...addresses, from_domain: null}).sender).toBe('Running On Clouds <rss@example.org>');
+        expect(newsletterAddresses('Running On Clouds', 'k3x9m2q7wz4a', {...addresses, from_domain: null}).sender).toBe('Running On Clouds <rss@example.org>');
     });
 
-    test('nothing while the handle is too short', () => {
-        expect(newsletterAddresses('Ab!', addresses)).toEqual({handle: null, sender: null, archiveUrl: null});
+    test('a name without letters ends in newsletter', () => {
+        expect(newsletterAddresses('!!!', 'k3x9m2q7wz4a', addresses).archiveUrl).toBe('https://rss.example/newsletter/k3x9m2q7wz4a/newsletter');
+    });
+
+    test('nothing before the first save, when there is no ID', () => {
+        expect(newsletterAddresses('Running On Clouds', null, addresses)).toEqual({sender: null, archiveUrl: null});
     });
 });
 
