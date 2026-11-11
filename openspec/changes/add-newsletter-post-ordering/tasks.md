@@ -18,8 +18,8 @@
 
 ## 4. Saving, undo and robustness
 
-- [ ] 4.1 Add the debounced (500 ms) save of the final order with one request in flight, the "Order saved" note, the revert to the last saved order with an error message on failure, and "Undo" for the last change (about eight seconds or until the next change); verify: vitest tests with fake timers for three quick moves sending one request, a failing save reverting and showing the error, undo restoring and saving, a move during a pending save joining the next one
-- [ ] 4.2 Check a 100-post edition; verify: a component test with a render counter shows that a move re-renders only the moved row and those between, and in the dev server dragging in a 100-post edition has no visible jank
+- [x] 4.1 Add the debounced (500 ms) save of the final order with one request in flight, the "Order saved" note, the revert to the last saved order with an error message on failure, and "Undo" for the last change (about eight seconds or until the next change); verify: vitest tests with fake timers for three quick moves sending one request, a failing save reverting and showing the error, undo restoring and saving, a move during a pending save joining the next one
+- [x] 4.2 Check a 100-post edition; verify: a component test with a render counter shows that a move re-renders only the moved row and those between, and in the dev server dragging in a 100-post edition has no visible jank
 
 ## 5. Docs and verification
 

@@ -70,18 +70,8 @@
                 <section aria-labelledby="newsletter-links">
                     <h3 id="newsletter-links" class="font-bold mb-2 dark:text-gray-400">Links</h3>
                     <p v-if="edition.items.length === 0" class="text-sm text-gray-600 dark:text-gray-500">No links yet. Use <strong>Add to newsletter</strong> in the <Link href="share" class="underline">share list</Link>.</p>
-                    <SortableItems v-else :items="edition.items" class="divide-y divide-gray-200 dark:divide-dark-raised border-y border-gray-200 dark:border-dark-raised" @reorder="setOrder">
-                        <template #item="{item}">
-                                <a :href="item.url" target="_blank" rel="noopener noreferrer" class="font-bold text-black dark:text-gray-300 hover:underline break-words">{{ item.title }}</a>
-                                <p class="text-sm text-gray-600 dark:text-gray-500">{{ item.feed_name }}</p>
-                                <p v-if="item.description" class="mt-1 text-sm text-gray-700 dark:text-gray-400 break-words">{{ item.description }}</p>
-                        </template>
-                        <template #actions="{item}">
-                            <button type="button" :disabled="removing === item.url"
-                                    class="self-start rounded-sm border-2 px-3 py-1 text-sm font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
-                                    @click="remove(item)">Remove</button>
-                        </template>
-                    </SortableItems>
+                    <SortableItems v-else :items="edition.items" :save="saveOrder" :removing="removing" class="divide-y divide-gray-200 dark:divide-dark-raised border-y border-gray-200 dark:border-dark-raised"
+                                   @reorder="setOrder" @remove="remove" />
                 </section>
 
                 <div class="space-y-3">
@@ -228,9 +218,15 @@
                 this.enhanceStatus = '';
                 await this.save();
             },
-            // The rows emit their new order after a drop; the page keeps it and, from the next task, saves it
+            // The rows emit their new order after a drop; the page keeps it and the list saves it itself
             setOrder(items) {
                 this.edition.items = items;
+            },
+            // Called by the list after a pause, with the whole new order
+            async saveOrder(urls) {
+                const result = await requestJson('PUT', 'newsletter/items/order', {urls});
+
+                return {ok: result.ok, message: result.data?.message || 'The order could not be saved. Please try again.'};
             },
             async remove(item) {
                 this.removing = item.url;

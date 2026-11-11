@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import {describe, expect, test, vi} from 'vitest';
-import {mount} from '@vue/test-utils';
+import {afterEach, describe, expect, test, vi} from 'vitest';
+import {flushPromises, mount} from '@vue/test-utils';
 
 // The drag library drives the DOM and needs layout, which jsdom has not. The stubs keep the component's own
 // contract testable: it reorders its list and emits it, and it emits a cancel without touching the order.
@@ -26,13 +26,9 @@ const items = [
     {url: 'https://example.com/d', title: 'D'},
 ];
 
-function mountList() {
+function mountList(props = {}) {
     return mount(SortableItems, {
-        props: {items},
-        slots: {
-            item: '<span class="row-title">{{ params.item.title }}</span>',
-            actions: '<button type="button" class="row-remove">Remove</button>',
-        },
+        props: {items, ...props},
     });
 }
 
@@ -41,7 +37,7 @@ function provider(wrapper) {
 }
 
 function titles(wrapper) {
-    return wrapper.findAll('.row-title').map(title => title.text());
+    return wrapper.findAll('li a').map(link => link.text());
 }
 
 describe('SortableItems', () => {
@@ -91,7 +87,7 @@ describe('SortableItems', () => {
         const wrapper = mountList();
 
         expect(wrapper.findAll('li')).toHaveLength(4);
-        expect(wrapper.findAll('.row-remove')).toHaveLength(4);
+        expect(wrapper.findAll('[data-remove]')).toHaveLength(4);
         expect(wrapper.findAll('button[aria-label^="Drag "]')).toHaveLength(4);
     });
 
@@ -120,5 +116,152 @@ describe('SortableItems', () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.find('p[role="status"]').text()).toBe("'C' returned to its place");
+    });
+});
+
+describe('large editions', () => {
+    test('a move re-renders only the rows between the old and the new place', async () => {
+        const many = Array.from({length: 100}, (_, index) => ({
+            url: `https://example.com/${index}`,
+            title: `Post ${index}`,
+        }));
+        const sync = {};
+        const wrapper = mount(SortableItems, {
+            props: {items: many},
+            global: {
+                mixins: [{
+                    updated() {
+                        if (this.$options.name === 'SortableItem' && this.item?.url) {
+                            sync[this.item.url] = (sync[this.item.url] ?? 0) + 1;
+                        }
+                    },
+                }],
+            },
+        });
+        expect(wrapper.findAll('li')).toHaveLength(100);
+
+        // From the third place to the sixth (move(index, delta))
+        wrapper.vm.move(2, 3);
+        await wrapper.vm.$nextTick();
+
+        // The rows that changed place: 2, 3, 4 and 5
+        expect(Object.keys(sync).map(url => Number(url.split('/').pop())).sort((a, b) => a - b)).toEqual([2, 3, 4, 5]);
+        expect(wrapper.findAll('li a')[2].text()).toBe('Post 3');
+    });
+});
+
+describe('saving the order', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    function mountSaving(save) {
+        return mount(SortableItems, {
+            props: {items, save},
+        });
+    }
+
+    const urls = list => list.map(item => item.url);
+    const status = wrapper => wrapper.find('[data-save-status]');
+
+    test('three quick moves become one save after the pause', async () => {
+        vi.useFakeTimers();
+        const save = vi.fn(async () => ({ok: true}));
+        const wrapper = mountSaving(save);
+
+        wrapper.vm.move(0, 1);
+        wrapper.vm.move(2, -1);
+        wrapper.vm.move(3, -1);
+        await wrapper.vm.$nextTick();
+
+        expect(save).not.toHaveBeenCalled();
+        expect(titles(wrapper)).toEqual(['B', 'C', 'D', 'A']);
+
+        await vi.advanceTimersByTimeAsync(500);
+        await flushPromises();
+
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(save).toHaveBeenCalledWith(urls([items[1], items[2], items[3], items[0]]));
+        expect(status(wrapper).text()).toBe('Order saved');
+    });
+
+    test('a failed save puts the last saved order back and says so', async () => {
+        vi.useFakeTimers();
+        const save = vi.fn(async () => ({ok: false, message: 'The order could not be saved.'}));
+        const wrapper = mountSaving(save);
+
+        wrapper.vm.move(0, 1);
+        await vi.advanceTimersByTimeAsync(500);
+        await flushPromises();
+
+        expect(titles(wrapper)).toEqual(['A', 'B', 'C', 'D']);
+        expect(status(wrapper).text()).toBe('The order could not be saved.');
+        expect(wrapper.emitted('reorder').at(-1)[0].map(item => item.title)).toEqual(['A', 'B', 'C', 'D']);
+        expect(wrapper.find('button').exists()).toBe(true);
+        expect(wrapper.text()).not.toContain('Undo');
+    });
+
+    test('undo restores the order before the change and saves it', async () => {
+        vi.useFakeTimers();
+        const save = vi.fn(async () => ({ok: true}));
+        const wrapper = mountSaving(save);
+
+        wrapper.vm.move(0, 1);
+        await vi.advanceTimersByTimeAsync(500);
+        await flushPromises();
+        expect(save).toHaveBeenCalledTimes(1);
+
+        const undo = wrapper.findAll('button').find(button => button.text() === 'Undo');
+        expect(undo).toBeDefined();
+        await undo.trigger('click');
+
+        expect(titles(wrapper)).toEqual(['A', 'B', 'C', 'D']);
+        await vi.advanceTimersByTimeAsync(500);
+        await flushPromises();
+
+        expect(save).toHaveBeenCalledTimes(2);
+        expect(save).toHaveBeenLastCalledWith(urls(items));
+    });
+
+    test('a move during a pending save is saved right after it', async () => {
+        vi.useFakeTimers();
+        let resolveFirst;
+        const save = vi.fn()
+            .mockImplementationOnce(() => new Promise(resolve => {
+                resolveFirst = resolve;
+            }))
+            .mockImplementation(async () => ({ok: true}));
+        const wrapper = mountSaving(save);
+
+        wrapper.vm.move(0, 1);
+        await vi.advanceTimersByTimeAsync(500);
+        expect(save).toHaveBeenCalledTimes(1);
+
+        // While the first request is still open
+        wrapper.vm.move(0, 1);
+        resolveFirst({ok: true});
+        await flushPromises();
+        expect(save).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(500);
+        await flushPromises();
+
+        expect(save).toHaveBeenCalledTimes(2);
+        expect(save).toHaveBeenLastCalledWith(urls(items));
+    });
+
+    test('the saved note and undo disappear after a while', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountSaving(vi.fn(async () => ({ok: true})));
+
+        wrapper.vm.move(0, 1);
+        await vi.advanceTimersByTimeAsync(500);
+        await flushPromises();
+        expect(wrapper.text()).toContain('Undo');
+
+        await vi.advanceTimersByTimeAsync(4000);
+        expect(status(wrapper).exists()).toBe(false);
+        await vi.advanceTimersByTimeAsync(4000);
+        expect(wrapper.text()).not.toContain('Undo');
     });
 });

@@ -34,3 +34,6 @@ yarn-error.log
 paddle-sandbox.env
 smtp.env
 zitadel.env
+
+# Local deployment runbook (environment facts, not for the repo)
+/DEPLOY_GCP.md

@@ -10,7 +10,9 @@
         </button>
 
         <div class="min-w-0 flex-1">
-            <slot />
+            <a :href="item.url" target="_blank" rel="noopener noreferrer" class="font-bold text-black dark:text-gray-300 hover:underline break-words">{{ item.title }}</a>
+            <p class="text-sm text-gray-600 dark:text-gray-500">{{ item.feed_name }}</p>
+            <p v-if="item.description" class="mt-1 text-sm text-gray-700 dark:text-gray-400 break-words">{{ item.description }}</p>
         </div>
 
         <!-- Reordering without a pointer -->
@@ -31,7 +33,9 @@
             </button>
         </div>
 
-        <slot name="actions" />
+        <button type="button" :disabled="removing" data-remove
+                class="self-start rounded-sm border-2 px-3 py-1 text-sm font-bold text-gray-700 border-gray-300 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised"
+                @click="$emit('remove', item)">Remove</button>
     </li>
 </template>
 <script>
@@ -39,6 +43,7 @@ import {ref} from "vue";
 import {useSortable} from "@dnd-kit/vue/sortable";
 
 export default {
+    name: "SortableItem",
     props: {
         // The post shown in this row, with its URL as the row's identity
         item: Object,
@@ -46,8 +51,10 @@ export default {
         total: Number,
         group: String,
         disabled: Boolean,
+        // This row is being removed right now
+        removing: Boolean,
     },
-    emits: ["move"],
+    emits: ["move", "remove"],
     setup(props) {
         const element = ref(null);
         const handle = ref(null);
