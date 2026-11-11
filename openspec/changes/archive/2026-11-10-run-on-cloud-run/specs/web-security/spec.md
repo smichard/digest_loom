@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: A Content Security Policy restricts what pages load
-Every response SHALL carry a `Content-Security-Policy` that allows scripts, styles, fonts, connections and images only from the site itself (images also as `data:` and from the origin of `PUBLIC_STORAGE_URL` when stored images are kept in object storage). It SHALL allow inline style attributes but no inline scripts, block plugins, restrict `base-uri` and `form-action` to the site, and forbid framing. `CSP_EXTRA` SHALL be able to replace or add directives. The UI SHALL work under this policy without console errors.
+Every response SHALL carry a `Content-Security-Policy` that allows scripts, styles, fonts, connections and images only from the site itself (images also as `data:` and, with object storage, from the origin of `PUBLIC_STORAGE_URL`). It SHALL allow inline style attributes but no inline scripts, block plugins, restrict `base-uri` and `form-action` to the site, and forbid framing. `CSP_EXTRA` SHALL be able to replace or add directives. The UI SHALL work under this policy without console errors.
 
 #### Scenario: Inline script blocked
 - **WHEN** a page somehow contains `<script>alert(1)</script>`

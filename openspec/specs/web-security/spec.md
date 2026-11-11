@@ -17,7 +17,7 @@ Every response, including static files and downloaded thumbnails, SHALL carry `X
 - **THEN** the response has all listed headers
 
 ### Requirement: A Content Security Policy restricts what pages load
-Every response SHALL carry a `Content-Security-Policy` that allows scripts, styles, fonts, connections and images only from the site itself (images also as `data:`). It SHALL allow inline style attributes but no inline scripts, block plugins, restrict `base-uri` and `form-action` to the site, and forbid framing. `CSP_EXTRA` SHALL be able to replace or add directives. The UI SHALL work under this policy without console errors.
+Every response SHALL carry a `Content-Security-Policy` that allows scripts, styles, fonts, connections and images only from the site itself (images also as `data:` and, with object storage, from the origin of `PUBLIC_STORAGE_URL`). It SHALL allow inline style attributes but no inline scripts, block plugins, restrict `base-uri` and `form-action` to the site, and forbid framing. `CSP_EXTRA` SHALL be able to replace or add directives. The UI SHALL work under this policy without console errors.
 
 #### Scenario: Inline script blocked
 - **WHEN** a page somehow contains `<script>alert(1)</script>`
@@ -34,6 +34,10 @@ Every response SHALL carry a `Content-Security-Policy` that allows scripts, styl
 #### Scenario: Embedding in a dashboard
 - **WHEN** `CSP_EXTRA="; frame-ancestors https://dash.example.com"` is set
 - **THEN** the policy allows framing by `https://dash.example.com` and `X-Frame-Options` is not sent
+
+#### Scenario: Images from object storage
+- **WHEN** `PUBLIC_STORAGE_DISK=s3` is set with the default Cloud Storage URL
+- **THEN** the policy's `img-src` is `'self' data: https://storage.googleapis.com`, and the card view's thumbnails load without CSP violations
 
 ### Requirement: HTTPS responses enable HSTS
 Responses to requests that arrived over HTTPS (directly or through a trusted proxy) SHALL carry `Strict-Transport-Security` with `max-age` from `HSTS_MAX_AGE` (default one year). Responses over plain HTTP SHALL NOT carry it. `HSTS_MAX_AGE=0` SHALL switch it off.

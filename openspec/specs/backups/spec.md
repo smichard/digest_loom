@@ -16,6 +16,13 @@ Backups SHALL run only when `BACKUP_S3_BUCKET`, `BACKUP_S3_KEY`, `BACKUP_S3_SECR
 - **WHEN** the S3 settings are set but `BACKUP_PASSPHRASE` is not
 - **THEN** the scheduled backup records a failed run naming `BACKUP_PASSPHRASE`, and nothing is uploaded
 
+### Requirement: Built-in backups need SQLite
+The built-in backups SHALL be available only on SQLite. On PostgreSQL, no backup SHALL be scheduled, `rss:backup`, `rss:backup:verify` and `rss:backup:restore` SHALL stop with "Built-in backups need SQLite. On PostgreSQL, use the database service's backups.", and the admin console SHALL show no Backups tab, even when the backup settings are set.
+
+#### Scenario: PostgreSQL
+- **WHEN** `DB_CONNECTION=pgsql` and every backup setting are set, and an operator runs `rss:backup`
+- **THEN** it stops with "Built-in backups need SQLite. On PostgreSQL, use the database service's backups.", nothing is uploaded, and no backup is scheduled
+
 ### Requirement: Daily backup at a configured time
 A backup SHALL run every day at `BACKUP_TIME` (default `03:30`, in the container's time zone), and on demand with `rss:backup`. Two backups SHALL NOT run at the same time. The application SHALL stay available while a backup runs.
 
