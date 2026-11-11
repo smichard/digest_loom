@@ -344,7 +344,7 @@ For each release: update the job's image (`gcloud run jobs update rss-migrate --
 
 ## Feed Configuration
 
-Each user manages their own feed list on the settings page under Settings → Feeds (`/settings/feeds`). A new user starts without feeds, and the home page links to this menu until the first feed is saved.
+Each user manages their own feed list on the settings page under Settings → Feeds (`/settings/feeds`). A new account gets the starter feeds once (see below); without any, the home page links to this menu until the first feed is saved.
 
 Each feed is one row:
 
@@ -356,6 +356,18 @@ Each feed is one row:
 - **Hidden**: posts of a hidden feed are not shown on the home page, but can still be seen through its feed or tag filter.
 
 Title, tags and URL are required. Use "+ Add feed" for a new row and the remove button to delete one, then save. Invalid rows are marked and nothing is saved until they are fixed.
+
+### Starter feeds
+
+When an account is created, which is its first sign-in by any method, a background job adds the starter feeds to it and fetches them straight away. The sign-in is not delayed. By default these are Ars Technica, TechCrunch Artificial Intelligence and MIT News Computers, each tagged `#recommended`, so the whole group can be filtered or deleted. They are ordinary feeds: the user can rename, tag, hide or delete them, and deleted ones never come back. Accounts that existed before this feature are not changed.
+
+`STARTER_FEEDS` replaces the list. It is a JSON list of `title`, `url` and optional `tags` (default `["recommended"]`):
+
+```
+STARTER_FEEDS='[{"title":"Hacker News","url":"https://hnrss.org/frontpage","tags":["news","tech"]},{"title":"LWN","url":"https://lwn.net/headlines/rss"}]'
+```
+
+Not set keeps the default list; an empty value or `[]` turns seeding off. Invalid entries are skipped with a log line. Seeding adds no more feeds than the user's plan allows, in the listed order, and they count toward the limit: on the Starter plan (3 feeds) the three defaults use the whole allowance, so a user deletes one to add their own.
 
 ### Moving Feeds Between Readers (OPML)
 

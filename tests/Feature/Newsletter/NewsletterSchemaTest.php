@@ -34,8 +34,8 @@ final class NewsletterSchemaTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), $table);
         }
 
-        // The newsletter publishing migration comes after this one
-        Artisan::call('migrate:rollback', ['--step' => 2]);
+        // The newsletter publishing and starter feeds migrations come after this one
+        Artisan::call('migrate:rollback', ['--step' => 3]);
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), $table);
         }

@@ -31,7 +31,7 @@ final class NewsletterPublishingSchemaTest extends TestCase
         $this->assertTrue(Schema::hasTable('newsletter_handles'));
         $this->assertTrue(Schema::hasColumn('newsletter_editions', 'published'));
 
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        Artisan::call('migrate:rollback', ['--step' => 2]);
         $this->assertFalse(Schema::hasTable('newsletters'));
         $this->assertFalse(Schema::hasTable('newsletter_handles'));
         $this->assertFalse(Schema::hasColumn('newsletter_editions', 'published'));

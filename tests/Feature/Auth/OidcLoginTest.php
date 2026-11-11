@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -259,6 +260,16 @@ final class OidcLoginTest extends TestCase
 
         $this->signInThroughProvider(['groups' => []])->assertRedirect(url('/'));
         $this->assertAuthenticated();
+    }
+
+    public function test_first_sign_in_seeds_the_starter_feeds_in_the_background(): void
+    {
+        Queue::fake();
+        config(['starter_feeds.feeds' => \App\Feeds\StarterFeeds::DEFAULTS]);
+
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        Queue::assertPushed(\App\Jobs\SeedStarterFeedsJob::class, 1);
     }
 
     public function test_removed_from_the_group_is_refused_on_the_next_login(): void

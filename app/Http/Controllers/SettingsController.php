@@ -8,6 +8,7 @@ use App\Billing\PaddleClient;
 use App\Billing\Plan;
 use App\Config\AppSettings;
 use App\Digest\Digests;
+use App\Feeds\UserFeeds;
 use App\Limits\Quota;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
@@ -297,14 +298,7 @@ class SettingsController extends Controller
             $user->feeds()->delete();
 
             foreach ($rows as $position => $row) {
-                $feed = Feed::query()->where('url', $row['url'])->first();
-                if (!$feed) {
-                    $feed = (new Feed())->newQuery()->forceCreate([
-                        'url' => $row['url'],
-                        'last_fetched_at' => 0,
-                        'last_accessed_at' => 0,
-                    ]);
-                }
+                $feed = UserFeeds::findOrCreateFeed($row['url']);
 
                 $user->feeds()->create([
                     'feed_id' => $feed->id,

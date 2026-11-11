@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Feeds\StarterFeeds;
+use App\Jobs\SeedStarterFeedsJob;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,6 +34,7 @@ use Illuminate\Support\Str;
  * @property int|null $limit_shared
  * @property int|null $limit_ai_per_day
  * @property Carbon|null $last_login_at
+ * @property Carbon|null $feeds_seeded_at When the starter feeds were added; set for accounts that predate them
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read int|null $feeds_count With withCount('feeds') or loadCount
@@ -66,6 +69,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'feeds_seeded_at' => 'datetime',
             'oidc_admin' => 'boolean',
             'suspended_at' => 'datetime',
             'limit_feeds' => 'integer',
@@ -79,6 +83,13 @@ class User extends Authenticatable
     {
         static::creating(function (User $user) {
             $user->feed_token = $user->feed_token ?: self::newFeedToken();
+        });
+
+        // Every sign-in method creates its account here; the job adds the starter feeds in the background
+        static::created(function (User $user) {
+            if (StarterFeeds::list() !== []) {
+                SeedStarterFeedsJob::dispatch($user)->afterCommit();
+            }
         });
     }
 

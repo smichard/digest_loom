@@ -41,6 +41,8 @@
         <env name="DIGEST_ENABLED" value="false"/>
         <env name="NEWSLETTER_ENABLED" value="false"/>
         <env name="BILLING_ENABLED" value="false"/>
+        <!-- Tests that need starter feeds set config(starter_feeds.feeds) -->
+        <env name="STARTER_FEEDS" value=""/>
     </php>
     <source>
         <include>
