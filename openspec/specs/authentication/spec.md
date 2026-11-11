@@ -6,7 +6,7 @@ Only people with a local account or an allowed OIDC identity can use the applica
 ## Requirements
 
 ### Requirement: Every page requires a login
-Every page and endpoint SHALL require a signed-in user, except: the login page and request, the OIDC redirect and callback, the email sign-in request and link, the digest unsubscribe link, the newsletter confirmation and unsubscribe links, a newsletter's public archive, the Paddle webhook, `/health` and `/favorites` with a valid token, and `/up`. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
+Every page and endpoint SHALL require a signed-in user, except: login page and request, OIDC redirect and callback, email sign-in request and link, digest unsubscribe link, newsletter confirmation and unsubscribe links, a newsletter's public archive, the Paddle webhook, `/health` and `/favorites` with a valid token, and `/up`. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
 
 #### Scenario: Redirect and return
 - **WHEN** a visitor without a session opens `/t/customer?autoplay=30`

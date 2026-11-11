@@ -88,7 +88,7 @@ Below the free text field an `Enhance with AI` button SHALL send the text and th
 - **THEN** the free text is unchanged and the reason is shown next to the button, as in the share list
 
 ### Requirement: Templates shape the edition
-A user SHALL be able to keep up to four templates in the Newsletter settings menu, each with a template name, a header text, a footer text, an accent colour and a link layout of `List` or `Cards`. The template name SHALL only tell the user's templates apart and SHALL NOT appear in editions. Every edition SHALL be headed with the newsletter name, whatever template it uses. Until one is saved, a built-in `Default` template SHALL be used. The current edition SHALL use the chosen template, the first one by default. Saving a fifth template SHALL be refused.
+A user SHALL be able to keep up to four templates in the Newsletter settings menu, each with a template name, a header text, a footer text, an accent colour and a link layout of `List` or `Cards`. The template name SHALL NOT appear in editions; every edition SHALL be headed with the newsletter name. Until one is saved, a built-in `Default` template SHALL be used. The current edition SHALL use the chosen template, the first one by default. Saving a fifth template SHALL be refused.
 
 #### Scenario: Pick a template
 - **WHEN** a user has the templates "Weekly" (layout `List`) and "Deep dive" (layout `Cards`) and picks "Deep dive" for the current edition
@@ -141,7 +141,7 @@ A user SHALL be able to keep up to four templates in the Newsletter settings men
 - **THEN** the edition is sent once and each recipient gets one mail
 
 ### Requirement: Edition mails are personal and safe to receive
-Each recipient SHALL get a separate message, with no other recipient's address visible. The message SHALL have an HTML and a plain-text part, the edition's subject, the newsletter name as sender name, the user's verified email as reply address, a personal unsubscribe link, and `List-Unsubscribe` and `List-Unsubscribe-Post` headers. The sender address SHALL be `<handle>@<NEWSLETTER_FROM_DOMAIN>` when the operator set that domain, and the installation's sender address otherwise. It SHALL load no remote resources other than the link pictures.
+Each recipient SHALL get a separate message showing no other recipient. It SHALL have HTML and plain-text parts, the edition's subject, the newsletter name as sender name, the user's verified email as reply address, a personal unsubscribe link, and `List-Unsubscribe` and `List-Unsubscribe-Post` headers. The sender address SHALL be `<handle>@<NEWSLETTER_FROM_DOMAIN>` when that domain is set, else the installation's sender address. It SHALL load no remote resources but the link pictures.
 
 #### Scenario: Headers
 - **WHEN** an edition is sent to `a@example.com` by a user whose verified email is `curator@example.org`
