@@ -63,7 +63,7 @@ final class McpParityTest extends TestCase
 
         $shape = fn (User $user) => $user->sharedPosts()->with('texts')->get()->map(fn ($entry) => [
             'title' => $entry->title, 'description' => $entry->description, 'source' => $entry->source, 'feed' => $entry->feed,
-            'texts' => $entry->texts->sortBy('network')->map(fn (ShareText $text) => [$text->network->value, $text->status])->values()->all(),
+            'texts' => $entry->texts->sortBy(fn (ShareText $text) => $text->network->value)->map(fn (ShareText $text) => [$text->network->value, $text->status])->values()->all(),
         ])->all();
         $this->assertSame($shape($webUser), $shape($mcpUser));
         $this->assertSame([['bluesky', 'pending'], ['linkedin', 'pending']], $shape($mcpUser)[0]['texts']);
