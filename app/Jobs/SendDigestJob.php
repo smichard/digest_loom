@@ -14,6 +14,7 @@ use App\Http\Controllers\DigestUnsubscribeController;
 use App\Limits\Quota;
 use App\Limits\QuotaExceeded;
 use App\Mail\DigestMail;
+use App\Models\Digest;
 use App\Models\DigestDelivery;
 use App\Models\Post;
 use App\Models\User;
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Prepare and send one digest delivery. Only a pending delivery is worked on, so a job that runs again (a retry or
+ * Prepare and send one delivery of one digest. Only a pending delivery is worked on, so a job that runs again (a retry or
  * a second worker) never sends a period twice.
  */
 class SendDigestJob implements ShouldQueue
@@ -68,21 +69,22 @@ class SendDigestJob implements ShouldQueue
         }
 
         $user = $delivery->user;
+        $digest = $delivery->digest;
         $settings = new AppSettings($user);
-        // Turned off, no longer verified, suspended or no longer in the plan since it was queued: nothing is sent for this period
-        if (!Digests::available() || !$settings->digestEnabled() || $user->email === null || $user->email_verified_at === null || $user->isSuspended()
+        // Deleted, turned off, no longer verified, suspended or no longer in the plan since it was queued: nothing is sent for this period
+        if ($digest === null || !Digests::available() || !$digest->enabled || $user->email === null || $user->email_verified_at === null || $user->isSuspended()
             || !Entitlements::for($user)->has('digest')) {
             $delivery->delete();
             return;
         }
 
-        ['posts' => $posts, 'more' => $more] = $this->content($postProvider, $delivery, $settings);
+        ['posts' => $posts, 'more' => $more] = $this->content($postProvider, $delivery, $digest, $settings);
         if ($posts->isEmpty()) {
             $delivery->update(['status' => DigestDelivery::SKIPPED_EMPTY]);
             return;
         }
 
-        $timezone = $settings->digestTimezone();
+        $timezone = $settings->timezone();
         $items = $posts->map(fn (Post $post) => [
             'title' => $post->title,
             // Stored post links are http(s), anything else is shown without a link
@@ -93,10 +95,10 @@ class SendDigestJob implements ShouldQueue
         ])->values()->all();
 
         // Only on the first attempt: a retry after a mail failure doesn't pay for a second summary
-        $summary = $settings->digestAiSummary() && $this->attempts() <= 1 ? $this->summary($summaries, $quota, $user, $settings, $items) : null;
+        $summary = $digest->ai_summary && $this->attempts() <= 1 ? $this->summary($summaries, $quota, $user, $settings, $items) : null;
 
         // Sent here, not queued again, so the delivery is sent only once the mailer accepted the message
-        Mail::to($user->email)->sendNow(new DigestMail($settings->digestFrequency(), $items, DigestUnsubscribeController::url($user), $more, $summary));
+        Mail::to($user->email)->sendNow(new DigestMail($digest->name, $digest->frequency, $items, DigestUnsubscribeController::url($user, $digest), $more, $summary));
 
         $delivery->update([
             'status' => DigestDelivery::SENT,
@@ -140,18 +142,18 @@ class SendDigestJob implements ShouldQueue
      * the first digest) and up to this one's. Posts of quiet periods are therefore in the next digest that is sent.
      * @return array{posts: Collection<int, Post>, more: int}
      */
-    protected function content(PostProvider $postProvider, DigestDelivery $delivery, AppSettings $settings): array
+    protected function content(PostProvider $postProvider, DigestDelivery $delivery, Digest $digest, AppSettings $settings): array
     {
         $end = $delivery->period_start;
-        $start = $delivery->user->digestDeliveries()
+        $start = $digest->deliveries()
             ->where('status', DigestDelivery::SENT)
             ->where('period_start', '<', $end)
             ->max('period_start');
         $start = $start !== null
             ? Carbon::parse($start)
-            : DigestSchedule::previous($settings->digestFrequency(), $settings->digestHour(), $settings->digestTimezone(), $end);
+            : DigestSchedule::previous($digest->frequency, $digest->hour, $settings->timezone(), $end);
 
-        $feeds = $this->feeds($delivery->user, $settings);
+        $feeds = $this->feeds($delivery->user, $digest);
         $condition = fn (Builder $query) => $query->where('created_at', '>', $start)->where('created_at', '<=', $end);
 
         ['posts' => $posts, 'hasMore' => $hasMore] = $postProvider->getLatest($feeds, self::MAX_ITEMS, 1, $condition);
@@ -164,10 +166,10 @@ class SendDigestJob implements ShouldQueue
      * The home page feeds, or the feeds with any of the chosen tags, as in the app. Reading them is not an access,
      * so a digest doesn't keep otherwise unused posts alive.
      */
-    protected function feeds(User $user, AppSettings $settings): ConfiguredFeedList
+    protected function feeds(User $user, Digest $digest): ConfiguredFeedList
     {
         $provider = ConfiguredFeedProvider::forUser($user, trackAccess: false);
-        $tags = $settings->digestTags();
+        $tags = $digest->tags;
         if ($tags === []) {
             return $provider->getVisible();
         }
@@ -184,6 +186,6 @@ class SendDigestJob implements ShouldQueue
 
     protected function pendingDelivery(): ?DigestDelivery
     {
-        return DigestDelivery::query()->with('user')->whereKey($this->deliveryId)->where('status', DigestDelivery::PENDING)->first();
+        return DigestDelivery::query()->with(['user', 'digest'])->whereKey($this->deliveryId)->where('status', DigestDelivery::PENDING)->first();
     }
 }

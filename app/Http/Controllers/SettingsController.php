@@ -13,6 +13,7 @@ use App\Limits\Quota;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use App\Newsletter\Newsletters;
+use App\Models\Digest;
 use App\Models\Feed;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterTemplate;
@@ -22,6 +23,7 @@ use App\Share\Network;
 use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -183,50 +185,116 @@ class SettingsController extends Controller
     }
 
     /**
-     * Save the digest settings. Turning the digest on needs a verified email, the summary a set up AI provider.
+     * Replace the user's digests with the rows sent, all or none. A row with the id of one of the user's digests
+     * updates it and keeps its delivery history; any other row is new; digests not sent are deleted. Turning a
+     * digest on needs a verified email and the digest plan, the summary an AI plan and provider.
      */
     public function updateDigest(Request $request, AppSettings $settings): Response
     {
         abort_unless(Digests::available(), 404);
 
-        $data = $request->validate([
-            'enabled' => ['required', 'boolean'],
-            'frequency' => ['required', 'string', Rule::in(AppSettings::DIGEST_FREQUENCIES)],
-            'weekday' => ['required', 'integer', 'between:1,7'],
-            'hour' => ['required', 'integer', 'between:0,23'],
-            'timezone' => ['required', 'string', Rule::in(DateTimeZone::listIdentifiers())],
-            'tags' => ['present', 'array', 'max:100'],
-            'tags.*' => ['string', Rule::in($this->userTags())],
-            'ai_summary' => ['required', 'boolean'],
-        ], [
-            'timezone.in' => 'Choose a time zone from the list.',
-            'tags.*.in' => 'Choose tags of your feeds.',
-        ]);
-
         $user = $request->user();
-        if ($data['enabled'] && !($user instanceof User && $user->email !== null && $user->email_verified_at !== null)) {
-            throw ValidationException::withMessages(['enabled' => self::DIGEST_NEEDS_EMAIL]);
-        }
-        $plan = $user instanceof User ? Entitlements::for($user) : null;
-        if ($data['enabled'] && !$plan?->has('digest')) {
-            throw ValidationException::withMessages(['enabled' => Plan::digestMessage()]);
-        }
-        if ($data['ai_summary'] && !$plan?->has('ai')) {
-            throw ValidationException::withMessages(['ai_summary' => Plan::aiMessage()]);
-        }
-        if ($data['ai_summary'] && !$settings->hasAiProvider()) {
-            throw ValidationException::withMessages(['ai_summary' => 'Set up an AI provider in Social Media to include a summary.']);
+        if (!$user instanceof User) {
+            abort(401);
         }
 
-        $settings->save([
-            'digest_enabled' => $data['enabled'] ? '1' : '0',
-            'digest_frequency' => $data['frequency'],
-            'digest_weekday' => (string) $data['weekday'],
-            'digest_hour' => (string) $data['hour'],
-            'digest_timezone' => $data['timezone'],
-            'digest_tags' => json_encode(array_values(array_unique($data['tags']))),
-            'digest_ai_summary' => $data['ai_summary'] ? '1' : '0',
+        $validator = Validator::make($request->all(), [
+            'digests' => ['present', 'array', 'max:' . Digest::MAX_PER_USER],
+            'digests.*' => ['array'],
+            'digests.*.id' => ['nullable', 'integer'],
+            'digests.*.name' => ['required', 'string', 'max:50'],
+            'digests.*.frequency' => ['required', 'string', Rule::in(AppSettings::DIGEST_FREQUENCIES)],
+            'digests.*.weekday' => ['required', 'integer', 'between:1,7'],
+            'digests.*.hour' => ['required', 'integer', 'between:0,23'],
+            'digests.*.tags' => ['present', 'array', 'max:100'],
+            'digests.*.tags.*' => ['string', Rule::in($this->userTags())],
+            'digests.*.ai_summary' => ['required', 'boolean'],
+            'digests.*.enabled' => ['required', 'boolean'],
+        ], [
+            'digests.max' => 'You can have at most ' . Digest::MAX_PER_USER . ' digests.',
+            'digests.*.name.required' => 'A name is required.',
+            'digests.*.name.max' => 'The name can have at most 50 characters.',
+            'digests.*.tags.*.in' => 'Choose tags of your feeds.',
         ]);
+
+        $validator->after(function ($validator) use ($request, $user, $settings) {
+            $plan = Entitlements::for($user);
+            $verified = $user->email !== null && $user->email_verified_at !== null;
+            $names = [];
+            foreach ((array) $request->input('digests', []) as $i => $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                if (is_string($row['name'] ?? null) && trim($row['name']) !== '') {
+                    $names[mb_strtolower(trim($row['name']))][] = $i;
+                }
+                if (filter_var($row['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                    if (!$verified) {
+                        $validator->errors()->add("digests.{$i}.enabled", self::DIGEST_NEEDS_EMAIL);
+                    } elseif (!$plan->has('digest')) {
+                        $validator->errors()->add("digests.{$i}.enabled", Plan::digestMessage());
+                    }
+                }
+                if (filter_var($row['ai_summary'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                    if (!$plan->has('ai')) {
+                        $validator->errors()->add("digests.{$i}.ai_summary", Plan::aiMessage());
+                    } elseif (!$settings->hasAiProvider()) {
+                        $validator->errors()->add("digests.{$i}.ai_summary", 'Set up an AI provider in AI to include a summary.');
+                    }
+                }
+            }
+            foreach ($names as $rows) {
+                if (count($rows) > 1) {
+                    foreach ($rows as $i) {
+                        $validator->errors()->add("digests.{$i}.name", 'This name is already used.');
+                    }
+                }
+            }
+        });
+
+        $rows = $validator->validate()['digests'];
+
+        DB::transaction(function () use ($rows, $user): void {
+            $existing = $user->digests()->get()->keyBy('id');
+            $kept = [];
+            foreach ($rows as $row) {
+                if (isset($row['id'], $existing[$row['id']]) && !isset($kept[$row['id']])) {
+                    $kept[$row['id']] = $row;
+                }
+            }
+
+            // Gone first, and the kept names out of the way, so a swap of two names doesn't hit the unique key
+            $user->digests()->whereNotIn('id', array_keys($kept))->delete();
+            foreach ($kept as $id => $row) {
+                $existing[$id]->forceFill(['name' => bin2hex(random_bytes(8))])->save();
+            }
+
+            foreach ($rows as $row) {
+                $values = [
+                    'name' => trim($row['name']),
+                    'frequency' => $row['frequency'],
+                    // Only weekly digests use it
+                    'weekday' => $row['frequency'] === 'weekly' ? $row['weekday'] : 1,
+                    'hour' => $row['hour'],
+                    'tags' => array_values(array_unique($row['tags'])),
+                    'ai_summary' => (bool) $row['ai_summary'],
+                    'enabled' => (bool) $row['enabled'],
+                ];
+                $id = $row['id'] ?? null;
+                if ($id !== null && isset($kept[$id]) && $kept[$id] === $row) {
+                    $digest = $existing[$id];
+                    $digest->fill($values);
+                    // A due time before the last schedule change is not sent late
+                    if ($digest->isDirty(['frequency', 'weekday', 'hour', 'enabled'])) {
+                        $digest->schedule_saved_at = Carbon::now();
+                    }
+                    $digest->save();
+                    unset($kept[$id]);
+                } else {
+                    $user->digests()->create($values + ['schedule_saved_at' => now()]);
+                }
+            }
+        });
 
         return response()->noContent();
     }
@@ -315,6 +383,7 @@ class SettingsController extends Controller
             // A feed without followers is deleted after a grace period (rss:prune-unfollowed-feeds), unless followed again
             Feed::query()->whereIn('id', $feedIds)->whereNotNull('followers_lost_at')->update(['followers_lost_at' => null]);
             Feed::markUnfollowed(array_diff($previousFeedIds, $feedIds));
+            $this->pruneDigestTags($user, array_merge(...array_values($tagsPerRow)));
         });
 
         return response()->noContent();
@@ -419,6 +488,9 @@ class SettingsController extends Controller
             'email_editable' => (bool) config('mail.configured') && AccountEmailController::editable($user),
             'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
             'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
+            // Null until saved, so the menu suggests the browser's; every digest time is read in this zone
+            'timezone' => (new AppSettings($user))->savedTimezone(),
+            'timezones' => DateTimeZone::listIdentifiers(),
         ];
     }
 
@@ -486,28 +558,36 @@ class SettingsController extends Controller
     }
 
     /**
-     * The Digest menu's values. The time zone is null until saved, so the menu suggests the browser's.
+     * The Digest menu's values: the user's digests, the account time zone their times are read in, and what the
+     * rows need to offer (tags, whether the summary and turning a digest on are possible).
      * @return array<string, mixed>
      */
     protected function digest(AppSettings $settings): array
     {
         $user = Auth::user();
+        if (!$user instanceof User) {
+            abort(401);
+        }
 
         return [
-            'enabled' => $settings->digestEnabled(),
-            'frequency' => $settings->digestFrequency(),
-            'weekday' => $settings->digestWeekday(),
-            'hour' => $settings->digestHour(),
-            'timezone' => $settings->savedDigestTimezone(),
-            'timezones' => DateTimeZone::listIdentifiers(),
-            // Tags no feed has any more are dropped, so the next save doesn't fail on them
-            'tags' => array_values(array_intersect($settings->digestTags(), $this->userTags())),
+            'digests' => $user->digests()->get()->map(fn (Digest $digest) => [
+                'id' => $digest->id,
+                'name' => $digest->name,
+                'frequency' => $digest->frequency,
+                'weekday' => $digest->weekday,
+                'hour' => $digest->hour,
+                'tags' => $digest->tags,
+                'ai_summary' => $digest->ai_summary,
+                'enabled' => $digest->enabled,
+            ])->all(),
+            'max' => Digest::MAX_PER_USER,
+            // The account's time zone, in which the digest times are read
+            'timezone' => $settings->timezone(),
             'available_tags' => $this->userTags(),
-            'ai_summary' => $settings->digestAiSummary(),
             'ai_ready' => $settings->hasAiProvider() && $this->planNote('ai', '') === null,
             // The upgrade note when the user's plan has no digest
             'upgrade' => $this->planNote('digest', Plan::digestMessage()),
-            'email_verified' => $user instanceof User && $user->email !== null && $user->email_verified_at !== null,
+            'email_verified' => $user->email !== null && $user->email_verified_at !== null,
         ];
     }
 
@@ -600,6 +680,27 @@ class SettingsController extends Controller
             'color' => $userFeed->color,
             'hidden' => $userFeed->hidden,
         ])->all();
+    }
+
+    /**
+     * Take tags that no feed has any more out of the user's digests. A digest that had tags and has none left is
+     * switched off, since it would otherwise start listing all feeds.
+     * @param string[] $remainingTags
+     */
+    protected function pruneDigestTags(User $user, array $remainingTags): void
+    {
+        foreach ($user->digests()->get() as $digest) {
+            $tags = array_values(array_intersect($digest->tags, $remainingTags));
+            if ($tags === $digest->tags) {
+                continue;
+            }
+            $digest->tags = $tags;
+            if ($tags === [] && $digest->enabled) {
+                $digest->enabled = false;
+                $digest->schedule_saved_at = Carbon::now();
+            }
+            $digest->save();
+        }
     }
 
     /**

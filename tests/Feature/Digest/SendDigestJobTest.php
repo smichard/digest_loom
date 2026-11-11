@@ -6,6 +6,7 @@ use App\Config\AppSettings;
 use App\Jobs\SendDigestJob;
 use App\Mail\DigestMail;
 use App\Limits\Quota;
+use App\Models\Digest;
 use App\Models\DigestDelivery;
 use App\Models\Feed;
 use App\Models\Post;
@@ -31,6 +32,8 @@ final class SendDigestJobTest extends TestCase
 
     protected User $user;
 
+    protected Digest $digest;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -38,7 +41,8 @@ final class SendDigestJobTest extends TestCase
         Mail::fake();
         Carbon::setTestNow(Carbon::parse('2026-11-01 12:00', 'UTC'));
         $this->user = User::factory()->create(['email' => 'dana@example.org', 'email_verified_at' => now()]);
-        $this->configure();
+        (new AppSettings($this->user))->save(['timezone' => 'Europe/Berlin']);
+        $this->digest = $this->user->digests()->create(['name' => 'Morning', 'frequency' => 'daily', 'hour' => 7, 'tags' => [], 'enabled' => true]);
     }
 
     protected function tearDown(): void
@@ -47,14 +51,15 @@ final class SendDigestJobTest extends TestCase
         parent::tearDown();
     }
 
-    protected function configure(array $settings = []): void
+    /**
+     * Change the digest, and save settings (the AI provider, for example) of the user.
+     * @param array<string, mixed> $digest
+     * @param array<string, string|null> $settings
+     */
+    protected function configure(array $digest = [], array $settings = []): void
     {
-        (new AppSettings($this->user))->save(array_merge([
-            'digest_enabled' => '1',
-            'digest_frequency' => 'daily',
-            'digest_hour' => '7',
-            'digest_timezone' => 'Europe/Berlin',
-        ], $settings));
+        $this->digest->update($digest);
+        (new AppSettings($this->user))->save($settings);
     }
 
     protected function follow(array $tags = ['news'], bool $hidden = false, string $name = 'Tech News'): Feed
@@ -82,7 +87,7 @@ final class SendDigestJobTest extends TestCase
 
     protected function delivery(string $periodStart = self::DUE, string $status = DigestDelivery::PENDING): DigestDelivery
     {
-        return $this->user->digestDeliveries()->create(['period_start' => Carbon::parse($periodStart, 'UTC'), 'status' => $status]);
+        return $this->digest->deliveries()->create(['user_id' => $this->user->id, 'period_start' => Carbon::parse($periodStart, 'UTC'), 'status' => $status]);
     }
 
     protected function runJob(DigestDelivery $delivery): void
@@ -132,7 +137,7 @@ final class SendDigestJobTest extends TestCase
 
     public function test_scope_by_tag(): void
     {
-        $this->configure(['digest_tags' => json_encode(['news'])]);
+        $this->configure(['tags' => ['news']]);
         $this->newPost($this->follow(['news']), 10, ['title' => 'From news']);
         $this->newPost($this->follow(['tech']), 10, ['title' => 'From tech']);
         // A hidden feed with the tag is on the tag page, so it is in the digest too
@@ -145,7 +150,7 @@ final class SendDigestJobTest extends TestCase
 
     public function test_several_tags_list_each_feed_once(): void
     {
-        $this->configure(['digest_tags' => json_encode(['news', 'tech'])]);
+        $this->configure(['tags' => ['news', 'tech']]);
         $this->newPost($this->follow(['news', 'tech']), 10, ['title' => 'In both']);
         $this->newPost($this->follow(['tech']), 10, ['title' => 'Only tech']);
         $this->newPost($this->follow(['other']), 10, ['title' => 'Other']);
@@ -191,7 +196,7 @@ final class SendDigestJobTest extends TestCase
         $this->assertSame('Post number 1 of the day', $mail->items[0]['title']);
         $this->assertSame('Post number 30 of the day', $mail->items[29]['title']);
         $this->assertSame(15, $mail->more);
-        $mail->assertHasSubject('Your daily digest: 45 new posts');
+        $mail->assertHasSubject('DigestLoom — Morning: 45 new posts');
         $mail->assertSeeInHtml('<a href="https://digest.example/" style="color: #374151;">and 15 more</a>', false);
         $this->assertSame(30, $this->user->digestDeliveries()->sole()->item_count);
     }
@@ -221,7 +226,7 @@ final class SendDigestJobTest extends TestCase
 
     public function test_first_weekly_digest_covers_one_week(): void
     {
-        $this->configure(['digest_frequency' => 'weekly', 'digest_weekday' => '1']);
+        $this->configure(['frequency' => 'weekly', 'weekday' => 1]);
         $feed = $this->follow();
         $this->newPost($feed, 6 * 24 * 60, ['title' => 'Within the week']);
         $this->newPost($feed, 8 * 24 * 60, ['title' => 'The week before']);
@@ -230,7 +235,7 @@ final class SendDigestJobTest extends TestCase
 
         $mail = $this->sentMail();
         $this->assertSame(['Within the week'], $this->titles($mail));
-        $mail->assertHasSubject('Your weekly digest: 1 new post');
+        $mail->assertHasSubject('DigestLoom — Morning: 1 new post');
     }
 
     public function test_posts_after_the_due_time_wait_for_the_next_digest(): void
@@ -319,11 +324,51 @@ final class SendDigestJobTest extends TestCase
         $this->assertSame(DigestDelivery::SENT, $delivery->refresh()->status);
     }
 
+    public function test_each_digest_has_its_own_previous_send_tags_and_summary(): void
+    {
+        $news = $this->follow(['news'], name: 'News Feed');
+        $tech = $this->follow(['tech'], name: 'Tech Feed');
+        $this->newPost($news, 30, ['title' => 'News post']);
+        $this->newPost($tech, 30, ['title' => 'Old tech post']);
+        $this->newPost($tech, 5, ['title' => 'New tech post']);
+        $this->configure(['tags' => ['news']]);
+        $weekend = $this->user->digests()->create(['name' => 'Weekend', 'frequency' => 'daily', 'hour' => 7, 'tags' => ['tech'], 'enabled' => true]);
+        // This digest was sent 20 minutes before the due time, so only newer posts are new for it; the other one was never sent
+        $weekend->deliveries()->create(['user_id' => $this->user->id, 'period_start' => Carbon::parse(self::DUE, 'UTC')->subMinutes(20), 'status' => DigestDelivery::SENT]);
+
+        $this->runJob($this->delivery());
+        $this->assertSame(['News post'], $this->titles($this->sentMail()));
+
+        Mail::fake();
+        $delivery = $weekend->deliveries()->create(['user_id' => $this->user->id, 'period_start' => Carbon::parse(self::DUE, 'UTC'), 'status' => DigestDelivery::PENDING]);
+        $this->runJob($delivery);
+        $this->assertSame(['New tech post'], $this->titles($this->sentMail()));
+        $this->sentMail()->assertHasSubject('DigestLoom — Weekend: 1 new post');
+    }
+
+    public function test_the_summary_is_written_only_for_the_digest_that_asks_for_it(): void
+    {
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => 'The overview.']]]])]);
+        $feed = $this->follow();
+        $this->newPost($feed, 30, ['title' => 'A post']);
+        $this->configure(['ai_summary' => true], ['ai_provider' => 'openai', 'ai_model' => 'gpt-test', 'ai_api_key' => 'sk-1']);
+        $plain = $this->user->digests()->create(['name' => 'Plain', 'frequency' => 'daily', 'hour' => 7, 'tags' => [], 'ai_summary' => false, 'enabled' => true]);
+
+        $withSummary = $this->delivery();
+        $this->runJob($withSummary);
+        $withoutSummary = $plain->deliveries()->create(['user_id' => $this->user->id, 'period_start' => Carbon::parse(self::DUE, 'UTC'), 'status' => DigestDelivery::PENDING]);
+        $this->runJob($withoutSummary);
+
+        $this->assertTrue($withSummary->fresh()->summary_included);
+        $this->assertFalse($withoutSummary->fresh()->summary_included);
+        Http::assertSentCount(1);
+    }
+
     public function test_digest_turned_off_after_queueing_sends_nothing(): void
     {
         $this->newPost($this->follow(), 10);
         $delivery = $this->delivery();
-        $this->configure(['digest_enabled' => '0']);
+        $this->configure(['enabled' => false]);
 
         $this->runJob($delivery);
 
@@ -393,7 +438,7 @@ final class SendDigestJobTest extends TestCase
 
     protected function withSummary(string $reply = 'A short overview.', int $status = 200): void
     {
-        $this->configure(['digest_ai_summary' => '1', 'ai_provider' => 'openai', 'ai_model' => 'gpt-test', 'ai_api_key' => 'sk-1']);
+        $this->configure(['ai_summary' => true], ['ai_provider' => 'openai', 'ai_model' => 'gpt-test', 'ai_api_key' => 'sk-1']);
         Http::fake(['https://api.openai.com/v1/chat/completions' => $status === 200
             ? Http::response(['choices' => [['message' => ['content' => $reply]]]])
             : Http::response('{"error":"down"}', $status)]);
@@ -468,7 +513,7 @@ final class SendDigestJobTest extends TestCase
     public function test_no_summary_requested_without_the_switch(): void
     {
         $this->withSummary();
-        $this->configure(['digest_ai_summary' => '0']);
+        $this->configure(['ai_summary' => false]);
         $this->newPost($this->follow(), 10);
 
         $this->runJob($this->delivery());
@@ -480,7 +525,7 @@ final class SendDigestJobTest extends TestCase
     public function test_provider_removed_since_saving_uses_no_generation(): void
     {
         $this->withSummary();
-        $this->configure(['ai_api_key' => null]);
+        $this->configure([], ['ai_api_key' => null]);
         $this->newPost($this->follow(), 10);
         $left = app(Quota::class)->generationsLeft($this->user);
 

@@ -208,20 +208,37 @@ final class DataExportTest extends TestCase
         $this->get('/settings/account/export')->assertOk();
     }
 
-    public function test_digest_settings_and_deliveries(): void
+    public function test_digests_time_zone_and_deliveries(): void
     {
         $user = $this->actingAsUser();
-        (new AppSettings($user))->save(['digest_enabled' => '1', 'digest_frequency' => 'weekly', 'digest_tags' => '["news"]']);
-        $user->digestDeliveries()->create(['period_start' => Carbon::parse('2026-11-09 06:00', 'UTC'), 'status' => 'sent', 'item_count' => 12, 'summary_included' => true, 'sent_at' => Carbon::parse('2026-11-09 06:01:30', 'UTC')]);
-        $user->digestDeliveries()->create(['period_start' => Carbon::parse('2026-11-02 06:00', 'UTC'), 'status' => 'skipped_empty']);
-        User::factory()->create()->digestDeliveries()->create(['period_start' => Carbon::parse('2026-11-09 06:00', 'UTC'), 'status' => 'sent']);
+        (new AppSettings($user))->save(['timezone' => 'Europe/Berlin']);
+        $weekly = $user->digests()->create(['name' => 'Weekly', 'frequency' => 'weekly', 'weekday' => 6, 'hour' => 9, 'tags' => ['news'], 'ai_summary' => true]);
+        $daily = $user->digests()->create(['name' => 'Daily', 'hour' => 18, 'tags' => [], 'enabled' => false]);
+        $weekly->deliveries()->create(['user_id' => $user->id, 'period_start' => Carbon::parse('2026-11-09 06:00', 'UTC'), 'status' => 'sent', 'item_count' => 12, 'summary_included' => true, 'sent_at' => Carbon::parse('2026-11-09 06:01:30', 'UTC')]);
+        $daily->deliveries()->create(['user_id' => $user->id, 'period_start' => Carbon::parse('2026-11-09 06:00', 'UTC'), 'status' => 'skipped_empty']);
+        $other = User::factory()->create();
+        $other->digests()->create(['name' => 'Other', 'tags' => []])->deliveries()->create(['user_id' => $other->id, 'period_start' => Carbon::parse('2026-11-09 06:00', 'UTC'), 'status' => 'sent']);
 
         $export = $this->export();
 
-        $this->assertEquals(['digest_enabled' => '1', 'digest_frequency' => 'weekly', 'digest_tags' => '["news"]'], $export['settings']);
+        $this->assertEquals(['timezone' => 'Europe/Berlin'], $export['settings']);
         $this->assertEquals([
-            ['period_start' => '2026-11-02T06:00:00+00:00', 'status' => 'skipped_empty', 'item_count' => 0, 'summary_included' => false, 'sent_at' => null],
-            ['period_start' => '2026-11-09T06:00:00+00:00', 'status' => 'sent', 'item_count' => 12, 'summary_included' => true, 'sent_at' => '2026-11-09T06:01:30+00:00'],
+            ['name' => 'Weekly', 'frequency' => 'weekly', 'weekday' => 6, 'hour' => 9, 'tags' => ['news'], 'ai_summary' => true, 'enabled' => true],
+            ['name' => 'Daily', 'frequency' => 'daily', 'weekday' => 1, 'hour' => 18, 'tags' => [], 'ai_summary' => false, 'enabled' => false],
+        ], $export['digests']);
+        $this->assertEquals([
+            ['digest' => 'Weekly', 'period_start' => '2026-11-09T06:00:00+00:00', 'status' => 'sent', 'item_count' => 12, 'summary_included' => true, 'sent_at' => '2026-11-09T06:01:30+00:00'],
+            ['digest' => 'Daily', 'period_start' => '2026-11-09T06:00:00+00:00', 'status' => 'skipped_empty', 'item_count' => 0, 'summary_included' => false, 'sent_at' => null],
         ], $export['digest_deliveries']);
+    }
+
+    public function test_a_user_without_digests_exports_empty_lists(): void
+    {
+        $this->actingAsUser();
+
+        $export = $this->export();
+
+        $this->assertSame([], $export['digests']);
+        $this->assertSame([], $export['digest_deliveries']);
     }
 }

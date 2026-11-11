@@ -39,8 +39,8 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth', 
 // The digest's unsubscribe link checks its own signature, so it works without a session and, for mail clients'
 // one-click POST, without a CSRF token
 Route::middleware('throttle:read')->group(function () {
-    Route::get('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'show'])->whereNumber('user')->name('digest.unsubscribe');
-    Route::post('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'unsubscribe'])->whereNumber('user')->withoutMiddleware(PreventRequestForgery::class);
+    Route::get('/digest/unsubscribe/{user}/{digest?}', [DigestUnsubscribeController::class, 'show'])->whereNumber(['user', 'digest'])->name('digest.unsubscribe');
+    Route::post('/digest/unsubscribe/{user}/{digest?}', [DigestUnsubscribeController::class, 'unsubscribe'])->whereNumber(['user', 'digest'])->withoutMiddleware(PreventRequestForgery::class);
 });
 
 // The newsletter's confirmation and unsubscribe links are used by recipients, who have no session. The unsubscribe
@@ -102,6 +102,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::post('/settings/account/feed-token', [AccountController::class, 'regenerateFeedToken']);
         Route::delete('/settings/account', [AccountController::class, 'destroy']);
         Route::put('/settings/account/email', [AccountEmailController::class, 'update']);
+        Route::put('/settings/account/timezone', [AccountController::class, 'updateTimezone']);
         Route::post('/settings/account/email/{token}', [AccountEmailController::class, 'confirm']);
         Route::put('/settings', [SettingsController::class, 'update']);
         Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);

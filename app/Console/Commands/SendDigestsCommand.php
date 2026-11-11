@@ -7,6 +7,7 @@ use App\Config\AppSettings;
 use App\Digest\Digests;
 use App\Digest\DigestSchedule;
 use App\Jobs\SendDigestJob;
+use App\Models\Digest;
 use App\Models\DigestDelivery;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -32,8 +33,8 @@ class SendDigestsCommand extends Command
     protected $description = 'Queue the email digests that are due';
 
     /**
-     * Insert a pending delivery for each user whose latest due time has none yet, and queue it. The unique
-     * (user_id, period_start) lets only one of two overlapping runs queue a period.
+     * Insert a pending delivery for each enabled digest whose latest due time has none yet, and queue it. The
+     * unique (digest_id, period_start) lets only one of two overlapping runs queue a period.
      */
     public function handle(): int
     {
@@ -45,16 +46,22 @@ class SendDigestsCommand extends Command
         $now = now();
         $queued = 0;
         $users = User::query()
-            ->whereHas('settings', fn (Builder $settings) => $settings->where('key', 'digest_enabled')->where('value', '1'))
+            ->whereHas('digests', fn (Builder $digests) => $digests->where('enabled', true))
             ->whereNotNull('email')
             ->whereNotNull('email_verified_at')
-            // Suspended accounts get no digest; their settings stay for an unsuspension
+            // Suspended accounts get no digest; their digests stay for an unsuspension
             ->whereNull('suspended_at');
 
         $users->orderBy('id')->each(function (User $user) use ($now, &$queued): void {
-            // A plan without the digest (billing's free plan) sends none, but keeps the settings for an upgrade
-            if (Entitlements::for($user)->has('digest') && $this->queueDue($user, $now)) {
-                $queued++;
+            // A plan without the digest (billing's free plan) sends none, but keeps the digests for an upgrade
+            if (!Entitlements::for($user)->has('digest')) {
+                return;
+            }
+            $settings = new AppSettings($user);
+            foreach ($user->digests()->where('enabled', true)->get() as $digest) {
+                if ($this->queueDue($digest, $settings, $now)) {
+                    $queued++;
+                }
             }
         });
 
@@ -63,22 +70,22 @@ class SendDigestsCommand extends Command
     }
 
     /**
-     * Queue the user's latest due period unless it is already queued or was due before the settings were saved.
+     * Queue the digest's latest due period unless it is already queued or was due before the digest's schedule or
+     * the account time zone was last saved: a change takes effect with the next due time, so a changed zone never
+     * sends for a time that passed in the old one.
      */
-    protected function queueDue(User $user, CarbonInterface $now): bool
+    protected function queueDue(Digest $digest, AppSettings $settings, CarbonInterface $now): bool
     {
-        $settings = new AppSettings($user);
-        $due = DigestSchedule::latestDue($settings->digestFrequency(), $settings->digestWeekday(), $settings->digestHour(), $settings->digestTimezone(), $now);
+        $due = DigestSchedule::latestDue($digest->frequency, $digest->weekday, $digest->hour, $settings->timezone(), $now);
 
-        // Settings saved after this due time take effect with the next one
-        $savedAt = $settings->digestSavedAt();
+        $savedAt = collect([$digest->schedule_saved_at, $settings->timezoneSavedAt()])->filter()->max();
         if ($savedAt !== null && $due->lessThan($savedAt)) {
             return false;
         }
 
         try {
             // Its own transaction, a savepoint inside another, so PostgreSQL can go on after the unique violation
-            $delivery = DB::transaction(fn () => $user->digestDeliveries()->create(['period_start' => $due, 'status' => DigestDelivery::PENDING]));
+            $delivery = DB::transaction(fn () => $digest->deliveries()->create(['user_id' => $digest->user_id, 'period_start' => $due, 'status' => DigestDelivery::PENDING]));
         } catch (UniqueConstraintViolationException) {
             return false;
         }

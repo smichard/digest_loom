@@ -122,6 +122,18 @@ class User extends Authenticatable
     }
 
     /**
+     * The user's digests, in the order they were created.
+     * @return HasMany<Digest, $this>
+     */
+    public function digests(): HasMany
+    {
+        $digests = $this->hasMany(Digest::class);
+        $digests->getQuery()->orderBy('id');
+
+        return $digests;
+    }
+
+    /**
      * @return HasMany<DigestDelivery, $this>
      */
     public function digestDeliveries(): HasMany

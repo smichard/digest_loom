@@ -7,12 +7,13 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 
 /**
- * A user's digest of new posts. SendDigestJob sends it right away (sendNow), so the delivery is only marked sent
+ * One of a user's digests of new posts. SendDigestJob sends it right away (sendNow), so the delivery is only marked sent
  * once the mailer accepted it.
  */
 class DigestMail extends AccountMail
 {
     /**
+     * @param string $name The digest's name, in the subject and heading
      * @param string $frequency "daily" or "weekly"
      * @param array<int, array{title: string, url: string|null, feed: string, date: string, description: string}> $items Newest first
      * @param int $more Posts of the period beyond the listed ones
@@ -20,6 +21,7 @@ class DigestMail extends AccountMail
      * @param string|null $summary The AI overview, plain text
      */
     public function __construct(
+        public string $name,
         public string $frequency,
         public array $items,
         public string $unsubscribeUrl,
@@ -32,7 +34,7 @@ class DigestMail extends AccountMail
     {
         $count = count($this->items) + $this->more;
 
-        return new Envelope(subject: "Your {$this->frequency} digest: {$count} new " . ($count === 1 ? 'post' : 'posts'));
+        return new Envelope(subject: config('app.name') . " — {$this->name}: {$count} new " . ($count === 1 ? 'post' : 'posts'));
     }
 
     /**

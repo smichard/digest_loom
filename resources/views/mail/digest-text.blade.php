@@ -1,6 +1,8 @@
 @extends('mail.layout-text')
 
 @section('content')
+{{ $name }}
+
 @if ($summary !== null)
 {{ $summary }}
 
@@ -24,6 +26,6 @@ Open {{ config('app.name') }}: {{ $appUrl }}
 @endsection
 
 @section('reason')
-You're getting this email because you turned on the {{ $frequency }} digest. Change it in the Digest menu: {{ $settingsUrl }}
+You're getting this email because you turned on the {{ $frequency }} digest “{{ $name }}”. Change it in the Digest menu: {{ $settingsUrl }}
 Unsubscribe: {{ $unsubscribeUrl }}
 @endsection

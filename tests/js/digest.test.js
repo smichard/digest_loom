@@ -1,72 +1,145 @@
 import {describe, expect, test} from 'vitest';
-import {browserTimeZone, digestFormFrom, digestPayload, hourLabel, NO_TAGS_CHOSEN} from '../../resources/js/digest.js';
+import {
+    browserTimeZone, canAddDigest, chosenTags, digestErrors, digestPayload, digestRowsFrom, hourLabel, newDigestRow, tagSelectKeyAction, toggleTag,
+} from '../../resources/js/digest.js';
 
 function digest(overrides = {}) {
     return {
-        enabled: false,
-        frequency: 'daily',
-        weekday: 1,
-        hour: 7,
-        timezone: null,
-        timezones: ['UTC', 'Europe/Berlin', 'America/New_York'],
-        tags: [],
-        available_tags: ['news', 'tech'],
-        ai_summary: false,
+        digests: [
+            {id: 4, name: 'Morning', frequency: 'daily', weekday: 1, hour: 7, tags: ['news'], ai_summary: true, enabled: true},
+            {id: 9, name: 'Weekend', frequency: 'weekly', weekday: 6, hour: 9, tags: [], ai_summary: false, enabled: false},
+        ],
+        max: 10,
+        timezone: 'Europe/Berlin',
+        available_tags: ['news', 'tech', 'animals'],
         ai_ready: true,
         email_verified: true,
         ...overrides,
     };
 }
 
-describe('digestFormFrom', () => {
-    test('suggests the browser time zone until one is saved', () => {
-        expect(digestFormFrom(digest(), 'Europe/Berlin').timezone).toBe('Europe/Berlin');
-        expect(digestFormFrom(digest({timezone: 'America/New_York'}), 'Europe/Berlin').timezone).toBe('America/New_York');
+describe('digestRowsFrom', () => {
+    test('makes one editable row per saved digest with its own key', () => {
+        const rows = digestRowsFrom(digest());
+
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toMatchObject({id: 4, name: 'Morning', frequency: 'daily', hour: 7, tags: ['news'], aiSummary: true, enabled: true});
+        expect(rows[1]).toMatchObject({id: 9, weekday: 6, enabled: false});
+        expect(rows[0].key).not.toBe(rows[1].key);
     });
 
-    test('falls back to UTC for a browser time zone the server does not know', () => {
-        expect(digestFormFrom(digest(), 'Mars/Olympus').timezone).toBe('UTC');
-        expect(digestFormFrom(digest(), '').timezone).toBe('UTC');
-    });
+    test('copies the tags, so editing a row leaves the server values alone', () => {
+        const source = digest();
+        digestRowsFrom(source)[0].tags.push('tech');
 
-    test('saved tags select the tag scope', () => {
-        expect(digestFormFrom(digest(), 'UTC')).toMatchObject({scope: 'home', tags: []});
-        expect(digestFormFrom(digest({tags: ['news']}), 'UTC')).toMatchObject({scope: 'tags', tags: ['news']});
+        expect(source.digests[0].tags).toEqual(['news']);
     });
 
     test('the summary is off while the AI provider is not set up', () => {
-        expect(digestFormFrom(digest({ai_summary: true}), 'UTC').aiSummary).toBe(true);
-        expect(digestFormFrom(digest({ai_summary: true, ai_ready: false}), 'UTC').aiSummary).toBe(false);
+        expect(digestRowsFrom(digest())[0].aiSummary).toBe(true);
+        expect(digestRowsFrom(digest({ai_ready: false}))[0].aiSummary).toBe(false);
+    });
+
+    test('no digests, no rows', () => {
+        expect(digestRowsFrom(digest({digests: []}))).toEqual([]);
+    });
+});
+
+describe('adding and deleting rows', () => {
+    test('a new row has the defaults and no id', () => {
+        expect(newDigestRow()).toMatchObject({id: null, name: '', frequency: 'daily', weekday: 1, hour: 7, tags: [], aiSummary: false, enabled: true});
+    });
+
+    test('rows can be added up to the limit', () => {
+        const rows = Array.from({length: 9}, () => newDigestRow());
+        expect(canAddDigest(rows, 10)).toBe(true);
+
+        rows.push(newDigestRow());
+        expect(canAddDigest(rows, 10)).toBe(false);
+        expect(canAddDigest([], 10)).toBe(true);
     });
 });
 
 describe('digestPayload', () => {
-    test('sends the home scope without tags', () => {
-        const form = {...digestFormFrom(digest(), 'Europe/Berlin'), enabled: true, tags: ['news']};
+    test('sends every row, new ones without an id', () => {
+        const rows = [...digestRowsFrom(digest()), {...newDigestRow(), name: '  Evening '}];
 
-        expect(digestPayload(form, digest())).toEqual({
-            body: {enabled: true, frequency: 'daily', weekday: 1, hour: 7, timezone: 'Europe/Berlin', tags: [], ai_summary: false},
-            error: '',
+        expect(digestPayload(rows, digest()).digests).toEqual([
+            {id: 4, name: 'Morning', frequency: 'daily', weekday: 1, hour: 7, tags: ['news'], ai_summary: true, enabled: true},
+            {id: 9, name: 'Weekend', frequency: 'weekly', weekday: 6, hour: 9, tags: [], ai_summary: false, enabled: false},
+            {id: null, name: 'Evening', frequency: 'daily', weekday: 1, hour: 7, tags: [], ai_summary: false, enabled: true},
+        ]);
+    });
+
+    test('a deleted row is not sent, and no rows is a valid save', () => {
+        const rows = digestRowsFrom(digest());
+        rows.splice(0, 1);
+
+        expect(digestPayload(rows, digest()).digests.map(row => row.id)).toEqual([9]);
+        expect(digestPayload([], digest())).toEqual({digests: []});
+    });
+
+    test('sends the chosen tags in feed order and drops tags no feed has any more', () => {
+        const rows = digestRowsFrom(digest());
+        rows[0].tags = ['gone', 'tech', 'news'];
+
+        expect(digestPayload(rows, digest()).digests[0].tags).toEqual(['news', 'tech']);
+    });
+
+    test('never asks for a summary the provider cannot write', () => {
+        const rows = digestRowsFrom(digest());
+        rows[0].aiSummary = true;
+
+        expect(digestPayload(rows, digest({ai_ready: false})).digests[0].ai_summary).toBe(false);
+    });
+});
+
+describe('digestErrors', () => {
+    test('maps the first message of each field to its row', () => {
+        const data = {errors: {
+            'digests.0.name': ['This name is already used.', 'second'],
+            'digests.2.name': ['A name is required.'],
+            'digests.2.tags.1': ['Choose tags of your feeds.'],
+            'digests.2.enabled': ['The digest is part of Pro.'],
+        }};
+
+        expect(digestErrors(data)).toEqual({
+            rows: {
+                0: {name: 'This name is already used.'},
+                2: {name: 'A name is required.', tags: 'Choose tags of your feeds.', enabled: 'The digest is part of Pro.'},
+            },
+            table: '',
         });
     });
 
-    test('sends the chosen tags in feed order', () => {
-        const form = {...digestFormFrom(digest(), 'UTC'), scope: 'tags', tags: ['tech', 'news']};
-
-        expect(digestPayload(form, digest()).body.tags).toEqual(['news', 'tech']);
+    test('keeps the message about the table itself apart', () => {
+        expect(digestErrors({errors: {digests: ['You can have at most 10 digests.']}})).toEqual({rows: {}, table: 'You can have at most 10 digests.'});
     });
 
-    test('the tag scope needs a tag', () => {
-        const form = {...digestFormFrom(digest(), 'UTC'), scope: 'tags', tags: []};
+    test('no errors, or no body', () => {
+        expect(digestErrors({})).toEqual({rows: {}, table: ''});
+        expect(digestErrors(null)).toEqual({rows: {}, table: ''});
+    });
+});
 
-        expect(digestPayload(form, digest())).toEqual({body: null, error: NO_TAGS_CHOSEN});
+describe('tag selection', () => {
+    const available = ['news', 'tech', 'animals'];
+
+    test('toggling adds a tag in the order of the feeds and removes it again', () => {
+        expect(toggleTag(['animals'], 'news', available)).toEqual(['news', 'animals']);
+        expect(toggleTag(['news', 'animals'], 'news', available)).toEqual(['animals']);
+        expect(toggleTag([], 'tech', available)).toEqual(['tech']);
     });
 
-    test('never asks for a summary without an AI provider', () => {
-        const form = {...digestFormFrom(digest(), 'UTC'), aiSummary: true};
+    test('chips show only tags the user still has', () => {
+        expect(chosenTags(['animals', 'gone', 'news'], available)).toEqual(['news', 'animals']);
+    });
 
-        expect(digestPayload(form, digest({ai_ready: false})).body.ai_summary).toBe(false);
-        expect(digestPayload(form, digest()).body.ai_summary).toBe(true);
+    test('escape closes an open list and leaves other keys to the browser', () => {
+        expect(tagSelectKeyAction('Escape', true)).toBe('close');
+        expect(tagSelectKeyAction('Escape', false)).toBeNull();
+        expect(tagSelectKeyAction(' ', true)).toBeNull();
+        expect(tagSelectKeyAction('Tab', true)).toBeNull();
     });
 });
 

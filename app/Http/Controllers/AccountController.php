@@ -6,6 +6,7 @@ use App\Auth\AccountDeleter;
 use App\Billing\Billing;
 use App\Billing\BillingException;
 use App\Config\AppSettings;
+use App\Models\Digest;
 use App\Models\DigestDelivery;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
@@ -17,13 +18,16 @@ use App\Models\StarredPost;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserFeed;
+use DateTimeZone;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -46,7 +50,23 @@ class AccountController extends Controller
     }
 
     /**
-     * Download a copy of the signed-in user's data as JSON, including the digest settings, the history of sent
+     * Save the account's time zone, which every digest time is read in.
+     */
+    public function updateTimezone(Request $request, AppSettings $settings): Response
+    {
+        $data = $request->validate([
+            'timezone' => ['required', 'string', Rule::in(DateTimeZone::listIdentifiers())],
+        ], [
+            'timezone.in' => 'Choose a time zone from the list.',
+        ]);
+
+        $settings->save(['timezone' => $data['timezone']]);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Download a copy of the signed-in user's data as JSON, including the digests, the history of sent
      * digests, the subscription and the newsletter. Secrets (the AI API key, the feed token, sign-in and
      * session tokens) and image files are not part of it. The quotas keep it small enough to build in memory.
      */
@@ -89,7 +109,17 @@ class AccountController extends Controller
                 ])->all(),
             ])->all(),
             'settings' => (object) $settings->exportable(),
-            'digest_deliveries' => $user->digestDeliveries()->orderBy('period_start')->get()->map(fn (DigestDelivery $delivery) => [
+            'digests' => $user->digests()->get()->map(fn (Digest $digest) => [
+                'name' => $digest->name,
+                'frequency' => $digest->frequency,
+                'weekday' => $digest->weekday,
+                'hour' => $digest->hour,
+                'tags' => $digest->tags,
+                'ai_summary' => $digest->ai_summary,
+                'enabled' => $digest->enabled,
+            ])->all(),
+            'digest_deliveries' => $user->digestDeliveries()->with('digest')->orderBy('period_start')->orderBy('id')->get()->map(fn (DigestDelivery $delivery) => [
+                'digest' => $delivery->digest?->name,
                 'period_start' => $delivery->period_start->toIso8601String(),
                 'status' => $delivery->status,
                 'item_count' => $delivery->item_count,

@@ -28,9 +28,9 @@ final class DigestMailTest extends TestCase
 
     public function test_items_link_to_their_posts_with_feed_date_and_description(): void
     {
-        $mail = new DigestMail('daily', [$this->item(), $this->item(['title' => 'No link', 'url' => null, 'description' => ''])], self::UNSUBSCRIBE);
+        $mail = new DigestMail('Morning Briefing', 'daily', [$this->item(), $this->item(['title' => 'No link', 'url' => null, 'description' => ''])], self::UNSUBSCRIBE);
 
-        $mail->assertHasSubject('Your daily digest: 2 new posts')
+        $mail->assertHasSubject('DigestLoom — Morning Briefing: 2 new posts')
             ->assertSeeInHtml('<a href="https://example.com/kernel?a=1&amp;b=2" style="color: #111827;">Kernel 7.0 &amp; friends</a>', false)
             ->assertSeeInHtml('Tech News · Mon 9 Nov, 06:30', false)
             ->assertSeeInHtml('What changed in the new kernel.')
@@ -42,14 +42,16 @@ final class DigestMailTest extends TestCase
 
     public function test_links_to_the_app_and_the_digest_menu_on_app_url(): void
     {
-        $mail = new DigestMail('weekly', [$this->item()], self::UNSUBSCRIBE, 15);
+        $mail = new DigestMail('Weekend & Reads', 'weekly', [$this->item()], self::UNSUBSCRIBE, 15);
 
-        $mail->assertHasSubject('Your weekly digest: 16 new posts')
+        $mail->assertHasSubject('DigestLoom — Weekend & Reads: 16 new posts')
             ->assertSeeInHtml('href="https://digest.example/rss/" style="color: #374151;">and 15 more</a>', false)
             ->assertSeeInHtml('href="https://digest.example/rss/" style="display: inline-block;', false)
             ->assertSeeInHtml('Open DigestLoom')
             ->assertSeeInHtml('<a href="https://digest.example/rss/settings/digest" style="color: #6b7280;">Change it in the Digest menu</a>', false)
-            ->assertSeeInHtml("because you turned on the weekly digest", false)
+            ->assertSeeInHtml('<h1 style="margin: 0 0 20px; font-size: 20px;">Weekend &amp; Reads</h1>', false)
+            ->assertSeeInHtml("because you turned on the weekly digest “Weekend &amp; Reads”", false)
+            ->assertSeeInText("Weekend & Reads\n\n", false)
             ->assertSeeInText('and 15 more: https://digest.example/rss/')
             ->assertSeeInText('Change it in the Digest menu: https://digest.example/rss/settings/digest')
             ->assertSeeInHtml('<a href="' . self::UNSUBSCRIBE . '" style="color: #6b7280;">unsubscribe</a>', false)
@@ -58,12 +60,12 @@ final class DigestMailTest extends TestCase
 
     public function test_single_post_subject(): void
     {
-        (new DigestMail('daily', [$this->item()], self::UNSUBSCRIBE))->assertHasSubject('Your daily digest: 1 new post');
+        (new DigestMail('Morning Briefing', 'daily', [$this->item()], self::UNSUBSCRIBE))->assertHasSubject('DigestLoom — Morning Briefing: 1 new post');
     }
 
     public function test_loads_no_remote_resources(): void
     {
-        $html = (new DigestMail('daily', [$this->item()], self::UNSUBSCRIBE, 3, 'A short overview.'))->render();
+        $html = (new DigestMail('Morning Briefing', 'daily', [$this->item()], self::UNSUBSCRIBE, 3, 'A short overview.'))->render();
 
         $this->assertStringNotContainsString('<img', $html);
         $this->assertStringNotContainsString('src=', $html);

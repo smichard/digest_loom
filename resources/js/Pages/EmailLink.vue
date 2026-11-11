@@ -18,7 +18,7 @@
             <!-- Only this form uses up the link, so mail scanners that open it don't -->
             <form v-else class="space-y-4" novalidate @submit.prevent="submit">
                 <p class="text-gray-700 dark:text-gray-400">
-                    {{ text.question }} <strong v-if="email" class="break-all text-black dark:text-gray-300">{{ email }}</strong>
+                    {{ text.question }} <strong v-if="email || subject" class="break-all text-black dark:text-gray-300">{{ email || subject }}</strong>
                 </p>
                 <button type="submit" :disabled="busy"
                         class="w-full rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
@@ -33,7 +33,7 @@
 
     const TEXTS = {
         email_change: {title: 'Confirm your email', question: 'Use this email for your account:', button: 'Confirm', back: 'settings/account', backLabel: 'Back to the settings'},
-        digest_unsubscribe: {title: 'Unsubscribe', question: 'Turn off your email digest?', button: 'Turn off digest', back: 'settings/digest', backLabel: 'Go to the digest settings'},
+        digest_unsubscribe: {title: 'Unsubscribe', question: 'Turn off this email digest:', button: 'Turn off digest', back: 'settings/digest', backLabel: 'Go to the digest settings'},
         // Newsletter recipients have no account here, so there is nowhere to go back to
         newsletter_confirm: {title: 'Confirm subscription', question: 'Receive this newsletter at', button: 'Confirm subscription', back: null},
         newsletter_unsubscribe: {title: 'Unsubscribe', question: 'Stop receiving this newsletter?', button: 'Unsubscribe', back: null},
@@ -48,6 +48,11 @@
                 default: 'email_change',
             },
             email: {
+                type: String,
+                default: null,
+            },
+            // What the link acts on besides an email address: the name of the digest to turn off
+            subject: {
                 type: String,
                 default: null,
             },
@@ -68,7 +73,9 @@
         },
         computed: {
             text() {
-                return TEXTS[this.purpose] || TEXTS.email_change;
+                const text = TEXTS[this.purpose] || TEXTS.email_change;
+                // A link from before digests had names turns off every digest
+                return this.purpose === 'digest_unsubscribe' && !this.subject ? {...text, question: 'Turn off all your email digests?'} : text;
             },
             failure() {
                 return this.message || this.error;

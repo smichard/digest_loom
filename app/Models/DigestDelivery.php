@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A user's digest of one period. Inserted as pending by rss:send-digests; the unique (user_id, period_start)
+ * One digest of one period. Inserted as pending by rss:send-digests; the unique (digest_id, period_start)
  * makes sure each period is queued and sent at most once.
  *
  * @property int $id
  * @property int $user_id
+ * @property int|null $digest_id
  * @property Carbon $period_start
  * @property string $status
  * @property int $item_count
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
+ * @property-read Digest|null $digest
  */
 class DigestDelivery extends Model
 {
@@ -28,7 +30,7 @@ class DigestDelivery extends Model
     public const string SKIPPED_EMPTY = 'skipped_empty';
     public const string FAILED = 'failed';
 
-    protected $fillable = ['user_id', 'period_start', 'status', 'item_count', 'summary_included', 'sent_at'];
+    protected $fillable = ['user_id', 'digest_id', 'period_start', 'status', 'item_count', 'summary_included', 'sent_at'];
 
     protected function casts(): array
     {
@@ -45,5 +47,13 @@ class DigestDelivery extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Digest, $this>
+     */
+    public function digest(): BelongsTo
+    {
+        return $this->belongsTo(Digest::class);
     }
 }

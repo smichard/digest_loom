@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test, vi} from 'vitest';
-import {deleteAccount} from '../../resources/js/account.js';
+import {accountTimezone, deleteAccount} from '../../resources/js/account.js';
 
 describe('deleteAccount', () => {
     afterEach(() => {
@@ -36,5 +36,22 @@ describe('deleteAccount', () => {
         vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
 
         expect(await deleteAccount('dana')).toBe('Deleting failed. Please try again.');
+    });
+});
+
+describe('accountTimezone', () => {
+    const account = timezone => ({timezone, timezones: ['UTC', 'Europe/Berlin', 'America/New_York']});
+
+    test('keeps the saved zone', () => {
+        expect(accountTimezone(account('America/New_York'), 'Europe/Berlin')).toBe('America/New_York');
+    });
+
+    test('suggests the browser zone until one is saved', () => {
+        expect(accountTimezone(account(null), 'Europe/Berlin')).toBe('Europe/Berlin');
+    });
+
+    test('falls back to UTC for a browser zone the server does not know', () => {
+        expect(accountTimezone(account(null), 'Mars/Olympus')).toBe('UTC');
+        expect(accountTimezone(account(null), '')).toBe('UTC');
     });
 });

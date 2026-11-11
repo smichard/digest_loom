@@ -7,6 +7,7 @@ use App\Jobs\GenerateShareTextJob;
 use App\Jobs\SendDigestJob;
 use App\Limits\Quota;
 use App\Mail\DigestMail;
+use App\Models\Digest;
 use App\Models\DigestDelivery;
 use App\Models\Feed;
 use App\Models\Post;
@@ -56,9 +57,9 @@ final class FeatureGatingTest extends TestCase
         $this->user->starredPosts()->create(['url' => $url, 'title' => 'Post', 'description' => '', 'published_at' => 1, 'thumbnail' => '', 'source' => '', 'feed' => ['name' => 'F'], 'feeds' => [], 'starred_at' => time()]);
     }
 
-    protected function enableDigest(): void
+    protected function enableDigest(array $attributes = []): Digest
     {
-        (new AppSettings($this->user))->save(['digest_enabled' => '1', 'digest_frequency' => 'daily', 'digest_hour' => '7', 'digest_timezone' => 'UTC']);
+        return $this->user->digests()->create(['name' => 'Digest', 'frequency' => 'daily', 'hour' => 7, 'tags' => [], 'enabled' => true, ...$attributes]);
     }
 
     public function test_share_on_free(): void
@@ -139,19 +140,19 @@ final class FeatureGatingTest extends TestCase
         $this->artisan('rss:send-digests')->expectsOutput('Queued 0 digest(s).')->assertSuccessful();
         Queue::assertNotPushed(SendDigestJob::class);
 
-        // Saved settings stay for an upgrade
-        $this->assertTrue((new AppSettings($this->user))->digestEnabled());
+        // Saved digests stay for an upgrade
+        $this->assertTrue($this->user->digests()->sole()->enabled);
 
         $this->get('/settings/digest')->assertInertia(fn (Assert $page) => $page
-            ->where('digest.enabled', true)
+            ->where('digest.digests.0.enabled', true)
             ->where('digest.upgrade', 'The digest is part of Pro.')
             ->where('digest.ai_ready', false));
     }
 
     public function test_a_digest_queued_before_the_downgrade_is_not_sent(): void
     {
-        $this->enableDigest();
-        $delivery = $this->user->digestDeliveries()->create(['period_start' => now(), 'status' => DigestDelivery::PENDING]);
+        $digest = $this->enableDigest();
+        $delivery = $digest->deliveries()->create(['user_id' => $this->user->id, 'period_start' => now(), 'status' => DigestDelivery::PENDING]);
 
         app()->call([new SendDigestJob($delivery->id), 'handle']);
 
@@ -161,11 +162,11 @@ final class FeatureGatingTest extends TestCase
 
     public function test_free_user_cannot_turn_the_digest_on(): void
     {
-        $body = ['enabled' => true, 'frequency' => 'daily', 'weekday' => 1, 'hour' => 7, 'timezone' => 'UTC', 'tags' => [], 'ai_summary' => false];
+        $row = ['name' => 'Morning', 'enabled' => true, 'frequency' => 'daily', 'weekday' => 1, 'hour' => 7, 'tags' => [], 'ai_summary' => false];
 
-        $this->putJson('/settings/digest', $body)->assertUnprocessable()->assertJsonValidationErrors(['enabled' => 'The digest is part of Pro.']);
+        $this->putJson('/settings/digest', ['digests' => [$row]])->assertUnprocessable()->assertJsonValidationErrors(['digests.0.enabled' => 'The digest is part of Pro.']);
         // Turning it off still works
-        $this->putJson('/settings/digest', [...$body, 'enabled' => false])->assertNoContent();
+        $this->putJson('/settings/digest', ['digests' => [[...$row, 'enabled' => false]]])->assertNoContent();
     }
 
     public function test_paid_user_gets_the_digest(): void
@@ -181,12 +182,12 @@ final class FeatureGatingTest extends TestCase
     public function test_free_digest_without_ai_is_sent_without_its_summary(): void
     {
         config(['billing.free.digest' => true]);
-        (new AppSettings($this->user))->save(['digest_enabled' => '1', 'digest_frequency' => 'daily', 'digest_hour' => '7', 'digest_timezone' => 'UTC', 'digest_ai_summary' => '1']);
+        $digest = $this->enableDigest(['ai_summary' => true]);
         $feed = Feed::factory()->create(['last_accessed_at' => 1000]);
         UserFeed::factory()->for($this->user)->for($feed)->create(['tags' => ['news']]);
         $due = Carbon::parse('2026-11-12 07:00', 'UTC');
         Post::factory()->create(['feed_id' => $feed->id, 'created_at' => $due->copy()->subHour(), 'published_at' => $due->copy()->subHour()->unix()]);
-        $delivery = $this->user->digestDeliveries()->create(['period_start' => $due, 'status' => DigestDelivery::PENDING]);
+        $delivery = $digest->deliveries()->create(['user_id' => $this->user->id, 'period_start' => $due, 'status' => DigestDelivery::PENDING]);
         Carbon::setTestNow($due->copy()->addMinute());
 
         app()->call([new SendDigestJob($delivery->id), 'handle']);

@@ -34,8 +34,8 @@ final class NewsletterSchemaTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), $table);
         }
 
-        // The newsletter publishing and starter feeds migrations come after this one
-        Artisan::call('migrate:rollback', ['--step' => 3]);
+        // This migration and every later one
+        Artisan::call('migrate:rollback', ['--step' => 1 + count(array_filter(glob(database_path('migrations/*.php')), fn (string $file) => basename($file) > '2026_11_13_000000_create_newsletter_tables.php'))]);
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), $table);
         }

@@ -338,72 +338,30 @@ class AppSettings
             && ($this->hasAiApiKey() || ($this->aiProvider() === 'openai_compatible' && !$this->hasUnreadableAiApiKey()));
     }
 
-    public function digestEnabled(): bool
-    {
-        return $this->saved('digest_enabled') === '1';
-    }
-
-    public function digestFrequency(): string
-    {
-        $frequency = $this->saved('digest_frequency');
-        return in_array($frequency, self::DIGEST_FREQUENCIES, true) ? $frequency : 'daily';
-    }
-
     /**
-     * The ISO weekday of a weekly digest, 1 (Monday) to 7 (Sunday).
+     * The account's IANA time zone, in which digest times are read: UTC when none or an unknown one is saved.
      */
-    public function digestWeekday(): int
+    public function timezone(): string
     {
-        $weekday = (int) $this->saved('digest_weekday');
-        return $weekday >= 1 && $weekday <= 7 ? $weekday : 1;
-    }
-
-    public function digestHour(): int
-    {
-        $hour = $this->saved('digest_hour');
-        return is_numeric($hour) && (int) $hour >= 0 && (int) $hour <= 23 ? (int) $hour : self::DEFAULT_DIGEST_HOUR;
-    }
-
-    /**
-     * The saved IANA time zone, or UTC when none or an unknown one is saved.
-     */
-    public function digestTimezone(): string
-    {
-        return $this->savedDigestTimezone() ?? 'UTC';
+        return $this->savedTimezone() ?? 'UTC';
     }
 
     /**
      * The saved time zone, or null, so the menu can suggest the browser's.
      */
-    public function savedDigestTimezone(): ?string
+    public function savedTimezone(): ?string
     {
-        $timezone = $this->saved('digest_timezone');
+        $timezone = $this->saved('timezone');
         return self::validTimezone($timezone) ? $timezone : null;
     }
 
     /**
-     * The tags whose feeds the digest lists, without "#". Empty means the home page feeds.
-     * @return string[]
+     * When the account time zone was last saved, or null. Digest due times before it are not sent.
      */
-    public function digestTags(): array
-    {
-        $tags = json_decode((string) $this->saved('digest_tags'), true);
-        return is_array($tags) ? array_values(array_filter($tags, 'is_string')) : [];
-    }
-
-    public function digestAiSummary(): bool
-    {
-        return $this->saved('digest_ai_summary') === '1';
-    }
-
-    /**
-     * When the digest settings were last saved. Due times before it are not sent, so a digest switched on after
-     * today's hour starts with the next one.
-     */
-    public function digestSavedAt(): ?Carbon
+    public function timezoneSavedAt(): ?Carbon
     {
         try {
-            $time = $this->user->settings()->where('key', 'digest_enabled')->value('updated_at');
+            $time = $this->user->settings()->where('key', 'timezone')->value('updated_at');
         } catch (QueryException) {
             return null;
         }

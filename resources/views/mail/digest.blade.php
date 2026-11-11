@@ -2,6 +2,7 @@
 
 {{-- The summary is model output: escaped, never parsed for links --}}
 @section('content')
+<h1 style="margin: 0 0 20px; font-size: 20px;">{{ $name }}</h1>
 @if ($summary !== null)
 <p style="margin: 0 0 24px; padding: 12px 16px; background-color: #f9fafb; border-left: 3px solid #d1d5db; white-space: pre-line;">{{ $summary }}</p>
 @endif
@@ -21,5 +22,5 @@
 @endsection
 
 @section('reason')
-You're getting this email because you turned on the {{ $frequency }} digest. <a href="{{ $settingsUrl }}" style="color: #6b7280;">Change it in the Digest menu</a> or <a href="{{ $unsubscribeUrl }}" style="color: #6b7280;">unsubscribe</a>.
+You're getting this email because you turned on the {{ $frequency }} digest “{{ $name }}”. <a href="{{ $settingsUrl }}" style="color: #6b7280;">Change it in the Digest menu</a> or <a href="{{ $unsubscribeUrl }}" style="color: #6b7280;">unsubscribe</a>.
 @endsection

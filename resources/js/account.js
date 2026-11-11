@@ -1,6 +1,15 @@
 import {requestJson} from './http.js';
 
 /**
+ * The time zone the Account menu selects: the saved one, else the browser's if the server knows it, else UTC.
+ * @param {{timezone: String|null, timezones: String[]}} account
+ * @param {String} browserZone
+ */
+export function accountTimezone(account, browserZone) {
+    return account.timezone || (account.timezones.includes(browserZone) ? browserZone : 'UTC');
+}
+
+/**
  * End the session (and the remember cookie) and go to the login page.
  */
 export async function signOut() {
