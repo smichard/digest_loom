@@ -33,3 +33,4 @@ yarn-error.log
 /positioning.md
 paddle-sandbox.env
 smtp.env
+zitadel.env
