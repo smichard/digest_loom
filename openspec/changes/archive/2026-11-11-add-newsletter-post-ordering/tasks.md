@@ -14,7 +14,7 @@
 ## 3. Accessibility
 
 - [x] 3.1 Add "Move up" and "Move down" buttons per post (ends disabled) calling the same move as a drop, the keyboard mode on the handle (Space or Enter grab and drop, arrows move, Escape cancels) and the `aria-live` region with "'<title>' moved to position n of total" for moves, drops and cancels; verify: component tests for the keys, the disabled ends and the announcement texts, and a keyboard-only pass in the dev server without a mouse
-- [ ] 3.2 Run a screen reader pass on the reorder flow (VoiceOver on macOS) and fix what it misses; verify: handle name, grab, move and drop are announced and the result is noted in a bead comment
+- [x] 3.2 Run a screen reader pass on the reorder flow (VoiceOver on macOS) and fix what it misses; verify: handle name, grab, move and drop are announced and the result is noted in a bead comment
 
 ## 4. Saving, undo and robustness
 
