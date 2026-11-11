@@ -32,7 +32,7 @@
                 </ol>
                 <div class="flex flex-wrap items-center gap-4">
                     <a :href="`newsletter/editions/${edition.number}/view`" target="_blank" rel="noopener"
-                       class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised">View as sent</a>
+                       class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised">View Online</a>
                 </div>
             </div>
         </div>
