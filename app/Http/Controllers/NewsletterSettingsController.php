@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Newsletter;
 use App\Models\NewsletterTemplate;
+use App\Newsletter\NewsletterHeaderImage;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use Illuminate\Http\JsonResponse;
@@ -21,18 +22,49 @@ class NewsletterSettingsController extends Controller
     public const string TOO_MANY_TEMPLATES = 'You can keep at most ' . NewsletterTemplate::MAX . ' templates.';
 
     /**
-     * Save the newsletter's name, introduction and archive toggle. A name whose handle is taken, reserved or too
-     * short is refused and nothing changes.
+     * Save the newsletter's name, introduction and archive toggle. An introduction over the limit is refused unless
+     * it is the text already stored, so earlier longer texts survive saves that don't touch them.
      */
     public function saveProfile(Request $request): JsonResponse
     {
         $user = $this->currentUser();
+        $unchanged = $request->input('introduction') === ($user->newsletter->introduction ?? '');
         $data = $request->validate([
             'name' => ['required', 'string', 'min:' . Newsletter::MIN_NAME, 'max:' . Newsletter::MAX_NAME],
-            'introduction' => ['nullable', 'string', 'max:' . Newsletter::MAX_INTRODUCTION],
+            'introduction' => ['nullable', 'string', ...($unchanged ? [] : ['max:' . Newsletter::MAX_INTRODUCTION])],
             'archive_public' => ['required', 'boolean'],
         ]);
         NewsletterProfile::save($user, trim($data['name']), $data['introduction'] ?? '', (bool) $data['archive_public']);
+
+        return response()->json(NewsletterProfile::props($user));
+    }
+
+    /**
+     * Replace the header image. The newsletter must exist, so a user who has not saved a name yet gets a 404.
+     */
+    public function storeHeaderImage(Request $request, NewsletterHeaderImage $images): JsonResponse
+    {
+        $user = $this->currentUser();
+        $newsletter = $user->newsletter ?? abort(404);
+        $file = $request->validate(['image' => ['required', 'file']])['image'];
+
+        $refused = $images->store($newsletter, (string) file_get_contents($file->getRealPath()));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['image' => $refused]);
+        }
+        $user->unsetRelation('newsletter');
+
+        return response()->json(NewsletterProfile::props($user));
+    }
+
+    /**
+     * Remove the header image and its files.
+     */
+    public function destroyHeaderImage(NewsletterHeaderImage $images): JsonResponse
+    {
+        $user = $this->currentUser();
+        $images->remove($user->newsletter ?? abort(404));
+        $user->unsetRelation('newsletter');
 
         return response()->json(NewsletterProfile::props($user));
     }

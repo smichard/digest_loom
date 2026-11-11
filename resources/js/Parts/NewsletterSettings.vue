@@ -19,23 +19,47 @@
                     </div>
                 </div>
                 <label class="block">
-                    <span class="block font-bold mb-1 dark:text-gray-400">Introduction <span class="font-normal text-sm text-gray-600 dark:text-gray-500">(optional, shown above the editions in the online archive)</span></span>
-                    <textarea v-model="profileForm.introduction" rows="4" maxlength="2000" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm"></textarea>
+                    <span class="block font-bold mb-1 dark:text-gray-400">Description <span class="font-normal text-sm text-gray-600 dark:text-gray-500">(optional, shown on your public page and in link previews)</span></span>
+                    <textarea v-model="profileForm.introduction" rows="4" maxlength="280" aria-describedby="newsletter-description-count" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm"></textarea>
+                    <span id="newsletter-description-count" class="block text-sm" :class="counter.over ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-500'">{{ counter.label }}</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" v-model="profileForm.archive_public">
-                    <span class="font-bold dark:text-gray-400">Publish past editions online</span>
+                    <span class="font-bold dark:text-gray-400">Publish public page</span>
                 </label>
-                <p v-if="menu.profile.archive_public && menu.profile.public_id" class="text-sm text-gray-600 dark:text-gray-500">
-                    Your archive: <a :href="archiveUrl" target="_blank" rel="noopener" class="font-bold underline hover:no-underline break-all">{{ archiveUrl }}</a>.
-                    Hide single editions with <strong>Hide</strong> on the newsletter page.
-                </p>
+                <div v-if="menu.profile.archive_public && menu.profile.public_id" class="text-sm text-gray-600 dark:text-gray-500">
+                    <p>Your public address:</p>
+                    <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <a :href="archiveUrl" target="_blank" rel="noopener" class="font-bold underline hover:no-underline break-all">{{ archiveUrl }}</a>
+                        <button type="button" @click="copyAddress" class="rounded-sm border px-2 py-0.5 font-bold text-gray-700 border-gray-400 hover:bg-gray-100 dark:text-gray-300 dark:border-gray-500 dark:hover:bg-dark-raised">Copy</button>
+                        <span role="status">{{ copyStatus }}</span>
+                    </p>
+                    <p class="mt-1">Hide single editions with <strong>Hide</strong> on the newsletter page.</p>
+                </div>
                 <div class="flex flex-wrap items-center gap-4">
                     <button type="submit" :disabled="busy || !profileForm.name.trim()"
                             class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:border-gray-300 dark:hover:bg-dark-raised disabled:opacity-50">Save</button>
                     <p class="text-sm" :class="profileError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-500'" role="status">{{ profileError || profileStatus }}</p>
                 </div>
             </form>
+
+            <div class="mt-6">
+                <h4 id="newsletter-header-image" class="font-bold mb-1 dark:text-gray-400">Header image</h4>
+                <p class="mb-3 text-sm text-gray-600 dark:text-gray-500">Shown at the top of your public page and used in link previews. JPEG, PNG or WebP, at least 400 pixels wide, up to 2 MB. About 1200 × 630 pixels works best. Photo metadata is removed.</p>
+                <p v-if="!menu.profile.public_id" class="text-sm text-gray-600 dark:text-gray-500">Save a name first, then add an image.</p>
+                <template v-else>
+                    <img v-if="menu.profile.header_image" :src="menu.profile.header_image" :alt="'Header image of ' + menu.profile.name" class="mb-3 max-h-48 w-auto max-w-full rounded-sm border border-gray-300 dark:border-dark-line">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:border-gray-300 dark:hover:bg-dark-raised cursor-pointer focus-within:outline focus-within:outline-2" :class="{'opacity-50 pointer-events-none': busy}">
+                            {{ menu.profile.header_image ? 'Replace' : 'Upload image' }}
+                            <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="busy" @change="uploadImage">
+                        </label>
+                        <button v-if="menu.profile.header_image" type="button" :disabled="busy" @click="removeImage"
+                                class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-400 hover:bg-gray-100 dark:text-gray-300 dark:border-gray-500 dark:hover:bg-dark-raised disabled:opacity-50">Remove</button>
+                        <p class="text-sm" :class="imageError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-500'" role="status">{{ imageError || imageStatus }}</p>
+                    </div>
+                </template>
+            </div>
         </section>
 
         <section aria-labelledby="newsletter-templates">
@@ -138,8 +162,8 @@
 <script>
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "./InlineConfirm.vue";
-    import {requestJson} from "../http";
-    import {RECIPIENT_STATUS, newsletterAddresses, newsletterUrlName, sortedResults, templateFormFrom} from "../newsletter";
+    import {requestForm, requestJson} from "../http";
+    import {RECIPIENT_STATUS, copyText, descriptionCounter, newsletterAddresses, newsletterUrlName, sortedResults, templateFormFrom} from "../newsletter";
 
     export default {
         components: {InlineConfirm},
@@ -156,6 +180,9 @@
                 },
                 profileStatus: '',
                 profileError: '',
+                imageStatus: '',
+                imageError: '',
+                copyStatus: '',
                 templateForm: null,
                 templateError: '',
                 deleting: null,
@@ -168,6 +195,9 @@
         computed: {
             preview() {
                 return newsletterAddresses(this.profileForm.name, this.menu.profile.public_id, this.menu.addresses);
+            },
+            counter() {
+                return descriptionCounter(this.profileForm.introduction);
             },
             archiveUrl() {
                 return this.menu.addresses.archive_base + this.menu.profile.public_id + '/' + newsletterUrlName(this.menu.profile.name);
@@ -186,6 +216,36 @@
                 } else {
                     this.profileError = result.data?.message || 'Saving failed. Please try again.';
                 }
+            },
+            async uploadImage(event) {
+                const input = event.target;
+                const file = input.files[0];
+                input.value = '';
+                if (!file) {
+                    return;
+                }
+                const body = new FormData();
+                body.append('image', file);
+                await this.changeImage('POST', body, 'Image saved.');
+            },
+            async removeImage() {
+                await this.changeImage('DELETE', undefined, 'Image removed.');
+            },
+            async changeImage(method, body, saved) {
+                this.busy = true;
+                this.imageStatus = '';
+                this.imageError = '';
+                const result = await requestForm(method, 'settings/newsletter/header-image', body);
+                this.busy = false;
+                if (result.ok) {
+                    this.imageStatus = saved;
+                    this.reload();
+                } else {
+                    this.imageError = result.data?.errors?.image?.[0] || result.data?.message || 'The image could not be saved. Please try again.';
+                }
+            },
+            async copyAddress() {
+                this.copyStatus = (await copyText(this.archiveUrl)) ? 'Copied.' : 'Copy failed, select the address instead.';
             },
             statusLabel(status) {
                 return RECIPIENT_STATUS[status] || status;

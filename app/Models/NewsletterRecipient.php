@@ -19,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_invited_at
  * @property Carbon|null $confirmed_at
  * @property Carbon|null $unsubscribed_at
+ * @property string $source 'owner' or 'signup'
+ * @property string|null $consent_source
+ * @property Carbon|null $consented_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
@@ -29,7 +32,7 @@ class NewsletterRecipient extends Model
     public const string CONFIRMED = 'confirmed';
     public const string UNSUBSCRIBED = 'unsubscribed';
 
-    protected $fillable = ['user_id', 'email', 'status', 'token_hash', 'token_expires_at', 'last_invited_at', 'confirmed_at', 'unsubscribed_at'];
+    protected $fillable = ['user_id', 'email', 'status', 'token_hash', 'token_expires_at', 'last_invited_at', 'confirmed_at', 'unsubscribed_at', 'source', 'consent_source', 'consented_at'];
     protected $hidden = ['token_hash'];
 
     protected function casts(): array
@@ -39,6 +42,7 @@ class NewsletterRecipient extends Model
             'last_invited_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'unsubscribed_at' => 'datetime',
+            'consented_at' => 'datetime',
         ];
     }
 

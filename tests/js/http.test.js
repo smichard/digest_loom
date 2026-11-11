@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test, vi} from 'vitest';
-import {requestJson} from '../../resources/js/http.js';
+import {requestForm, requestJson} from '../../resources/js/http.js';
 
 describe('requestJson', () => {
     afterEach(() => {
@@ -26,6 +26,18 @@ describe('requestJson', () => {
         vi.stubGlobal('fetch', vi.fn(async () => ({ok: false, status: 422, json: async () => errors})));
 
         expect(await requestJson('PUT', 'settings/feeds', {rows: []})).toEqual({ok: false, status: 422, data: errors});
+    });
+
+    test('requestForm sends the form as is, without a content type, so the browser adds the boundary', async () => {
+        vi.stubGlobal('document', {cookie: 'XSRF-TOKEN=abc'});
+        const fetch = vi.fn(async () => ({ok: true, status: 200, json: async () => ({header_image: null})}));
+        vi.stubGlobal('fetch', fetch);
+        const form = {fake: 'form data'};
+
+        expect(await requestForm('POST', 'settings/newsletter/header-image', form)).toEqual({ok: true, status: 200, data: {header_image: null}});
+        const [, options] = fetch.mock.calls[0];
+        expect(options.body).toBe(form);
+        expect(options.headers).toEqual({'Accept': 'application/json', 'X-XSRF-TOKEN': 'abc'});
     });
 
     test('turns a rate limit response into the "too many requests" message', async () => {

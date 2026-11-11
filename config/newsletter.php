@@ -29,4 +29,7 @@ return [
     // Edition mails per minute across the installation, so a large list doesn't trip the mail provider
     'send_per_minute' => (int) env('NEWSLETTER_SEND_PER_MINUTE', 60),
 
+    // Privacy notice the public sign-up form links to; an http(s) URL, anything else counts as unset
+    'privacy_url' => env('NEWSLETTER_PRIVACY_URL'),
+
 ];

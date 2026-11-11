@@ -46,6 +46,34 @@ export function newsletterAddresses(name, publicId, {from_domain, from_address, 
     return {sender: `${name.trim()} <${address}>`, archiveUrl: `${archive_base}${publicId}/${newsletterUrlName(name)}`};
 }
 
+export const MAX_DESCRIPTION = 280;
+
+/**
+ * The description's live counter: "12 / 280", flagged when over the limit. Text saved before the limit was lowered
+ * may be longer and still saves while unchanged.
+ * @param {String} text
+ * @return {{label: String, over: Boolean}}
+ */
+export function descriptionCounter(text) {
+    const length = [...text].length;
+    return {label: `${length} / ${MAX_DESCRIPTION}`, over: length > MAX_DESCRIPTION};
+}
+
+/**
+ * Put text on the clipboard. Resolves to false where the browser has no clipboard access or refuses it.
+ * @param {String} text
+ * @param {{writeText: Function}|undefined} clipboard
+ * @return {Promise<Boolean>}
+ */
+export async function copyText(text, clipboard = globalThis.navigator?.clipboard) {
+    try {
+        await clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /**
  * What keeps the current edition from being sent, in the order the page names it. Empty when it can be sent.
  * @param {{named: Boolean, items: Array, recipients: Number, emailVerified: Boolean}} edition

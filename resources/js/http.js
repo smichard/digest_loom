@@ -15,17 +15,31 @@ function readCookie(name) {
  * @param {String} path
  * @param {Object} body
  */
-export async function requestJson(method, path, body) {
+export function requestJson(method, path, body) {
+    return send(method, path, {'Content-Type': 'application/json'}, JSON.stringify(body));
+}
+
+/**
+ * Send a multipart form, such as a file upload, the way requestJson sends JSON. The browser sets the content type.
+ * @param {String} method
+ * @param {String} path
+ * @param {FormData} body
+ */
+export function requestForm(method, path, body) {
+    return send(method, path, {}, body);
+}
+
+async function send(method, path, headers, body) {
     let response;
     try {
         response = await fetch(path, {
             method,
             headers: {
-                'Content-Type': 'application/json',
+                ...headers,
                 'Accept': 'application/json',
                 'X-XSRF-TOKEN': readCookie('XSRF-TOKEN'),
             },
-            body: JSON.stringify(body),
+            body,
         });
     } catch {
         return {ok: false, status: 0, data: null};

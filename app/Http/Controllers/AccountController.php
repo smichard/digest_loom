@@ -12,6 +12,7 @@ use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterTemplate;
+use App\Newsletter\NewsletterProfile;
 use App\Models\SharedPost;
 use App\Models\ShareText;
 use App\Models\StarredPost;
@@ -167,8 +168,8 @@ class AccountController extends Controller
     }
 
     /**
-     * The newsletter's name, ID, introduction and archive toggle, its templates, editions with their links and
-     * published state (without the rendered documents) and recipients with their consent times.
+     * The newsletter's name, ID, introduction, header image address and archive toggle, its templates, editions with their links and
+     * published state (without the rendered documents) and recipients with their source and consent times.
      * @return array<string, mixed>
      */
     protected function newsletter(User $user): array
@@ -179,6 +180,7 @@ class AccountController extends Controller
             'name' => $newsletter?->name,
             'id' => $newsletter?->public_id,
             'introduction' => $newsletter?->introduction,
+            'header_image' => $newsletter === null ? null : NewsletterProfile::headerImageUrl($newsletter),
             'archive_public' => (bool) $newsletter?->archive_public,
             'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => $template->values())->all(),
             'editions' => $user->newsletterEditions()->with(['items', 'template'])->orderBy('number')->get()->map(fn (NewsletterEdition $edition) => [
@@ -203,6 +205,9 @@ class AccountController extends Controller
                 'status' => $recipient->status,
                 'confirmed_at' => $recipient->confirmed_at?->toIso8601String(),
                 'unsubscribed_at' => $recipient->unsubscribed_at?->toIso8601String(),
+                'source' => $recipient->source,
+                'consent_source' => $recipient->consent_source,
+                'consented_at' => $recipient->consented_at?->toIso8601String(),
             ])->all(),
         ];
     }

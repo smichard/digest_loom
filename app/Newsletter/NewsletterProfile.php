@@ -2,6 +2,7 @@
 
 namespace App\Newsletter;
 
+use App\Config\PublicStorage;
 use App\Models\Newsletter;
 use App\Models\User;
 
@@ -26,8 +27,19 @@ final class NewsletterProfile
     }
 
     /**
+     * The address of the largest stored header image, or null without one.
+     */
+    public static function headerImageUrl(Newsletter $newsletter): ?string
+    {
+        $paths = NewsletterHeaderImage::paths($newsletter->header_image, $newsletter->header_image_ext, (int) $newsletter->header_image_width);
+        $path = end($paths) ?: null;
+
+        return $path === null ? null : PublicStorage::bucketUrl($path) ?? asset('storage/' . $path);
+    }
+
+    /**
      * The menu's view of the profile. The ID is null until the first save.
-     * @return array{name: string, public_id: string|null, introduction: string, archive_public: bool}
+     * @return array{name: string, public_id: string|null, introduction: string, archive_public: bool, header_image: string|null}
      */
     public static function props(User $user): array
     {
@@ -38,6 +50,7 @@ final class NewsletterProfile
             'public_id' => $newsletter?->public_id,
             'introduction' => $newsletter->introduction ?? '',
             'archive_public' => $newsletter->archive_public ?? false,
+            'header_image' => $newsletter === null ? null : self::headerImageUrl($newsletter),
         ];
     }
 }

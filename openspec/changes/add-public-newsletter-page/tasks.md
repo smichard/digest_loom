@@ -2,16 +2,16 @@
 
 ## 1. Data and configuration
 
-- [ ] 1.1 Add the migration for `newsletters.header_image` and `header_image_ext` and for `newsletter_recipients.source` (default `owner`), `consent_source` and `consented_at`, with `down()`; verify with the schema test asserting the columns and that existing rows keep `owner`
-- [ ] 1.2 Add `NEWSLETTER_PRIVACY_URL` to `config/newsletter.php` (http(s) only, otherwise null with a logged warning) and install PHP's GD with JPEG, PNG and WebP in `docker/Dockerfile`; verify with a config test for valid, invalid and unset values and with `php -m` in a built image listing `gd` with WebP support
+- [x] 1.1 Add the migration for `newsletters.header_image` and `header_image_ext` and for `newsletter_recipients.source` (default `owner`), `consent_source` and `consented_at`, with `down()`; verify with the schema test asserting the columns and that existing rows keep `owner`
+- [x] 1.2 Add `NEWSLETTER_PRIVACY_URL` to `config/newsletter.php` (http(s) only, otherwise null with a logged warning) and install PHP's GD with JPEG, PNG and WebP in `docker/Dockerfile`; verify with a config test for valid, invalid and unset values and with `php -m` in a built image listing `gd` with WebP support
 
 ## 2. Owner content: description and header image
 
-- [ ] 2.1 Limit new description saves to 280 characters while keeping unchanged longer text, in `NewsletterProfile` and `NewsletterSettingsController`; verify with feature tests for 280, 281, an unchanged 900-character text and the empty description
-- [ ] 2.2 Add a header image service that validates (size, sniffed type, minimum 400 px, maximum 6000 px per side), re-encodes without metadata into widths 400, 800 and 1200 (never enlarged), stores under `newsletter-headers/<id>/<random>-<width>.<ext>` on the public storage disk and deletes the old files on replace and remove; verify with unit tests using generated images for the sizes, a small image, a JPEG with EXIF (none left), a GIF, a text file named `.jpg` and a 3 MB file
-- [ ] 2.3 Add the upload and remove actions (owner only, plan-gated like the other newsletter settings) and delete header files in `AccountDeleter`; verify with feature tests for upload, replace, remove, another user getting 404, the plan gate and files gone after account deletion
-- [ ] 2.4 Update the Newsletter menu: `Publish public page` label, header image preview with `Replace` and `Remove`, recommended size, description with a live `n / 280` counter, public address with a `Copy` button; verify with vitest tests for the counter and copy helper and a browser check of the menu against a scratch database
-- [ ] 2.5 Put the description, header image address and recipients' source and consent time into the account export; verify with the account data test
+- [x] 2.1 Limit new description saves to 280 characters while keeping unchanged longer text, in `NewsletterProfile` and `NewsletterSettingsController`; verify with feature tests for 280, 281, an unchanged 900-character text and the empty description
+- [x] 2.2 Add a header image service that validates (size, sniffed type, minimum 400 px, maximum 6000 px per side), re-encodes without metadata into widths 400, 800 and 1200 (never enlarged), stores under `newsletter-headers/<id>/<random>-<width>.<ext>` on the public storage disk and deletes the old files on replace and remove; verify with unit tests using generated images for the sizes, a small image, a JPEG with EXIF (none left), a GIF, a text file named `.jpg` and a 3 MB file
+- [x] 2.3 Add the upload and remove actions (owner only, plan-gated like the other newsletter settings) and delete header files in `AccountDeleter`; verify with feature tests for upload, replace, remove, another user getting 404, the plan gate and files gone after account deletion
+- [x] 2.4 Update the Newsletter menu: `Publish public page` label, header image preview with `Replace` and `Remove`, recommended size, description with a live `n / 280` counter, public address with a `Copy` button; verify with vitest tests for the counter and copy helper and a browser check of the menu against a scratch database
+- [x] 2.5 Put the description, header image address and recipients' source and consent time into the account export; verify with the account data test
 
 ## 3. Public pages
 

@@ -8,6 +8,7 @@ use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
 use App\Models\Feed;
 use App\Models\User;
+use App\Newsletter\NewsletterHeaderImage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +39,8 @@ class AccountDeleter
             $user->sharedPosts()->where('thumbnail', 'like', 'shared/%')->pluck('thumbnail')->all(),
             $user->newsletterItems()->where('thumbnail', 'like', 'newsletter/%')->pluck('thumbnail')->all(),
         );
+        $newsletter = $user->newsletter;
+        $thumbnails = array_merge($thumbnails, NewsletterHeaderImage::paths($newsletter?->header_image, $newsletter?->header_image_ext, (int) $newsletter?->header_image_width));
         $notify = config('mail.configured') && $user->email !== null && $user->email_verified_at !== null ? $user->email : null;
 
         DB::transaction(function () use ($user, $feedIds, $alongside): void {

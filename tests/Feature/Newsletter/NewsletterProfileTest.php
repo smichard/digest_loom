@@ -70,8 +70,29 @@ final class NewsletterProfileTest extends TestCase
     {
         $this->save('ab')->assertJsonValidationErrors('name');
         $this->save(str_repeat('a', 61))->assertJsonValidationErrors('name');
-        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 2001)])->assertJsonValidationErrors('introduction');
+        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 281)])->assertJsonValidationErrors('introduction');
         $this->assertNull($this->user->newsletter()->first());
+    }
+
+    public function test_the_introduction_limit_is_280_characters(): void
+    {
+        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 280)])->assertOk();
+        $this->assertSame(280, mb_strlen($this->user->newsletter()->sole()->introduction));
+        $this->save('Running On Clouds', ['introduction' => ''])->assertOk();
+        $this->assertSame('', $this->user->newsletter()->sole()->introduction);
+    }
+
+    public function test_an_unchanged_longer_introduction_survives_saves_but_cannot_grow(): void
+    {
+        $this->save('Running On Clouds')->assertOk();
+        $long = str_repeat('a', 900);
+        $this->user->newsletter()->sole()->update(['introduction' => $long]);
+        $this->user->unsetRelation('newsletter');
+
+        $this->save('Cloud Notes', ['introduction' => $long])->assertOk();
+        $this->assertSame($long, $this->user->newsletter()->sole()->introduction);
+        $this->save('Cloud Notes', ['introduction' => $long . 'b'])->assertJsonValidationErrors('introduction');
+        $this->assertSame($long, $this->user->newsletter()->sole()->introduction);
     }
 
     public function test_the_limits_themselves_are_fine(): void
@@ -95,7 +116,7 @@ final class NewsletterProfileTest extends TestCase
         config(['newsletter.from_domain' => null, 'mail.from.address' => 'rss@example.org']);
 
         $this->get('/settings/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('newsletter_menu.profile', ['name' => '', 'public_id' => null, 'introduction' => '', 'archive_public' => false])
+            ->where('newsletter_menu.profile', ['name' => '', 'public_id' => null, 'introduction' => '', 'archive_public' => false, 'header_image' => null])
             ->where('newsletter_menu.addresses', ['from_domain' => null, 'from_address' => 'rss@example.org', 'archive_base' => 'https://news.example/newsletter/']));
     }
 
@@ -105,7 +126,7 @@ final class NewsletterProfileTest extends TestCase
         $id = $this->save('Running On Clouds', ['introduction' => 'Hello', 'archive_public' => true])->assertOk()->json('public_id');
 
         $this->get('/settings/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('newsletter_menu.profile', ['name' => 'Running On Clouds', 'public_id' => $id, 'introduction' => 'Hello', 'archive_public' => true])
+            ->where('newsletter_menu.profile', ['name' => 'Running On Clouds', 'public_id' => $id, 'introduction' => 'Hello', 'archive_public' => true, 'header_image' => null])
             ->where('newsletter_menu.addresses.from_domain', 'news.example.com'));
     }
 

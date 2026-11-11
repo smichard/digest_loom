@@ -117,6 +117,8 @@ final class NewsletterGateTest extends TestCase
         $this->putJson('/newsletter', ['number' => $edition->number, 'subject' => 'New', 'free_text' => ''])->assertUnprocessable()->assertExactJson($refusal);
         $this->postJson('/newsletter/send', ['edition_number' => $edition->number])->assertUnprocessable()->assertExactJson($refusal);
         $this->postJson('/settings/newsletter/recipients', ['addresses' => 'new@example.com'])->assertUnprocessable()->assertExactJson($refusal);
+        $this->postJson('/settings/newsletter/header-image', ['image' => \Illuminate\Http\UploadedFile::fake()->image('header.jpg', 800, 400)])->assertUnprocessable()->assertExactJson($refusal);
+        $this->deleteJson('/settings/newsletter/header-image')->assertUnprocessable()->assertExactJson($refusal);
 
         $this->assertEquals($before, $this->newsletterData());
     }

@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, test} from 'vitest';
-import {createUndo, newsletterAddresses, newsletterButton, newsletterUrlName, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
+import {copyText, createUndo, descriptionCounter, newsletterAddresses, newsletterButton, newsletterUrlName, sendBlockers, sendQuestion} from '../../resources/js/newsletter.js';
 
 describe('newsletter url name', () => {
     // The same cases as tests/Unit/NewsletterUrlNameTest.php, so the live preview shows the address that is used
@@ -125,5 +125,34 @@ describe('settings', async () => {
 
     test('status labels', () => {
         expect(RECIPIENT_STATUS.confirmed).toBe('Confirmed');
+    });
+});
+
+describe('description counter', () => {
+    test('counts characters against the limit', () => {
+        expect(descriptionCounter('')).toEqual({label: '0 / 280', over: false});
+        expect(descriptionCounter('a'.repeat(280))).toEqual({label: '280 / 280', over: false});
+        expect(descriptionCounter('a'.repeat(281))).toEqual({label: '281 / 280', over: true});
+    });
+
+    test('a letter outside the basic plane counts once, as the server counts it', () => {
+        expect(descriptionCounter('😀é').label).toBe('2 / 280');
+    });
+
+    test('an earlier longer text shows as over', () => {
+        expect(descriptionCounter('a'.repeat(900))).toEqual({label: '900 / 280', over: true});
+    });
+});
+
+describe('copy text', () => {
+    test('writes to the clipboard', async () => {
+        const written = [];
+        expect(await copyText('https://rss.example/newsletter/k3x9m2q7wz4a/x', {writeText: async (text) => written.push(text)})).toBe(true);
+        expect(written).toEqual(['https://rss.example/newsletter/k3x9m2q7wz4a/x']);
+    });
+
+    test('false when the browser refuses or has no clipboard', async () => {
+        expect(await copyText('x', {writeText: async () => { throw new Error('denied'); }})).toBe(false);
+        expect(await copyText('x', undefined)).toBe(false);
     });
 });

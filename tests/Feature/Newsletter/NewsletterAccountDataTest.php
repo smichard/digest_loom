@@ -57,6 +57,8 @@ final class NewsletterAccountDataTest extends TestCase
         $this->assertArrayNotHasKey('html', $data['editions'][0]);
         $this->assertSame(['a@example.com', 'b@example.com'], array_column($data['recipients'], 'email'));
         $this->assertSame(['confirmed', 'unsubscribed'], array_column($data['recipients'], 'status'));
+        $this->assertSame(['owner', 'owner'], array_column($data['recipients'], 'source'));
+        $this->assertSame([null, null], array_column($data['recipients'], 'consented_at'));
         $this->assertNotNull($data['recipients'][1]['unsubscribed_at']);
     }
 
@@ -76,6 +78,21 @@ final class NewsletterAccountDataTest extends TestCase
         // The queued job of the deleted delivery finds nothing to send
         (new SendNewsletterMessageJob((int) $deliveryId))->handle();
         $this->assertSame(0, DB::table('newsletter_deliveries')->count());
+    }
+
+    public function test_export_has_the_header_image_and_consent_records(): void
+    {
+        $this->assertNull($this->get('/settings/account/export')->json('newsletter.header_image'));
+
+        $this->post('/settings/newsletter/header-image', ['image' => \Illuminate\Http\UploadedFile::fake()->image('h.jpg', 900, 300)], ['Accept' => 'application/json'])->assertOk();
+        $this->user->newsletterRecipients()->where('email', 'a@example.com')->update(['source' => 'signup', 'consent_source' => 'https://news.example/newsletter/x', 'consented_at' => '2026-11-12 10:00:00']);
+
+        $data = $this->get('/settings/account/export')->assertOk()->json('newsletter');
+
+        $this->assertMatchesRegularExpression('#^http://[^/]+/storage/newsletter-headers/[a-z0-9]{12}/[0-9a-f]{16}-800\.jpg$#', $data['header_image']);
+        $this->assertSame('signup', $data['recipients'][0]['source']);
+        $this->assertSame('https://news.example/newsletter/x', $data['recipients'][0]['consent_source']);
+        $this->assertSame('2026-11-12T10:00:00+00:00', $data['recipients'][0]['consented_at']);
     }
 
     public function test_export_without_a_name(): void

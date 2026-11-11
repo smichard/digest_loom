@@ -16,6 +16,9 @@ final class Newsletters
     /** The invalid NEWSLETTER_FROM_DOMAIN already warned about, so a long send logs it once */
     protected static ?string $warned = null;
 
+    /** The invalid NEWSLETTER_PRIVACY_URL already warned about */
+    protected static ?string $warnedPrivacyUrl = null;
+
     /**
      * Only when the operator turned them on and account email can be sent.
      */
@@ -49,6 +52,27 @@ final class Newsletters
         if (self::$warned !== $domain) {
             self::$warned = $domain;
             Log::warning('NEWSLETTER_FROM_DOMAIN is not a hostname, newsletters are sent from MAIL_FROM_ADDRESS', ['domain' => mb_substr($domain, 0, 100)]);
+        }
+
+        return null;
+    }
+
+    /**
+     * NEWSLETTER_PRIVACY_URL when it is an http(s) URL. Anything else logs a warning and counts as unset.
+     */
+    public static function privacyUrl(): ?string
+    {
+        $url = trim((string) config('newsletter.privacy_url'));
+        if ($url === '') {
+            return null;
+        }
+        if (filter_var($url, FILTER_VALIDATE_URL) !== false && preg_match('#^https?://#i', $url) === 1) {
+            return $url;
+        }
+
+        if (self::$warnedPrivacyUrl !== $url) {
+            self::$warnedPrivacyUrl = $url;
+            Log::warning('NEWSLETTER_PRIVACY_URL is not an http(s) URL, the sign-up form shows no privacy link', ['url' => mb_substr($url, 0, 100)]);
         }
 
         return null;

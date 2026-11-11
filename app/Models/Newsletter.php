@@ -17,6 +17,10 @@ use Illuminate\Support\Str;
  * @property string $name
  * @property string $introduction
  * @property bool $archive_public
+ * @property string|null $header_image
+ * @property string|null $header_image_ext
+ * @property int|null $header_image_width
+ * @property int|null $header_image_height
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
@@ -25,11 +29,11 @@ class Newsletter extends Model
 {
     public const int MAX_NAME = 60;
     public const int MIN_NAME = 3;
-    public const int MAX_INTRODUCTION = 2000;
+    public const int MAX_INTRODUCTION = 280;
     public const int PUBLIC_ID_LENGTH = 12;
     private const string PUBLIC_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public'];
+    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height'];
 
     protected function casts(): array
     {
