@@ -65,10 +65,11 @@ class OidcClient
     /**
      * Exchange the callback's code and return the validated claims, completed from the userinfo endpoint.
      * @param array<string, mixed> $query The callback's query parameters
+     * @param string|null $idToken Receives the validated ID token, which sign-out sends back as id_token_hint
      * @return array<string, mixed>
      * @throws OidcException
      */
-    public function claimsFromCallback(array $query): array
+    public function claimsFromCallback(array $query, ?string &$idToken = null): array
     {
         // Single use: a replayed callback finds no state
         $pending = $this->session->pull('oidc');
@@ -97,6 +98,7 @@ class OidcClient
         }
 
         $claims = $this->validateIdToken($tokens['id_token'], $pending['nonce'], $discovery);
+        $idToken = $tokens['id_token'];
 
         // Some providers only put profile, email, its verification and groups into the userinfo response
         $groupsClaim = config('rss_auth.oidc.groups_claim');
@@ -109,6 +111,27 @@ class OidcClient
         }
 
         return $claims;
+    }
+
+    /**
+     * The provider's RP-initiated logout URL, or null when its discovery document has no end_session_endpoint.
+     * Without the ID token (a session restored from a remember cookie) only client_id identifies the application.
+     * @throws OidcException
+     */
+    public function endSessionUrl(?string $idToken, string $returnUri): ?string
+    {
+        $endpoint = $this->discovery()['end_session_endpoint'] ?? null;
+        if (!is_string($endpoint) || $endpoint === '') {
+            return null;
+        }
+
+        $query = http_build_query(array_filter([
+            'id_token_hint' => $idToken,
+            'client_id' => config('rss_auth.oidc.client_id'),
+            'post_logout_redirect_uri' => $returnUri,
+        ]), '', '&', PHP_QUERY_RFC3986);
+
+        return $endpoint . (str_contains($endpoint, '?') ? '&' : '?') . $query;
     }
 
     /**

@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Auth;
  */
 class OidcController extends Controller
 {
+    public const string ID_TOKEN_KEY = 'oidc_id_token';
+
     public function __construct(
         protected OidcClient $oidc,
     ) {
@@ -45,7 +47,7 @@ class OidcController extends Controller
         }
 
         try {
-            $claims = $this->oidc->claimsFromCallback($request->query());
+            $claims = $this->oidc->claimsFromCallback($request->query(), $idToken);
         } catch (OidcException $exception) {
             return $this->refuse($exception->getMessage());
         }
@@ -75,6 +77,8 @@ class OidcController extends Controller
 
         Auth::login($user, (bool) $request->session()->pull('oidc_remember', false));
         $request->session()->regenerate();
+        // Kept for sign-out, which sends it to the provider as id_token_hint
+        $request->session()->put(self::ID_TOKEN_KEY, $idToken);
 
         return redirect()->intended(url('/'));
     }

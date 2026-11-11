@@ -7,6 +7,7 @@ use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -30,6 +31,12 @@ final class OidcLoginTest extends TestCase
 
     /** The nonce of the current sign-in, as the provider received it in the authorization request */
     protected ?string $nonce = null;
+
+    /** The end_session_endpoint the fake provider advertises, or null for a provider without one */
+    protected ?string $endSessionEndpoint = self::ISSUER . '/logout';
+
+    /** The HTTP status of the fake provider's discovery document */
+    protected int $discoveryStatus = 200;
 
     /** Signs the ID tokens; replaced to simulate a key the provider's JWKS doesn't publish */
     protected ?string $signingKey = null;
@@ -57,13 +64,14 @@ final class OidcLoginTest extends TestCase
         ]);
 
         Http::fake([
-            self::ISSUER . '/.well-known/openid-configuration' => Http::response([
+            self::ISSUER . '/.well-known/openid-configuration' => fn () => Http::response(array_filter([
                 'issuer' => self::ISSUER,
                 'authorization_endpoint' => self::ISSUER . '/auth',
                 'token_endpoint' => self::ISSUER . '/token',
                 'jwks_uri' => self::ISSUER . '/certs',
                 'userinfo_endpoint' => self::ISSUER . '/userinfo',
-            ]),
+                'end_session_endpoint' => $this->endSessionEndpoint,
+            ]), $this->discoveryStatus),
             self::ISSUER . '/certs' => fn () => Http::response(['keys' => [self::$jwk]]),
             self::ISSUER . '/token' => fn () => Http::response(['access_token' => 'access', 'id_token' => $this->idToken(), 'token_type' => 'Bearer']),
             self::ISSUER . '/userinfo' => fn () => Http::response($this->userinfo),
@@ -368,5 +376,78 @@ final class OidcLoginTest extends TestCase
         parse_str(parse_url($location, PHP_URL_QUERY), $query);
 
         $this->assertEquals('https://rss.example.com/auth/oidc/callback', $query['redirect_uri']);
+    }
+
+    public function test_the_id_token_is_kept_in_the_session(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        $this->assertCount(3, explode('.', session('oidc_id_token')));
+    }
+
+    public function test_sign_out_sends_the_browser_to_the_provider(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+        $idToken = session('oidc_id_token');
+
+        $response = $this->postJson('/logout')->assertOk();
+
+        $this->assertGuest();
+        $target = parse_url($response->json('redirect'));
+        parse_str($target['query'], $query);
+        $this->assertSame('https://idp.example/realms/rss/logout', $target['scheme'] . '://' . $target['host'] . $target['path']);
+        $this->assertSame(['id_token_hint' => $idToken, 'client_id' => 'rss', 'post_logout_redirect_uri' => url('login')], $query);
+    }
+
+    public function test_sign_out_without_an_id_token_sends_the_client_id_only(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        $response = $this->withSession(['oidc_id_token' => null])->postJson('/logout')->assertOk();
+
+        parse_str(parse_url($response->json('redirect'), PHP_URL_QUERY), $query);
+        $this->assertSame(['client_id' => 'rss', 'post_logout_redirect_uri' => url('login')], $query);
+        $this->assertGuest();
+    }
+
+    public function test_sign_out_without_end_session_endpoint_signs_out_locally(): void
+    {
+        $this->endSessionEndpoint = null;
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        $this->postJson('/logout')->assertOk()->assertJson(['redirect' => url('login')]);
+
+        $this->assertGuest();
+    }
+
+    public function test_sign_out_with_an_unreachable_provider_signs_out_locally(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+        Cache::flush();
+        $this->discoveryStatus = 503;
+
+        $this->postJson('/logout')->assertOk()->assertJson(['redirect' => url('login')]);
+
+        $this->assertGuest();
+    }
+
+    public function test_sign_out_without_javascript_redirects_to_the_provider(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        $this->post('/logout')->assertRedirectContains('https://idp.example/realms/rss/logout?');
+
+        $this->assertGuest();
+    }
+
+    public function test_the_local_account_signs_out_without_contacting_the_provider(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Http::fake();
+
+        $this->postJson('/logout')->assertOk()->assertJson(['redirect' => url('login')]);
+
+        Http::assertNothingSent();
+        $this->assertGuest();
     }
 }

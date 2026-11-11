@@ -545,6 +545,9 @@ OIDC_ALLOWED_GROUPS=rss
 - An account is created on the first allowed sign-in. A local account and an OIDC account are always separate users.
 - Set `OIDC_REDIRECT_URI` if the callback URL the app detects behind your proxy is wrong.
 - Keycloak has no `groups` scope by default and refuses the sign-in with `invalid_scope`; use `OIDC_SCOPES="openid profile email"` and add a "Group Membership" mapper (claim `groups`, full path off) to the client.
+- **Sign out** also ends the session at the identity provider, so the next sign-in asks for credentials again. The browser is sent to the provider's `end_session_endpoint` (from its discovery document) with `id_token_hint`, `client_id` and `post_logout_redirect_uri`, and comes back to the login page. Register the app's login URL, for example `https://rss.example.com/login`, as a post-logout redirect URI in the provider's application. In Zitadel that is Redirect Settings → Post Logout URIs of the application; in Keycloak, "Valid post logout redirect URIs". Without it the provider ends the session but shows its own page instead of returning to the app.
+- Providers without an `end_session_endpoint` (Authelia, for example) and a provider that can't be reached only sign the user out of the app; the reason is logged. The provider session is shared with every other app that uses it, so signing out here signs the user out of those too.
+- A session restored from a "Stay signed in" cookie no longer holds the ID token, so its sign-out sends `client_id` instead of `id_token_hint`.
 
 An Authelia client for it (`configuration.yml`):
 

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Auth\LoginMethods;
+use App\Auth\OidcClient;
+use App\Auth\OidcException;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -85,16 +88,44 @@ class LoginController extends Controller
         return response()->json(['redirect' => redirect()->intended(url('/'))->getTargetUrl()]);
     }
 
-    public function logout(Request $request): JsonResponse|RedirectResponse
+    public function logout(Request $request, OidcClient $oidc): JsonResponse|RedirectResponse
     {
+        // Asked before the session goes: it holds the ID token. An OIDC user's browser ends at the provider, which
+        // sends it on to the login page; everyone else, and any failure, ends at the login page directly.
+        $destination = $this->providerSignOutUrl($request, $oidc) ?? url('login');
+
         // Also queues the removal of the remember cookie
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return $request->expectsJson()
-            ? response()->json(['redirect' => url('login')])
-            : redirect()->to(url('login'));
+            ? response()->json(['redirect' => $destination])
+            : redirect()->away($destination);
+    }
+
+    /**
+     * The provider's end-session URL for a user who signed in through OIDC, or null when the provider session can't
+     * or needn't be ended. Never throws: signing out locally must always work.
+     */
+    protected function providerSignOutUrl(Request $request, OidcClient $oidc): ?string
+    {
+        $user = $request->user();
+        if (!$user instanceof User || $user->auth_provider !== User::OIDC || !LoginMethods::oidcEnabled()) {
+            return null;
+        }
+
+        try {
+            $url = $oidc->endSessionUrl($request->session()->get(OidcController::ID_TOKEN_KEY), url('login'));
+        } catch (OidcException $exception) {
+            Log::warning('OIDC sign-out: the provider session was not ended', ['detail' => $exception->detail]);
+            return null;
+        }
+        if ($url === null) {
+            Log::warning('OIDC sign-out: the provider session was not ended', ['detail' => 'the provider has no end_session_endpoint']);
+        }
+
+        return $url;
     }
 
     protected function credentialsMatch(string $username, string $password): bool
