@@ -375,11 +375,11 @@
                         <div v-else-if="option.prices && !plan.paid && plan.email_verified" class="mt-3 space-y-2">
                             <!-- Plain links: the browser goes to Paddle's checkout -->
                             <a v-for="interval in planIntervals" :key="interval" :href="`billing/checkout?plan=${option.key}&interval=${interval}`"
-                               class="block text-center rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">Upgrade, {{ priceText(option.prices[interval], interval) }}</a>
+                               class="block text-center rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"><span class="block">Upgrade</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></a>
                         </div>
                         <div v-else-if="option.prices && plan.paid" class="mt-3 space-y-2">
                             <button v-for="interval in planIntervals" :key="interval" type="button" :disabled="planChange.busy"
-                                    class="block w-full rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="changePlan(option, interval)">Switch, {{ priceText(option.prices[interval], interval) }}</button>
+                                    class="block w-full rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="changePlan(option, interval)"><span class="block">Switch</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></button>
                         </div>
                     </section>
                 </div>
