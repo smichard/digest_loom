@@ -17,41 +17,51 @@ Billing SHALL be active only when `BILLING_ENABLED=true` and the Paddle settings
 - **THEN** billing stays inactive and the log names the missing setting
 
 ### Requirement: Free, paid and premium plans
-With billing active, every account SHALL be on the free plan unless it has an entitling subscription, whose price SHALL decide between the paid plan (`BILLING_PLAN_NAME`, default "Pro", `PADDLE_PRICE_PRO_*`) and the premium plan (`BILLING_PREMIUM_PLAN_NAME`, default "Premium", `PADDLE_PRICE_PREMIUM_*`). The feed limits SHALL be `PLAN_FREE_FEEDS` (default 2), `PLAN_PAID_FEEDS` (30) and `PLAN_PREMIUM_FEEDS` (0 = unlimited). Both paid plans SHALL have every feature and the other `LIMIT_*` values.
+With billing active, every account SHALL be on the free plan unless it has an entitling subscription, whose price SHALL decide between the paid plan (`BILLING_PLAN_NAME`, default "Pro", `PADDLE_PRICE_PRO_*`) and the premium plan (`BILLING_PREMIUM_PLAN_NAME`, default "Publisher", `PADDLE_PRICE_PREMIUM_*`). The free plan SHALL be named by `BILLING_FREE_PLAN_NAME`, default "Starter". Both paid plans SHALL have the other `LIMIT_*` values.
 
 #### Scenario: Free plan limits
 - **WHEN** billing is active and none of `PLAN_FREE_*` is set
-- **THEN** a free user can follow 2 feeds, star 500 posts and keep 20 share list entries, and has no AI share texts and no digest
+- **THEN** a Starter user can follow 3 feeds and star 500 posts, and has no share list, no digest and no newsletter
 
 #### Scenario: New account
 - **WHEN** billing is active and a new user signs up
-- **THEN** they are on the free plan with a limit of 2 feeds
+- **THEN** they are on Starter with a limit of 3 feeds
 
 #### Scenario: Paid account
 - **WHEN** a user's subscription with a `PADDLE_PRICE_PRO_MONTHLY` price is active
-- **THEN** they are on Pro with a limit of 30 feeds, the other `LIMIT_*` values, AI share texts and the digest
+- **THEN** they are on Pro with a limit of 50 feeds, the other `LIMIT_*` values, the share list with AI share texts and the digest, and no newsletter
+
+### Requirement: Plan features
+Plans SHALL have these limits (0 = unlimited) and features:
+
+| Feature | Free | Paid | Premium |
+|---|---|---|---|
+| Feeds | `PLAN_FREE_FEEDS`, default 3 | `PLAN_PAID_FEEDS`, default 50 | `PLAN_PREMIUM_FEEDS`, default 150 |
+| Starring | yes | yes | yes |
+| Share list with AI share texts | `PLAN_FREE_SHARING`, default no | yes | yes |
+| Email digest | `PLAN_FREE_DIGEST`, default no | yes | yes |
+| Newsletter | no | no | yes |
+
+A complimentary plan SHALL have those of the plan it grants.
 
 #### Scenario: Premium account
 - **WHEN** a user's subscription with a `PADDLE_PRICE_PREMIUM_YEARLY` price is active
-- **THEN** they are on Premium and adding feeds is never refused for count reasons
+- **THEN** they are on Publisher with a limit of 150 feeds, the share list, the digest and the newsletter
 
-### Requirement: Paid features are refused on the free plan
-On the free plan, adding a share list entry SHALL record it as failed with "AI share texts are part of <plan name>." and a link to the Plan menu, without an AI request. The Digest menu SHALL explain that the digest is part of the paid plan, and no digest SHALL be sent.
-
-#### Scenario: Share on free
-- **WHEN** a free user adds a starred post to the share list
-- **THEN** it appears as failed with "AI share texts are part of Pro." and no AI request is sent
-
-#### Scenario: Digest on free
-- **WHEN** a free user had a digest turned on before downgrading
-- **THEN** no further digest is sent and the Digest menu shows the upgrade note
+#### Scenario: Complimentary Publisher
+- **WHEN** an administrator grants a free user a complimentary Publisher plan
+- **THEN** the user has the newsletter like a paying Publisher user
 
 ### Requirement: Plan menu
-With billing active, the settings page SHALL offer a `Plan` menu. It SHALL show the three plans with their feed limits and monthly and yearly prices, the current plan, the usage of feeds, stars and share list entries against its limits, and the renewal or end date of a subscription. A free account SHALL see "Upgrade" for the paid and premium plan. A subscribed account SHALL see the switch to the other paid plan and "Manage subscription".
+With billing active, the settings page SHALL offer a `Plan` menu. It SHALL show the three plans with their names, feed limits, the features they include and monthly and yearly prices, the current plan, the usage of feeds, stars and share list entries against its limits, and the renewal or end date of a subscription. A free account SHALL see "Upgrade" for the paid and premium plan. A subscribed account SHALL see the switch to the other paid plan and "Manage subscription".
 
 #### Scenario: Free account
-- **WHEN** a free user with 1 feed opens the Plan menu
-- **THEN** it shows "Free", "1 of 2 feeds", the three plans with "2 feeds", "30 feeds" and "Unlimited feeds", and Upgrade options for Pro and Premium
+- **WHEN** a Starter user with 1 feed opens the Plan menu
+- **THEN** it shows "Starter", "1 of 3 feeds", the three plans with "3 feeds", "50 feeds" and "150 feeds", and Upgrade options for Pro and Publisher
+
+#### Scenario: Features per plan
+- **WHEN** a user opens the Plan menu
+- **THEN** Starter lists starring, Pro lists starring, sharing and the email digest, and Publisher lists starring, sharing, the email digest and the newsletter
 
 #### Scenario: Cancelled but still paid
 - **WHEN** a user cancelled in the customer portal and the paid period ends on 2027-01-31
@@ -126,3 +136,18 @@ When an account with an entitling subscription is deleted, the application SHALL
 #### Scenario: Paddle unreachable
 - **WHEN** Paddle's API times out during the deletion
 - **THEN** the account is kept and the form says "Your subscription could not be cancelled. Try again in a moment."
+
+### Requirement: Features are refused on plans without them
+A feature SHALL be refused on every plan that doesn't include it, with a note that names the cheapest plan that does and links to the Plan menu: "The share list is part of Pro.", "The digest is part of Pro." and "The newsletter is part of Publisher." Where a feature is missing, its links and buttons SHALL be absent and its pages SHALL show the note instead. The feature's data SHALL be kept untouched and be back as it was after an upgrade. No digest SHALL be sent on a plan without the digest.
+
+#### Scenario: Share on Starter
+- **WHEN** a Starter user asks to add a starred post to the share list
+- **THEN** it is refused with "The share list is part of Pro." and the share list is unchanged
+
+#### Scenario: Digest on Starter
+- **WHEN** a Starter user had a digest turned on before downgrading
+- **THEN** no further digest is sent and the Digest menu shows the upgrade note
+
+#### Scenario: Back after an upgrade
+- **WHEN** a Pro user with 12 share list entries goes back to Starter and later upgrades to Pro again
+- **THEN** the 12 entries and their texts are shown again, unchanged

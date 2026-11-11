@@ -34,21 +34,6 @@ Both paid plans SHALL have the other `LIMIT_*` values. A complimentary plan SHAL
 - **WHEN** an administrator grants a free user a complimentary Publisher plan
 - **THEN** the user has the newsletter like a paying Publisher user
 
-### Requirement: Paid features are refused on the free plan
-A feature SHALL be refused on every plan that doesn't include it, with a note that names the cheapest plan that does and links to the Plan menu: "The share list is part of Pro.", "The digest is part of Pro." and "The newsletter is part of Publisher." Where a feature is missing, its links and buttons SHALL be absent and its pages SHALL show the note instead. The feature's data SHALL be kept untouched and SHALL be back as it was after an upgrade. No digest SHALL be sent on a plan without the digest.
-
-#### Scenario: Share on Starter
-- **WHEN** a Starter user asks to add a starred post to the share list
-- **THEN** it is refused with "The share list is part of Pro." and the share list is unchanged
-
-#### Scenario: Digest on Starter
-- **WHEN** a Starter user had a digest turned on before downgrading
-- **THEN** no further digest is sent and the Digest menu shows the upgrade note
-
-#### Scenario: Back after an upgrade
-- **WHEN** a Pro user with 12 share list entries goes back to Starter and later upgrades to Pro again
-- **THEN** the 12 entries and their texts are shown again, unchanged
-
 ### Requirement: Plan menu
 With billing active, the settings page SHALL offer a `Plan` menu. It SHALL show the three plans with their names, feed limits, the features they include and monthly and yearly prices, the current plan, the usage of feeds, stars and share list entries against its limits, and the renewal or end date of a subscription. A free account SHALL see "Upgrade" for the paid and premium plan. A subscribed account SHALL see the switch to the other paid plan and "Manage subscription".
 
@@ -63,3 +48,26 @@ With billing active, the settings page SHALL offer a `Plan` menu. It SHALL show 
 #### Scenario: Cancelled but still paid
 - **WHEN** a user cancelled in the customer portal and the paid period ends on 2027-01-31
 - **THEN** the menu shows "Pro until 2027-01-31" and "Manage subscription"
+
+## ADDED Requirements
+
+### Requirement: Features are refused on plans without them
+A feature SHALL be refused on every plan that doesn't include it, with a note that names the cheapest plan that does and links to the Plan menu: "The share list is part of Pro.", "The digest is part of Pro." and "The newsletter is part of Publisher." Where a feature is missing, its links and buttons SHALL be absent and its pages SHALL show the note instead. The feature's data SHALL be kept untouched and SHALL be back as it was after an upgrade. No digest SHALL be sent on a plan without the digest.
+
+#### Scenario: Share on Starter
+- **WHEN** a Starter user asks to add a starred post to the share list
+- **THEN** it is refused with "The share list is part of Pro." and the share list is unchanged
+
+#### Scenario: Digest on Starter
+- **WHEN** a Starter user had a digest turned on before downgrading
+- **THEN** no further digest is sent and the Digest menu shows the upgrade note
+
+#### Scenario: Back after an upgrade
+- **WHEN** a Pro user with 12 share list entries goes back to Starter and later upgrades to Pro again
+- **THEN** the 12 entries and their texts are shown again, unchanged
+
+## REMOVED Requirements
+
+### Requirement: Paid features are refused on the free plan
+**Reason**: Replaced by "Features are refused on plans without them", which covers every plan that lacks a feature, not only the free one, and names the plan that includes it.
+**Migration**: None; the free plan is now Starter and its refusals follow the new requirement.
