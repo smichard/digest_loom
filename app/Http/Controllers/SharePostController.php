@@ -7,18 +7,17 @@ use App\Billing\Plan;
 use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
 use App\Limits\Quota;
-use App\Limits\QuotaExceeded;
 use App\Models\NewsletterEdition;
 use App\Models\SharedPost;
 use App\Models\ShareText;
-use App\Models\StarredPost;
 use App\Models\User;
 use App\Newsletter\Newsletters;
+use App\Share\AddResult;
 use App\Share\Network;
+use App\Share\SharedPosts;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -33,6 +32,7 @@ class SharePostController extends Controller
 
     public function __construct(
         protected Quota $quota,
+        protected SharedPosts $sharedPosts,
     ) {
     }
 
@@ -79,41 +79,8 @@ class SharePostController extends Controller
     {
         $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
 
-        $user = $this->currentUser();
-        $this->quota->ensureFeature($user, 'sharing');
-        if ($user->sharedPosts()->where('url', $url)->exists()) {
-            return response()->noContent();
-        }
-
-        $starred = $user->starredPosts()->where('url', $url)->first();
-        if (!$starred) {
+        if ($this->sharedPosts->add($this->currentUser(), $url, $settings) === AddResult::NotStarred) {
             throw ValidationException::withMessages(['url' => 'Only starred posts can be added to the share list.']);
-        }
-        $this->quota->ensureCanShare($user);
-
-        $post = $user->sharedPosts()->create([
-            'url' => $starred->url,
-            'title' => $starred->title,
-            'description' => $starred->description,
-            'published_at' => $starred->published_at,
-            'thumbnail' => $this->copyThumbnail($starred),
-            'source' => $starred->source,
-            'feed' => $starred->feed,
-            'feeds' => $starred->feeds,
-            'shared_at' => time(),
-        ]);
-
-        // Each text is one generation. Over the limit, or on a plan without AI, a text is still added, as failed with
-        // the reason and a Retry button
-        foreach ($settings->shareNetworks() as $network) {
-            try {
-                $this->quota->useGeneration($user);
-            } catch (QuotaExceeded $exception) {
-                $post->texts()->create(['network' => $network, 'status' => ShareText::FAILED, 'error' => $exception->getMessage()]);
-                continue;
-            }
-            $text = $post->texts()->create(['network' => $network, 'status' => ShareText::PENDING]);
-            GenerateShareTextJob::dispatch($text->id);
         }
 
         return response()->noContent();
@@ -175,13 +142,7 @@ class SharePostController extends Controller
     {
         $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
 
-        $post = $this->currentUser()->sharedPosts()->where('url', $url)->first();
-        if ($post) {
-            if (str_starts_with($post->thumbnail, 'shared/')) {
-                Storage::disk('public')->delete($post->thumbnail);
-            }
-            $post->delete();
-        }
+        $this->sharedPosts->remove($this->currentUser(), $url);
 
         return response()->noContent();
     }
@@ -216,26 +177,5 @@ class SharePostController extends Controller
         }
 
         return $post;
-    }
-
-    /**
-     * Copy the star's thumbnail, which is deleted on unstarring. Returns the copy's path, or '' when there is none.
-     * The file name includes the user ID, so removing an entry never deletes another user's copy.
-     */
-    protected function copyThumbnail(StarredPost $starred): string
-    {
-        if (!preg_match('/^starred\/[A-Za-z0-9_\/-]+\.([A-Za-z0-9]+)$/', $starred->thumbnail, $match)) {
-            return '';
-        }
-
-        $storage = Storage::disk('public');
-        if (!$storage->exists($starred->thumbnail)) {
-            return '';
-        }
-
-        $copy = 'shared/' . $starred->user_id . '-' . sha1($starred->url) . '.' . strtolower($match[1]);
-        $storage->copy($starred->thumbnail, $copy);
-
-        return $copy;
     }
 }
