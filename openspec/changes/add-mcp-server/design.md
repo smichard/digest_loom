@@ -1,0 +1,56 @@
+# Design
+
+## Context
+
+Settings has one `ai` section (menu label "Social Media", `Settings.vue` form `saveAi`, `SettingsController::updateAi`) that mixes networks, Mastodon instance, per-network instructions and the provider, model and API key. Stars and the share list are keyed by post URL and written by `StarredPostController::store/destroy` and `SharePostController::store`, which hold the rules (star quota through `Quota`, `ensureFeature('sharing')`, "only starred posts can be shared", one AI generation per selected network). Posts have numeric IDs in `posts` and belong to a feed; users see them through `ConfiguredFeedProvider`/`PostProvider`. There is no read/unread state. Plans come from `Entitlements::for($user)->has('sharing'|'digest'|'ai'…)`; Starter has neither the share list nor the digest. All routes sit behind session auth except an explicit list; unsigned POSTs without CSRF exist (`/digest/unsubscribe`). Rate limiters are named in `AppServiceProvider` from `config('limits.rate')`. `laravel/mcp` (v1.2.0, `php ^8.2`) is the official Laravel MCP package; it is not installed.
+
+## Goals / Non-Goals
+
+**Goals:** one token-protected MCP endpoint with thirteen tools that behave exactly like the web UI for the user's plan; operator and user switches; a split of the AI settings out of Social Media with no data loss.
+
+**Non-Goals:** OAuth, named/multiple tokens, a read state for posts (so no `mark_all_read` or unread count), AI summaries in `get_post`.
+
+## Decisions
+
+1. **Use an MCP library, not a hand-rolled protocol.** Prefer `laravel/mcp` (Streamable HTTP route via its web transport, typed tool schemas, annotations). First task: install it and confirm it works with Laravel 13 and PHP 8.5 and serves the Streamable HTTP transport; if it does not, use the PHP MCP SDK (`mcp/sdk`) behind the same thin controller. The tools are plain classes either way, so the choice does not leak into the services.
+
+2. **Token model.** `mcp_tokens`: `user_id` (unique, cascade), `token_hash` (SHA-256 hex, unique), `hint` (last four characters), `enabled` (the user's switch, default true), `issued_at`, `last_used_at`. The token is `mcp_dl_` + 32 random bytes in base64url (256 bits). The lookup hashes the presented token and finds the row by `token_hash`; the equality check afterwards uses `hash_equals`. Regenerate replaces the row's hash in one update, so the old token dies at once. The full token is passed to the page once through the response of the creating/regenerating action (a flash prop, not stored), which also covers "shown once after first visit". `last_used_at` is updated at most once a minute to avoid a write per request.
+
+3. **Switches.** `config/mcp.php` reads `MCP_ENABLED` (default true). The `mcp.token` middleware runs first and answers 404 when it is off, before any token is looked at, so a disabled installation reveals nothing; `SettingsController` omits the MCP props and the first-visit token creation when it is off, and `McpBlock` is not rendered. The user's switch is the `enabled` column: after the hashed lookup finds the token, a disabled row gets a 403 with a message naming the AI menu, and `last_used_at` is not touched; `POST /settings/ai/mcp-enabled` sets it, and regeneration keeps the value. Tokens are never deleted by either switch.
+
+4. **Endpoint outside the session.** `/mcp` is registered in its own route group without `StartSession`, CSRF or the login redirect, with a `mcp.token` middleware that authenticates the bearer token, sets the request's user, applies the `mcp` rate limiter (per token hash, default 60/min, `MCP_RATE_PER_MINUTE`) and returns the MCP-conform 401 JSON body with `WWW-Authenticate: Bearer`. `Redactor` gets an `mcp_dl_…` pattern and the `Authorization` header is already redacted; tests assert no token appears in logs or reports. `RouteProtectionTest`'s public list gets `/mcp` with its own 401 test.
+
+5. **Services extracted, handlers thin.** The stars rules move from `StarredPostController` into `App\Stars\Stars` (`star(User, snapshot)`, `unstar`), the share-list add from `SharePostController::store` into `App\Share\SharedPosts::add(User, url)` returning a result/enum; the controllers become wrappers. MCP tools call the same services, so quotas, `ensureFeature`, thumbnails and AI text generation are identical. A tool turns a service's `QuotaExceeded`/feature refusal into a structured result with the codes `PLAN_UPGRADE_REQUIRED` and `LIMIT_REACHED` and the existing plan message (which already names the cheapest plan and the Plan link).
+
+6. **Post IDs.** Tools identify posts by `posts.id`. A post is "in scope" when its feed is one of the user's feeds; any other ID, including another user's, is `NOT_FOUND` (no existence leak). `mark_posts star` builds the same snapshot the web client sends today (title, description, published_at, thumbnail, source, feed, feeds) from the post and its feed config. `add_to_share_list` takes starred posts, so it maps the ID to the post's URL and then to the star; a post that is not starred gives `NOT_STARRED`. `get_posts` returns starred state by checking the post URLs against the user's stars.
+
+7. **`get_posts`.** The day is parsed in the account time zone (`timezone` setting; UTC when unsaved) from an ISO date or `today`, `yesterday`, `N days ago`, `last <weekday>` (anything else lists the accepted forms). It selects posts of the user's visible feeds whose `published_at` falls in that local day, falling back to first-seen time when `published_at` is empty. Filters: feed (name or ID of the user's feed), tag (as in the app), `starred_only`. Order newest first; page and `limit` (default 20, max 50); excerpt = plain text, 200 characters. No unread filter: there is no read state.
+
+8. **The other read tools.** `list_feeds` and `list_tags` read the user's `ConfiguredFeedProvider` (at most the plan's feed limit, so no paging). `search_posts` splits the query into at most five words of two or more characters, escapes `%`, `_` and the escape character, and ANDs `LIKE` conditions over title and description, bounded by the user's feed IDs and the date range; it returns the same compact result and paging as `get_posts` and uses the same day parser (one `DayExpression` class, also used by `get_new_count`, which adds `N hours ago` and ISO date-times). `get_post` returns the stored description stripped to plain text, 2000 characters at most, with no provider call. `get_new_count` counts posts of the user's feeds with `created_at` after the start, grouped by feed (top ten) and optionally by tag; it is a count query, not a post load. If search proves slow on a large installation, a date range can be made mandatory later.
+
+9. **Share list and digest tools.** `list_share_list` and `remove_from_share_list` use the `SharedPosts` service (extended with `remove` and a listing that includes the texts, capped at 1000 characters) and need the `sharing` feature; entries are identified by the share entry's ID, since the list is keyed by URL and posts may be pruned. `list_digests` and `delete_digest` call the digest service of `add-multiple-digests`; they are open on every plan because they only show or remove what the user already has, while `create_digest` stays gated.
+
+10. **Advertise and gate.** `tools/list` returns all thirteen tools to everyone. Each tool checks the plan before it acts: the share list tools (`add_to_share_list`, `list_share_list`, `remove_from_share_list`) need `sharing`, `create_digest` needs `digest` (and `ai` for an AI summary), and the reading tools, `mark_posts`, `list_digests` and `delete_digest` are available on every plan (stars keep their limit). The gate lives in the shared services (`Quota::ensureFeature`) so the UI and MCP cannot diverge; one parity test per gated feature runs the same case through both.
+
+11. **`create_digest`, `list_digests` and `delete_digest` ride on `add-multiple-digests`.** They call the digest service of that change (validate and create one digest, ten-digest limit, name/tag/hour rules, plan and email checks) and reads the time zone from the account setting. They are the last pieces to build, and cannot start before that change has landed; the epic's other stories do not wait for it.
+
+12. **Splitting the AI settings.** The `ai` section's form splits into two. `ai` (route `/settings/ai`, menu "AI") gets the MCP block and the provider/model/API key; a new section `social` (route `/settings/social`, menu "Social Media") keeps networks, Mastodon instance and instructions. Two save endpoints, `PUT /settings/ai` (provider fields, as `updateAi` validates them today) and `PUT /settings/social`; each saves only its own keys, so saving one never resets the other's values. Stored setting keys do not change, so nothing is migrated. In-app links to "Social Media" for provider matters (Digest menu, share list hints) are re-pointed to `settings/ai` with the label "AI". The old URL needs no redirect: `/settings/ai` is the page that now holds the provider settings.
+
+13. **AI menu UI.** The MCP block is a part (`McpBlock.vue`): an on/off switch for the user's MCP access (saved at once through `POST /settings/ai/mcp-enabled`), URL and token with copy buttons, masked token or the one-time full token, last used, "Regenerate token" through the existing `InlineConfirm` part, instructions and snippets (Claude Desktop JSON using `mcp-remote`-style URL config and a Cursor `mcp.json` entry, both with the real URL and a `<your token>` placeholder when masked), example prompts and the plan note.
+
+## Risks / Trade-offs
+
+- [`laravel/mcp` may not support Laravel 13 / PHP 8.5, or its HTTP transport may differ from the current spec] → Verify first (task 3.1), fall back to the PHP MCP SDK; tools stay independent of the package.
+- [A new unauthenticated-by-session endpoint widens the attack surface] → The operator switch can remove it entirely; otherwise token hash lookup, per-token rate limit, a 401 that reveals nothing, no session or cookie handling, tenant tests, redaction tests, and a security review as the epic requires.
+- [Token shown once is lost if the user does not copy it] → Regenerate is the recovery path, by design.
+- [`add_to_share_list` triggers AI text generation, which uses the user's daily AI quota] → Same as the web UI; the tool description says so.
+- [Gated tools in `tools/list` may confuse an LLM on Starter] → The error names the plan and the Plan menu, and the description of each gated tool says which plan it needs.
+- [`email-digest` spec wording ("Social Media menu") overlaps with `add-multiple-digests`] → Not edited here to avoid a conflicting delta; fixed after both are archived.
+
+## Migration Plan
+
+No data migration for the settings split. A migration adds `mcp_tokens`; tokens are created lazily on the first AI-menu visit. Release with the usual image/job/worker/web order. Rollback: redeploy the previous image; the table is harmless. `MCP_ENABLED` and `MCP_RATE_PER_MINUTE` are optional; an existing installation gets MCP on, so operators who do not want it set `MCP_ENABLED=false` before or with the release.
+
+## Open Questions
+
+None that block the plan. Deferred: named tokens, OAuth, a "preview now" flag for `create_digest`, a read state (and with it unread counts and `mark_all_read`), AI summaries in `get_post`.
