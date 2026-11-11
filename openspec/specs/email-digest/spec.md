@@ -35,7 +35,7 @@ All rows SHALL be edited in place and saved together with one Save. A hint near 
 
 #### Scenario: AI not set up
 - **WHEN** a user without an AI provider opens the Digest menu
-- **THEN** the "AI summary" checkboxes are disabled with a link to the Social Media menu
+- **THEN** the "AI summary" checkboxes are disabled with a link to the AI menu
 
 #### Scenario: New user
 - **WHEN** a user who never set up a digest opens the Digest menu

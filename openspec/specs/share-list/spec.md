@@ -90,7 +90,7 @@ When generating a network's text fails, for example because no AI provider is se
 
 #### Scenario: Provider not set up
 - **WHEN** a post is added and no API key is saved
-- **THEN** each selected network's tab shows that the AI provider must be set up in Settings → Social Media, and offers `Retry`
+- **THEN** each selected network's tab shows that the AI provider must be set up in Settings → AI, and offers `Retry`
 
 #### Scenario: Retry after fixing the key
 - **WHEN** a reader saves a working API key and clicks `Retry` in a failed tab
@@ -152,7 +152,7 @@ The background generation of a share text SHALL use the provider, endpoint, mode
 
 #### Scenario: Owner without a key
 - **WHEN** user B has no AI settings and adds a post, while user A has a saved key
-- **THEN** user B's texts fail with "Set up an AI provider in Settings → Social Media." and user A's key is not used
+- **THEN** user B's texts fail with "Set up an AI provider in Settings → AI." and user A's key is not used
 
 #### Scenario: Network instructions
 - **WHEN** a user has saved custom Threads instructions and adds a post with Threads selected

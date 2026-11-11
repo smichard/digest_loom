@@ -6,7 +6,7 @@ Only people with a local account or an allowed OIDC identity can use the applica
 ## Requirements
 
 ### Requirement: Every page requires a login
-Every page and endpoint SHALL require a signed-in user, except: login page and request, OIDC redirect and callback, digest unsubscribe link, newsletter confirmation and unsubscribe links, a newsletter's public archive, the Paddle webhook, `/health` and `/favorites` with a valid token, and `/up`. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
+Every page and endpoint SHALL require a signed-in user, except: login page and request, OIDC redirect and callback, digest unsubscribe link, the MCP endpoint `/mcp` (which has its own token), newsletter confirmation and unsubscribe links, a newsletter's public archive, the Paddle webhook, `/health` and `/favorites` with a valid token, and `/up`. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
 
 #### Scenario: Redirect and return
 - **WHEN** a visitor without a session opens `/t/customer?autoplay=30`
@@ -43,6 +43,10 @@ Every page and endpoint SHALL require a signed-in user, except: login page and r
 #### Scenario: Email link pages
 - **WHEN** a visitor without a session opens a former email sign-in link `/auth/email/<token>`
 - **THEN** the page is not found and nobody is signed in
+
+#### Scenario: MCP endpoint
+- **WHEN** a client without a session sends a request with a valid MCP token to `/mcp`
+- **THEN** the request is accepted instead of being redirected to `/login`, while a request to `/mcp` without a valid token gets a 401
 
 ### Requirement: Local login from environment variables
 When `AUTH_USERNAME` and either `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH` are set, the login page SHALL offer a username and password form. `AUTH_PASSWORD_HASH` SHALL take precedence over `AUTH_PASSWORD`. The password SHALL NOT be stored in the database. On success the local account SHALL be created if it doesn't exist.

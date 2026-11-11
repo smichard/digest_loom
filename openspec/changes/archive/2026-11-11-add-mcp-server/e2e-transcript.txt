@@ -1,0 +1,76 @@
+# E2E transcript: official MCP TypeScript SDK 1.32 against the container (localhost/rss-mcp-e2e, MCP_ENABLED=true, billing on)
+== Alice (Pro) ==
+connected to RSS Reader 1.0.0
+tools: get_posts, search_posts, get_post, get_new_count, list_feeds, list_tags, mark_posts, add_to_share_list, list_share_list, remove_from_share_list, list_digests, create_digest, delete_digest
+PASS  thirteen tools listed
+PASS  get_posts is read-only
+PASS  delete_digest is destructive
+  > get_posts {} -> {"day":"2026-11-11","timezone":"UTC","page":1,"limit":20,"has_more":false,"posts":[{"id":1,"title":"Rust 2.0 released","url":"https://alice.example/p0
+PASS  get_posts today has 2 posts
+  > list_feeds {} -> {"feeds":[{"id":1,"name":"Alice Tech","url":"https://alice.example/feed.xml","tags":["tech"],"hidden":false}],"count":1}
+PASS  list_feeds
+  > list_tags {} -> {"tags":[{"tag":"tech","feeds":1}],"count":1}
+PASS  list_tags
+  > search_posts {"query":"rust release"} -> {"query":"rust release","timezone":"UTC","page":1,"limit":20,"has_more":false,"posts":[{"id":1,"title":"Rust 2.0 released","url":"https://alice.exampl
+PASS  search_posts finds the Rust post only
+  > get_post {"id":1} -> {"id":1,"title":"Rust 2.0 released","url":"https://alice.example/p0","feed":"Alice Tech","tags":["tech"],"source":"","published_at":"2026-11-11T17:38:
+PASS  get_post returns plain text
+  > get_new_count {"since":"2 hours ago"} -> {"since":"2026-11-11T15:48:59+00:00","tag":null,"total":2,"feeds":[{"id":1,"name":"Alice Tech","count":2}]}
+PASS  get_new_count counts 2
+  > mark_posts {"ids":[1],"action":"star"} -> {"results":[{"id":1,"status":"starred"}]}
+PASS  mark_posts stars
+  > get_posts {"starred_only":true} -> {"day":"2026-11-11","timezone":"UTC","page":1,"limit":20,"has_more":false,"posts":[{"id":1,"title":"Rust 2.0 released","url":"https://alice.example/p0
+PASS  starred_only finds it
+  > add_to_share_list {"ids":[1]} -> {"results":[{"id":1,"status":"added"}],"share_list_size":1}
+PASS  add_to_share_list adds
+  > list_share_list {} -> {"timezone":"UTC","page":1,"limit":20,"has_more":false,"total":1,"entries":[{"share_id":1,"title":"Rust 2.0 released","link":"https://alice.example/p0
+PASS  list_share_list has the entry
+  > remove_from_share_list {"share_ids":[1]} -> {"results":[{"share_id":1,"status":"removed"}],"share_list_size":0}
+PASS  remove_from_share_list removes
+  > mark_posts {"ids":[1],"action":"unstar"} -> {"results":[{"id":1,"status":"unstarred"}]}
+PASS  mark_posts unstars
+  > create_digest {"name":"Morning","hour":7,"tags":["tech"]} -> {"timezone":"UTC","digest":{"id":1,"name":"Morning","frequency":"daily","weekday":null,"hour":7,"tags":["tech"],"ai_summary":false,"enabled":true}}
+PASS  create_digest
+  > list_digests {} -> {"timezone":"UTC","max":10,"digests":[{"id":1,"name":"Morning","frequency":"daily","weekday":null,"hour":7,"tags":["tech"],"ai_summary":false,"enabled
+PASS  list_digests
+  > delete_digest {"id":1} -> {"deleted":{"id":1,"name":"Morning"}}
+PASS  delete_digest
+  > mark_posts {"ids":[1],"action":"read"} -> ERROR The accepted actions are star and unstar.
+PASS  wrong action says what is accepted
+== Bob (Starter) ==
+PASS  Bob sees every tool too
+  > get_posts {} -> {"day":"2026-11-11","timezone":"UTC","page":1,"limit":20,"has_more":false,"posts":[{"id":3,"title":"Rust 2.0 released","url":"https://bob.example/p0",
+  > add_to_share_list {"ids":[3]} -> ERROR PLAN_UPGRADE_REQUIRED: The share list is part of Pro.
+PASS  share list refused with PLAN_UPGRADE_REQUIRED
+  > create_digest {"name":"Nope","hour":7} -> ERROR PLAN_UPGRADE_REQUIRED: The digest is part of Pro.
+PASS  create_digest refused with PLAN_UPGRADE_REQUIRED
+  > mark_posts {"ids":[3],"action":"star"} -> {"results":[{"id":3,"status":"starred"}]}
+PASS  Bob can still star
+  > get_post {"id":1} -> ERROR NOT_FOUND: You have no post with ID 1.
+PASS  Alice's post is NOT_FOUND for Bob
+== User switch (Settings → AI switch, here through the same column)
+alice: Streamable HTTP error: Error POSTing to endpoint: {"jsonrpc":"2.0","id":null,"error":{"cod | bob: ok
+alice: ok | bob: ok
+
+== User switch off, then on (token kept)
+alice: HTTP 403 MCP access is switched off for this account. Switch it on in Settings \u2192 AI. | bob: ok
+switch off -> alice: HTTP 403 MCP access is switched off for this account. Switch it on in Settings → AI. | bob: ok
+alice: ok | bob: ok
+switch on  -> alice: ok | bob: ok
+
+== Token regeneration cuts the old token off
+alice: HTTP 401 Missing or invalid MCP token. Copy it from Settings \u2192 AI. | bob: ok
+old token -> alice: HTTP 401 Missing or invalid MCP token. Copy it from Settings → AI. | bob: ok
+alice: ok | bob: ok
+new token -> alice: ok | bob: ok
+
+== Operator switch (container recreated, same volume)
+alice: HTTP 404 Streamable HTTP error: Error POSTing to endpoint: {
+    "mes | bob: HTTP 404 Streamable HTTP error: Error POSTing to endpoint: {
+    "mes
+up (MCP_ENABLED=false)
+MCP_ENABLED=false -> client cannot connect (404, nothing revealed)
+raw: POST /mcp -> 404, GET /mcp -> 404
+alice: ok | bob: ok
+up (MCP_ENABLED=true)
+MCP_ENABLED=true  -> alice: ok | bob: ok
