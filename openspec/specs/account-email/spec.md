@@ -46,17 +46,6 @@ Local and email accounts SHALL be able to enter a new contact email in the Accou
 - **WHEN** the confirmation link is opened while signed in as a different account
 - **THEN** nothing changes and the page says the link belongs to another account
 
-### Requirement: Changing an email account's address changes its sign-in address
-For an email account, a confirmed change SHALL also change the address used to sign in. The change SHALL be refused when another email account already signs in with the new address.
-
-#### Scenario: Sign-in address moves
-- **WHEN** email user `gina@old.example` confirms the change to `gina@new.example`
-- **THEN** sign-in links for `gina@new.example` sign into her account and `gina@old.example` has no account
-
-#### Scenario: Address taken
-- **WHEN** a user confirms a change to an address another email account signs in with
-- **THEN** the change is refused with "This address is already used by another account."
-
 ### Requirement: The old address is told about a change
 When a verified email is replaced, the application SHALL send a notice to the old address saying which address replaced it, without a link that undoes the change.
 

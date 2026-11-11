@@ -6,7 +6,7 @@ Only people with a local account or an allowed OIDC identity can use the applica
 ## Requirements
 
 ### Requirement: Every page requires a login
-Every page and endpoint SHALL require a signed-in user, except: login page and request, OIDC redirect and callback, email sign-in request and link, digest unsubscribe link, newsletter confirmation and unsubscribe links, a newsletter's public archive, the Paddle webhook, `/health` and `/favorites` with a valid token, and `/up`. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
+Every page and endpoint SHALL require a signed-in user, except: login page and request, OIDC redirect and callback, digest unsubscribe link, newsletter confirmation and unsubscribe links, a newsletter's public archive, the Paddle webhook, `/health` and `/favorites` with a valid token, and `/up`. Unauthenticated page requests SHALL be redirected to `/login` and returned to the requested URL after login. Unauthenticated JSON requests SHALL get a 401.
 
 #### Scenario: Redirect and return
 - **WHEN** a visitor without a session opens `/t/customer?autoplay=30`
@@ -19,10 +19,6 @@ Every page and endpoint SHALL require a signed-in user, except: login page and r
 #### Scenario: Health check
 - **WHEN** `/up` is requested without a session
 - **THEN** it returns 200
-
-#### Scenario: Email link pages
-- **WHEN** email sign-in is enabled and a visitor without a session opens a sign-in link
-- **THEN** the confirmation page is shown instead of a redirect to `/login`
 
 #### Scenario: Digest unsubscribe
 - **WHEN** a visitor without a session opens a valid digest unsubscribe link
@@ -43,6 +39,10 @@ Every page and endpoint SHALL require a signed-in user, except: login page and r
 #### Scenario: Health endpoint
 - **WHEN** a monitor without a session requests `/health` with the configured token
 - **THEN** it gets the health report instead of a redirect to `/login`
+
+#### Scenario: Email link pages
+- **WHEN** a visitor without a session opens a former email sign-in link `/auth/email/<token>`
+- **THEN** the page is not found and nobody is signed in
 
 ### Requirement: Local login from environment variables
 When `AUTH_USERNAME` and either `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH` are set, the login page SHALL offer a username and password form. `AUTH_PASSWORD_HASH` SHALL take precedence over `AUTH_PASSWORD`. The password SHALL NOT be stored in the database. On success the local account SHALL be created if it doesn't exist.
@@ -124,7 +124,7 @@ A user SHALL be admitted through OIDC only if one of their groups is in `OIDC_AL
 - **THEN** the login is refused
 
 ### Requirement: Stay signed in
-The login page SHALL offer "Stay signed in": below the password field and directly above "Sign in" when the local form is shown, directly above the OIDC button when only OIDC is configured, and for email sign-in on the link's confirmation page in the browser that gets signed in. When ticked, a remember cookie SHALL keep the browser signed in across restarts, for every way of signing in. For OIDC users it SHALL be honoured for at most `OIDC_SESSION_DAYS` (default 30) after their last OIDC login.
+The login page SHALL offer "Stay signed in": below the password field and directly above "Sign in" when the local form is shown, directly above the OIDC button when only OIDC is configured. When ticked, a remember cookie SHALL keep the browser signed in across restarts, for every way of signing in. For OIDC users it SHALL be honoured for at most `OIDC_SESSION_DAYS` (default 30) after their last OIDC login.
 
 #### Scenario: Position with a local account
 - **WHEN** a local account is configured and a visitor opens `/login`
@@ -134,10 +134,6 @@ The login page SHALL offer "Stay signed in": below the password field and direct
 - **WHEN** only OIDC is configured and a visitor opens `/login`
 - **THEN** "Stay signed in" is shown directly above the OIDC button
 
-#### Scenario: Email sign-in
-- **WHEN** a visitor opens an email sign-in link
-- **THEN** the confirmation page shows "Stay signed in" directly above its "Sign in" button
-
 #### Scenario: Kiosk restart
 - **WHEN** a kiosk browser signed in with "Stay signed in" is restarted and opens `/t/News?autoplay=30`
 - **THEN** the page opens without a login prompt
@@ -145,6 +141,10 @@ The login page SHALL offer "Stay signed in": below the password field and direct
 #### Scenario: Image update
 - **WHEN** the container is recreated from a newer image with the same storage volume
 - **THEN** a browser with a remember cookie is still signed in
+
+#### Scenario: Email sign-in
+- **WHEN** a visitor opens a former email sign-in link `/auth/email/<token>`
+- **THEN** the page is not found and no remember cookie is set
 
 ### Requirement: Sign out
 The Account menu SHALL offer "Sign out". It SHALL end the session in this application and remove the remember cookie. The posts sidebar and the flip view drawer SHALL NOT show "Sign out" or the name of the signed-in user.
@@ -158,7 +158,7 @@ The Account menu SHALL offer "Sign out". It SHALL end the session in this applic
 - **THEN** neither "Signed in as …" nor "Sign out" is shown, and the "Settings" link is still there
 
 ### Requirement: Fail closed without a login method
-When no local user, OIDC or email sign-in is configured, the login page SHALL explain which environment variables to set, and no other page SHALL be reachable.
+When neither a local user nor OIDC is configured, the login page SHALL explain which environment variables to set, and no other page SHALL be reachable.
 
 #### Scenario: Nothing configured
 - **WHEN** the container starts without `AUTH_*` and `OIDC_*` variables and a visitor opens `/`
@@ -166,7 +166,7 @@ When no local user, OIDC or email sign-in is configured, the login page SHALL ex
 
 #### Scenario: Email sign-in only
 - **WHEN** only `AUTH_EMAIL_ENABLED=true` with a configured mailer is set
-- **THEN** the login page shows the email form and no setup notice
+- **THEN** the login page shows the setup notice and no email form, because email sign-in no longer exists
 
 ### Requirement: Account menu
 The settings page SHALL have an `Account` menu. It SHALL show the signed-in user's name, the sign-in method, the contact email and whether it is verified, the personal `/favorites` URL with a copy button, a "Regenerate feed URL" button, "Download my data", "Delete account" and "Sign out".
