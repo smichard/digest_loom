@@ -23,9 +23,9 @@
 
 ## 5. Docs and verification
 
-- [ ] 5.1 Update the README newsletter chapter (arranging posts by drag, buttons and keyboard, auto-save and undo, last write wins); verify: the text matches the specs and names the keys
-- [ ] 5.2 Run `php artisan test` (only the known local-env failures), `./vendor/bin/phpstan analyse --memory-limit=1G`, `npm test`, `npm run build`; verify: all clean
-- [ ] 5.3 Check in a browser against the local container on desktop (mouse and keyboard) and a touch device or emulation, in the dev server and a production build: arrange, reload, preview, send, "View Online", public page; verify: the order matches everywhere and nothing else in the editor changed
+- [x] 5.1 Update the README newsletter chapter (arranging posts by drag, buttons and keyboard, auto-save and undo, last write wins); verify: the text matches the specs and names the keys
+- [x] 5.2 Run `php artisan test` (only the known local-env failures), `./vendor/bin/phpstan analyse --memory-limit=1G`, `npm test`, `npm run build`; verify: all clean
+- [x] 5.3 Check in a browser against the local container on desktop (mouse and keyboard) and a touch device or emulation, in the dev server and a production build: arrange, reload, preview, send, "View Online", public page; verify: the order matches everywhere and nothing else in the editor changed
 
 ## Workflow follow-up
 
