@@ -78,12 +78,12 @@ The application SHALL read the dark theme's page background colour from the `APP
 - **WHEN** `APP_DARK_BACKGROUND` is `000` or `#FFF` or ` 123abc `
 - **THEN** the dark page background is `#000`, `#fff` or `#123abc` respectively
 
-### Requirement: Default dark page background is unchanged
-When `APP_DARK_BACKGROUND` is unset or empty, the dark theme's page background SHALL be the same colour as before this change (Tailwind `gray-900`, about `#101828`).
+### Requirement: Default dark page background is the Digest Loom dark page colour
+When `APP_DARK_BACKGROUND` is unset or empty, and no dark background was saved on the settings page, the dark theme's page background SHALL be `#101B20`, the page colour of the Digest Loom dark palette. Earlier releases used Tailwind `gray-900` (about `#101828`).
 
 #### Scenario: Unset
-- **WHEN** `APP_DARK_BACKGROUND` is not set and the dark theme is active
-- **THEN** the page background is identical to the background before this change
+- **WHEN** `APP_DARK_BACKGROUND` is not set, no dark background is saved and the dark theme is active
+- **THEN** the page background is `#101B20`
 
 ### Requirement: Invalid dark page background falls back to the default
 When `APP_DARK_BACKGROUND` is not a valid hex colour as defined above, the application SHALL ignore it, use the default dark page background, and still render the page normally. The configured value SHALL never be written into the page unvalidated.
@@ -93,19 +93,23 @@ When `APP_DARK_BACKGROUND` is not a valid hex colour as defined above, the appli
 - **THEN** the page loads successfully with the default dark page background
 
 ### Requirement: Dark surfaces follow the configured dark background
-When a valid `APP_DARK_BACKGROUND` is set and the dark theme is active, every dark-theme background, border and divider in the list, card, grid, compact and flip views SHALL use the configured colour or a shade derived from it, instead of the default Tailwind grays. This includes the page, sidebar, post hover state, controls and flip view. No other environment variable is needed.
+When a valid `APP_DARK_BACKGROUND` is set, or a valid dark background is saved on the settings page, and the dark theme is active, every dark-theme background, border and divider on every screen (the sidebar, toolbar, bottom navigation, cards, rows, controls, dialogs, sheets and drawers, and the list, card, grid, compact and flip views) SHALL use the configured colour or a shade derived from it, instead of the default Digest Loom dark palette. The accent, text and status colours of the palette are unchanged, and text on the derived surfaces keeps the contrast the design system requires. No other environment variable is needed.
 
 #### Scenario: Post hover follows the colour
 - **WHEN** `APP_DARK_BACKGROUND="#006b6b"`, the dark theme is active, and the pointer hovers over a post
-- **THEN** the post's hover background and border are teal shades derived from `#006b6b`, not slate gray
+- **THEN** the post's hover background and border are teal shades derived from `#006b6b`, not the default palette
 
 #### Scenario: Sidebar follows the colour
 - **WHEN** `APP_DARK_BACKGROUND="#006b6b"` and the dark theme is active
-- **THEN** the left sidebar background is a teal shade derived from `#006b6b`, and the search input, active filter and active format button use derived shades too
+- **THEN** the sidebar background is a teal shade derived from `#006b6b`, and the search input, active filter and active view button use derived shades too
+
+#### Scenario: Mobile navigation follows the colour
+- **WHEN** `APP_DARK_BACKGROUND="#006b6b"`, the dark theme is active and the page is shown at phone width
+- **THEN** the header, the bottom navigation and the filter sheet use the colour or derived shades
 
 #### Scenario: Flip view follows the colour
 - **WHEN** `APP_DARK_BACKGROUND="#006b6b"`, the dark theme is active, and the flip view is open
-- **THEN** the flip page background, menu drawer, navigation buttons and tile placeholders use the colour or derived shades, not slate gray
+- **THEN** the flip page background, menu drawer, navigation buttons and tile placeholders use the colour or derived shades, not the default palette
 
 ### Requirement: Derived shades keep the existing contrast steps
 Derived shades SHALL keep the same light/dark ordering as the default palette. The sidebar and hover surfaces SHALL be lighter than the page, borders and active controls lighter than those surfaces, and the flip page darker than the main page. The configured colour SHALL be used unchanged as the main page background.
@@ -114,12 +118,12 @@ Derived shades SHALL keep the same light/dark ordering as the default palette. T
 - **WHEN** `APP_DARK_BACKGROUND="#006b6b"` and the dark theme is active
 - **THEN** the main page background is exactly `#006b6b`, the sidebar is lighter than it, the post hover border is lighter than the sidebar, and the flip page background is darker than `#006b6b`
 
-### Requirement: Default dark surfaces are unchanged
-When `APP_DARK_BACKGROUND` is unset, empty or invalid, every dark-theme surface SHALL render with exactly the same colour as before this change.
+### Requirement: Default dark surfaces are the Digest Loom dark palette
+When `APP_DARK_BACKGROUND` is unset, empty or invalid, and no valid dark background was saved, every dark-theme surface (the sidebar, toolbar, cards, rows, controls, dialogs, the drawer and the flip view) SHALL use the Digest Loom dark palette: surface `#1C2B31`, accent `#71D2C7`, accent background `#244B4B`, primary text `#EDF4F1`, and the borders and hover surfaces derived from it.
 
 #### Scenario: Unset
 - **WHEN** `APP_DARK_BACKGROUND` is not set and the dark theme is active
-- **THEN** the page, sidebar, post hover, controls and flip view render with the same computed colours as before this change
+- **THEN** the page, sidebar, post hover, controls and flip view render with the Digest Loom dark palette
 
 ### Requirement: Configured dark background does not affect light theme, text or content colours
 The configured colour SHALL have no visible effect while the light theme is active. It SHALL NOT change text colours, black divider lines, feed colours or post images.

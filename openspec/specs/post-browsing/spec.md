@@ -43,7 +43,7 @@ Post listings (home, tag and feed views) SHALL accept a `since` parameter with t
 - **THEN** only posts tagged `#Ecosystem` from the last 7 days whose title or description contains `partnership` are listed
 
 ### Requirement: Time filter control
-The sidebar SHALL show the options `All`, `24 h`, `7 days` and `30 days`, with the active one highlighted. Choosing one SHALL reload the current view with that filter, keep any search query, and start at page 1. The control SHALL also be available in the flip view drawer.
+The posts toolbar (desktop), the filter control of the mobile header and the flip view drawer SHALL show the options `All`, `24 h`, `7 days` and `30 days`, with the active one highlighted. Choosing one SHALL reload the current view with that filter, keep any search query, and start at page 1.
 
 #### Scenario: Choose 7 days
 - **WHEN** a reader on `/t/Ecosystem` chooses `7 days`
@@ -52,6 +52,10 @@ The sidebar SHALL show the options `All`, `24 h`, `7 days` and `30 days`, with t
 #### Scenario: Back to all
 - **WHEN** a reader with `since=24h` chooses `All`
 - **THEN** the `since` parameter is removed and all posts are listed
+
+#### Scenario: On a phone
+- **WHEN** a reader opens the filter control in the mobile header and chooses `30 days`
+- **THEN** the page reloads with `since=30d` on page 1 and the control shows `30 days` as active
 
 ### Requirement: Time filter is kept while browsing
 Next/previous page controls (including flip view page tiles) and search submissions SHALL keep the active time filter. Following a tag or feed link SHALL NOT carry it over.

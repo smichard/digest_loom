@@ -21,10 +21,14 @@ The application SHALL serve a settings page at `/settings`. Its layout SHALL mat
 - **THEN** a link in the left pane leads back to the posts home page
 
 ### Requirement: Settings page is reachable from the posts views
-The sidebar of the list, card, compact and grid views and the flip view drawer SHALL each contain a link to the settings page.
+The navigation of the list, card, compact and grid views (the sidebar on desktop, the bottom bar on a phone) and the flip view drawer SHALL each contain a link to the settings page.
 
 #### Scenario: From the sidebar
 - **WHEN** a reader clicks `Settings` in the sidebar of the list view
+- **THEN** the settings page opens
+
+#### Scenario: From the bottom bar
+- **WHEN** a reader taps `Settings` in the bottom bar at phone width
 - **THEN** the settings page opens
 
 #### Scenario: From the flip drawer

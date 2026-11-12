@@ -6,7 +6,7 @@ Defines how the posts page lets the user switch between post views and where the
 ## Requirements
 
 ### Requirement: View selector has a stable position
-The view selector SHALL be shown at the top-right of the posts column and its horizontal and vertical position SHALL be the same for every view (card, grid, list, compact) at a given viewport size.
+The view selector SHALL be shown at the right end of the posts toolbar (desktop), and in the filter control of the mobile header, and its position SHALL be the same for every view (card, grid, list, compact) at a given viewport size.
 
 #### Scenario: Switching views does not move the selector
 - **WHEN** the user is on the posts page with the card view and clicks the list, grid and compact buttons in turn
@@ -14,11 +14,11 @@ The view selector SHALL be shown at the top-right of the posts column and its ho
 
 #### Scenario: Aligned to the posts column edge
 - **WHEN** the posts page is shown in any view on a desktop-width viewport
-- **THEN** the right edge of the view selector lines up with the right content edge of the posts column, not with the edge of the post list
+- **THEN** the view selector sits at the right end of the toolbar, aligned with the right edge of the reading area, not with the edge of the post list
 
 #### Scenario: Narrow viewport
 - **WHEN** the posts page is shown on a mobile-width viewport and the user switches views
-- **THEN** the view selector stays at the top-right of the posts area and does not move
+- **THEN** the view selector stays in the same place in the header's filter control and does not move
 
 ### Requirement: Post list width still follows the selected view
 Switching views SHALL keep changing the width of the post list as before (card narrowest, list wider, grid and compact full column width), independently of the selector's position.
