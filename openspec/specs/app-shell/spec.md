@@ -6,7 +6,7 @@ Defines the frame around every signed-in screen: the persistent desktop sidebar 
 ## Requirements
 
 ### Requirement: Desktop shell
-At desktop width the interface SHALL show a persistent sidebar on the left, a toolbar above the reading area, and the reading area as the only scrolling region. The sidebar SHALL hold the Digest Loom logo, the navigation, the tags and the feeds. On the posts views the toolbar SHALL hold the search field, the time filter and the view selector. Other screens (share list, settings, newsletter, admin) SHALL use the same sidebar and show their own page header in place of the posts toolbar.
+At desktop width the interface SHALL show a persistent sidebar on the left, 20 rem wide, a toolbar above the reading area, and the reading area as the only scrolling region. The sidebar SHALL hold the Digest Loom logo, the navigation, the tags and the feeds. On the posts views the toolbar SHALL hold the search field, the time filter and the view selector. Other screens (share list, settings, newsletter, admin) SHALL use the same sidebar and show their own page header in place of the posts toolbar.
 
 #### Scenario: Posts view
 - **WHEN** a signed-in user opens `/` at desktop width
@@ -19,6 +19,10 @@ At desktop width the interface SHALL show a persistent sidebar on the left, a to
 #### Scenario: Starred view
 - **WHEN** the user opens the starred view
 - **THEN** the toolbar shows the view selector but no search field or time filter, as before
+
+#### Scenario: Newsletter sidebar has room
+- **WHEN** a user with several sent editions opens the Newsletter page at desktop width
+- **THEN** the sidebar is 20 rem wide and each past edition's title, date and Hide or Publish button are laid out without the button crowding the title
 
 ### Requirement: Navigation content is unchanged
 The navigation SHALL offer the same destinations under the same conditions as before: the posts view, `Starred - N` with the number of starred posts, `Share List - N` while sharing is available, `Newsletter` while newsletters are offered to the user's plan, and `Settings`. It SHALL mark the current destination, and every link SHALL keep its address and query behavior.

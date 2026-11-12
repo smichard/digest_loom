@@ -33,7 +33,7 @@ const sheetOpen = ref(false);
         <slot name="overlay" />
 
         <aside v-show="columnsVisible"
-               class="hidden md:block md:w-72 md:shrink-0 md:overflow-auto md:border-r border-line bg-surface px-6 py-4">
+               class="hidden md:block md:w-80 md:shrink-0 md:overflow-auto md:border-r border-line bg-surface px-6 py-4">
             <Link href="./" class="block h-9 rounded-button focus-visible:outline-2 focus-visible:outline-ring" aria-label="Digest Loom, posts">
                 <BrandLogo class="h-full" />
             </Link>
