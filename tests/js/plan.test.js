@@ -4,7 +4,7 @@ import {
 } from '../../resources/js/plan.js';
 
 const FREE = {current: 'free', label: 'Free', paid: false, subscription: null};
-const PRO = {current: 'pro', label: 'Pro', paid: true, subscription: {status: 'active', interval: 'monthly', renews_on: '2027-02-28', ends_on: null}};
+const PRO = {current: 'pro', label: 'Pro', paid: true, subscription: {status: 'active', interval: 'monthly', renews_on: '2027-02-28', ends_on: null, then_label: 'Starter'}};
 
 describe('Plan menu texts', () => {
     it('shows usage against the limit', () => {
@@ -31,7 +31,11 @@ describe('Plan menu texts', () => {
     });
 
     it('shows the end of a cancelled subscription', () => {
-        expect(currentPlanText({...PRO, subscription: {...PRO.subscription, renews_on: null, ends_on: '2027-01-31'}})).toBe('Pro until 2027-01-31');
+        expect(currentPlanText({...PRO, subscription: {...PRO.subscription, renews_on: null, ends_on: '2027-01-31'}})).toBe("Pro until 31 Jan 2027, then Starter. Your subscription won't renew.");
+    });
+
+    it('names a complimentary plan as the one that follows', () => {
+        expect(currentPlanText({...PRO, subscription: {...PRO.subscription, renews_on: null, ends_on: '2026-12-12', then_label: 'Pro'}})).toBe("Pro until 12 Dec 2026, then Pro. Your subscription won't renew.");
     });
 
     it('explains a failed payment', () => {

@@ -72,6 +72,34 @@ final class PlanQuotaTest extends TestCase
         $this->putJson('/settings/feeds', ['rows' => $this->rows(3)])->assertNoContent();
     }
 
+    public function test_plan_ends_with_more_stars_and_shares_than_the_free_plan_holds(): void
+    {
+        $this->enableBilling();
+        config(['billing.free.starred' => 5]);
+        $subscription = $this->subscribe($this->user);
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(10)])->assertNoContent();
+        foreach (range(1, 20) as $n) {
+            $this->user->starredPosts()->create(['url' => "https://example.com/s{$n}", 'title' => "S{$n}", 'description' => '', 'published_at' => $n, 'thumbnail' => '', 'source' => '', 'feed' => ['name' => 'F'], 'feeds' => [], 'starred_at' => $n]);
+        }
+        foreach (range(1, 10) as $n) {
+            $this->user->sharedPosts()->create(['url' => "https://example.com/s{$n}", 'title' => "S{$n}", 'description' => '', 'feed' => ['name' => 'F'], 'feeds' => [], 'shared_at' => $n]);
+        }
+
+        $subscription->update(['status' => 'canceled']);
+
+        $this->assertSame([10, 20, 10], [$this->user->feeds()->count(), $this->user->starredPosts()->count(), $this->user->sharedPosts()->count()]);
+        $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page
+            ->where('plan.current', 'free')
+            ->where('plan.usage.feeds', ['used' => 10, 'limit' => 3])
+            ->where('plan.usage.starred', ['used' => 20, 'limit' => 5]));
+        $this->putJson('/settings/feeds', ['rows' => $this->rows(11)])->assertUnprocessable();
+        $this->postJson('/starred', ['url' => 'https://example.com/new', 'title' => 'New'])->assertUnprocessable();
+        $this->postJson('/share', ['url' => 'https://example.com/s1'])->assertUnprocessable();
+        $this->assertSame([10, 20, 10], [$this->user->feeds()->count(), $this->user->starredPosts()->count(), $this->user->sharedPosts()->count()]);
+        $this->deleteJson('/starred', ['url' => 'https://example.com/s1'])->assertSuccessful();
+        $this->assertSame(19, $this->user->starredPosts()->count());
+    }
+
     public function test_free_plan_count(): void
     {
         $this->enableBilling();

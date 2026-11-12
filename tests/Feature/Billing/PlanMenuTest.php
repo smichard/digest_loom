@@ -126,8 +126,20 @@ final class PlanMenuTest extends TestCase
             ->where('plan.label', 'Pro')
             ->where('plan.paid', true)
             ->where('plan.usage.feeds.limit', 50)
-            ->where('plan.subscription', ['status' => 'active', 'interval' => 'monthly', 'renews_on' => null, 'ends_on' => '2027-01-31'])
+            ->where('plan.subscription', ['status' => 'active', 'interval' => 'monthly', 'renews_on' => null, 'ends_on' => '2027-01-31', 'then_label' => 'Starter'])
             ->where('plan.can_manage', true));
+    }
+
+    public function test_cancelled_subscription_falls_back_to_a_complimentary_plan(): void
+    {
+        Carbon::setTestNow('2027-01-10 12:00:00');
+        $this->fakePaddle();
+        $this->user->forceFill(['comp_plan' => Plan::PRO])->save();
+        $this->subscribe($this->user, attributes: ['price_id' => 'pri_01premium_monthly', 'scheduled_cancel_at' => '2027-01-31 08:00:00']);
+
+        $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page
+            ->where('plan.subscription.ends_on', '2027-01-31')
+            ->where('plan.subscription.then_label', 'Pro'));
     }
 
     public function test_renewing_premium_subscription(): void

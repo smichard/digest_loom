@@ -557,6 +557,8 @@ class SettingsController extends Controller
                 'interval' => Billing::intervalOfPrice($subscription->price_id),
                 'renews_on' => $subscription->scheduled_cancel_at === null ? $subscription->current_period_ends_at?->format('Y-m-d') : null,
                 'ends_on' => $subscription->scheduled_cancel_at?->format('Y-m-d'),
+                // The plan the user is on once the subscription ended: a complimentary plan, else the free one
+                'then_label' => Billing::planLabel(in_array($user->comp_plan, Billing::PAID_PLANS, true) ? $user->comp_plan : Plan::FREE),
             ] : null,
             'plans' => $plans,
             'email_verified' => DigestRules::hasVerifiedEmail($user),

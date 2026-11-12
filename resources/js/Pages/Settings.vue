@@ -389,7 +389,7 @@
 
                 <div v-if="plan.can_manage">
                     <a href="billing/portal" class="ui-button inline-block">Manage subscription</a>
-                    <p class="mt-2 text-sm text-muted ">Cancel, change your payment details or download invoices at Paddle. Payments, taxes and invoices are handled by Paddle, our reseller.</p>
+                    <p class="mt-2 text-sm text-muted ">Cancel, change your payment details or download invoices at Paddle.<template v-if="plan.subscription?.ends_on"> Changed your mind? Resume your subscription there before it ends.</template> Payments, taxes and invoices are handled by Paddle, our reseller.</p>
                 </div>
             </div>
             <div v-if="section === 'account' && account" class="max-w-2xl space-y-8 pb-8">
