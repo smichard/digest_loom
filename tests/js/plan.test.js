@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {
-    ACTIVATING, CHECKOUT_FAILED, currentPlanText, feedLimitText, POLL_MAX_ATTEMPTS, pollUntil, PORTAL_FAILED, priceText, returnNotice, usageText,
+    ACTIVATING, billingNote, CHECKOUT_FAILED, checkoutHref, currentPlanText, POLL_MAX_ATTEMPTS, pollUntil, PORTAL_FAILED, priceText, returnNotice, usageText,
 } from '../../resources/js/plan.js';
 
 const FREE = {current: 'free', label: 'Free', paid: false, subscription: null};
@@ -12,14 +12,20 @@ describe('Plan menu texts', () => {
         expect(usageText(12, 0, 'feeds')).toBe('12 feeds');
     });
 
-    it('shows the feed limits of the plans', () => {
-        expect([2, 30, 0].map(feedLimitText)).toEqual(['2 feeds', '30 feeds', 'Unlimited feeds']);
-    });
-
     it('shows prices per interval', () => {
         expect(priceText('9.00 EUR', 'monthly')).toBe('9.00 EUR / month');
         expect(priceText('90.00 EUR', 'yearly')).toBe('90.00 EUR / year');
         expect(priceText(null, 'yearly')).toBe('Yearly');
+    });
+
+    it('notes how the price is billed', () => {
+        expect(billingNote('monthly')).toBe('Billed monthly');
+        expect(billingNote('yearly')).toBe('Billed annually');
+    });
+
+    it('carries the chosen interval to the checkout', () => {
+        expect(checkoutHref('pro', 'monthly')).toBe('billing/checkout?plan=pro&interval=monthly');
+        expect(checkoutHref('premium', 'yearly')).toBe('billing/checkout?plan=premium&interval=yearly');
     });
 
     it('names the free plan', () => {

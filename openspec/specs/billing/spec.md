@@ -53,19 +53,39 @@ A complimentary plan SHALL have those of the plan it grants.
 - **THEN** the user has the newsletter like a paying Publisher user
 
 ### Requirement: Plan menu
-With billing active, the settings page SHALL offer a `Plan` menu. It SHALL show the three plans with their names, feed limits, the features they include and monthly and yearly prices, the current plan, the usage of feeds, stars and share list entries against its limits, and the renewal or end date of a subscription. A free account SHALL see "Upgrade" for the paid and premium plan. A subscribed account SHALL see the switch to the other paid plan and "Manage subscription".
+With billing active, the settings page SHALL offer a `Plan` menu. It SHALL show the three plans as cards with their names, a one-line tagline, feed limits and the features they include, the current plan, the usage of feeds, stars and share list entries against its limits, and the renewal or end date of a subscription. A Monthly/Yearly toggle, set to Monthly on opening, SHALL switch the price shown on the paid plans' cards between the monthly and the yearly price and the note under it between "Billed monthly" and "Billed annually"; the free plan's card SHALL show "Free" and "No payment required". The paid plan SHALL carry a "Recommended" badge. A paid plan's card SHALL start its list with "Everything in" the plan below it, plus. A free account SHALL see "Upgrade" for the paid and premium plan, for the interval chosen with the toggle. A subscribed account SHALL see the switch to the other paid plan, for that interval, and "Manage subscription". A subscription cancelled at the end of the period SHALL show its end date, the plan that follows and that it will not renew, and its "Manage subscription" help SHALL say the subscription can be resumed there.
 
 #### Scenario: Free account
 - **WHEN** a Starter user with 1 feed opens the Plan menu
-- **THEN** it shows "Starter", "1 of 3 feeds", the three plans with "3 feeds", "50 feeds" and "150 feeds", and Upgrade options for Pro and Publisher
+- **THEN** it shows "Starter", "1 of 3 feeds", the three plans with "Up to 3 feeds", "Up to 50 feeds" and "Up to 150 feeds", and Upgrade options for Pro and Publisher
 
 #### Scenario: Features per plan
 - **WHEN** a user opens the Plan menu
-- **THEN** Starter lists starring, Pro lists starring, sharing and the email digest, and Publisher lists starring, sharing, the email digest and the newsletter
+- **THEN** Starter lists "MCP Server" and "Article starring"; Pro lists "Everything in Starter, plus", "MCP Server", "Article starring", "Sharing with AI-generated texts" and "Personal email digest"; Publisher lists "Everything in Pro, plus", those and "Newsletter editions to recipients" and "Public newsletter archive"
+
+#### Scenario: Yearly toggle
+- **WHEN** a Starter user chooses Yearly
+- **THEN** the Pro and Publisher cards show Paddle's yearly prices with "Billed annually", and their Upgrade links open the checkout with the yearly interval
+
+#### Scenario: Recommended plan
+- **WHEN** a user opens the Plan menu
+- **THEN** only the Pro card carries "Recommended"
 
 #### Scenario: Cancelled but still paid
-- **WHEN** a user cancelled in the customer portal and the paid period ends on 2027-01-31
-- **THEN** the menu shows "Pro until 2027-01-31" and "Manage subscription"
+- **WHEN** a user cancelled in the customer portal and the paid period ends on 2026-12-12
+- **THEN** the menu shows "Pro until 12 Dec 2026, then Starter. Your subscription won't renew." and "Manage subscription"
+
+#### Scenario: Resume hint
+- **WHEN** a cancel is scheduled
+- **THEN** the help text under "Manage subscription" says the user can resume the subscription there
+
+#### Scenario: Renewing subscription
+- **WHEN** a subscription has no cancel scheduled
+- **THEN** the menu shows "Pro, renews on" with the date and the help text does not mention resuming
+
+#### Scenario: Complimentary plan after the end
+- **WHEN** a cancel is scheduled and the user has a complimentary plan
+- **THEN** the line names the complimentary plan as the one that follows
 
 ### Requirement: Checkout through Paddle
 "Upgrade" SHALL open Paddle's checkout for the chosen plan and price, linked to the signed-in account and prefilled with its verified email. Upgrading SHALL require a verified email. After checkout the user SHALL return to the Plan menu. The plan SHALL change only when Paddle's webhook confirms the subscription.
@@ -116,7 +136,7 @@ The application SHALL accept Paddle webhooks only with a valid `Paddle-Signature
 - **THEN** the subscription stays canceled
 
 ### Requirement: Which subscription states entitle a paid plan
-A subscription SHALL entitle its plan while it is `active`, `trialing` or `past_due`, and, when canceled at the end of the period, only until that end has passed. `paused` and `canceled` subscriptions SHALL NOT entitle a plan.
+A subscription SHALL entitle its plan while it is `active`, `trialing` or `past_due`, and, when canceled at the end of the period, only until that end has passed. `paused` and `canceled` subscriptions SHALL NOT entitle a plan. When a plan ends, nothing the user saved SHALL be deleted: data above the new plan's limits stays readable and removable, and only adding more is refused.
 
 #### Scenario: Payment failed
 - **WHEN** a renewal payment fails and Paddle reports `past_due`
@@ -125,6 +145,10 @@ A subscription SHALL entitle its plan while it is `active`, `trialing` or `past_
 #### Scenario: Ended
 - **WHEN** Paddle reports the subscription `canceled` after the period ended
 - **THEN** the user is on the free plan, and nothing they saved is deleted
+
+#### Scenario: Over the free limits
+- **WHEN** a user with 10 feeds, 20 starred posts and 10 share list entries is on Starter after their plan ended
+- **THEN** all of them are still listed, the Plan menu shows usage above the limits such as "10 of 3 feeds", and adding a feed, starring a post or sharing a post is refused until the count is under the limit
 
 ### Requirement: Deleting an account cancels its subscription
 When an account with an entitling subscription is deleted, the application SHALL cancel the subscription at Paddle with immediate effect before deleting the account. If Paddle cannot be reached, the deletion SHALL be refused with a message to try again, and nothing SHALL be deleted.

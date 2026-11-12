@@ -361,24 +361,34 @@
                     <p v-if="planNotice.message" class="mt-2 text-sm" :class="planNotice.error ? 'text-danger ' : 'text-muted '" role="status">{{ planNotice.message }}</p>
                 </div>
 
+                <div class="flex w-fit divide-x divide-line rounded-sm border border-control text-sm text-muted " role="group" aria-label="Billing period">
+                    <button v-for="interval in planIntervals" :key="interval" type="button" class="px-3 py-1 hover:text-ink"
+                            :class="{'bg-raised text-ink font-bold ': planInterval === interval}"
+                            :aria-pressed="planInterval === interval ? 'true' : 'false'"
+                            @click="planInterval = interval">{{ interval === 'monthly' ? 'Monthly' : 'Yearly' }}</button>
+                </div>
+
                 <div class="grid gap-4 sm:grid-cols-3">
                     <section v-for="option in plan.plans" :key="option.key" :aria-labelledby="`plan-${option.key}`"
-                             class="rounded-sm border p-4" :class="option.key === plan.current ? 'border-ink ' : 'border-control '">
-                        <h3 :id="`plan-${option.key}`" class="font-bold ">{{ option.label }}</h3>
-                        <p class="text-sm text-muted ">{{ feedLimitText(option.feeds) }}</p>
-                        <ul class="text-sm text-muted ">
+                             class="rounded-sm border p-4" :class="option.key === plan.current ? 'border-ink ' : (option.recommended ? 'border-accent ' : 'border-control ')">
+                        <p v-if="option.recommended" class="mb-2 inline-block rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-accent-text ">Recommended</p>
+                        <p class="text-xs font-bold uppercase tracking-wide text-muted ">{{ option.eyebrow }}</p>
+                        <h3 :id="`plan-${option.key}`" class="mt-1 font-bold ">{{ option.label }}</h3>
+                        <p class="mt-1 text-sm text-muted ">{{ option.tagline }}</p>
+                        <p class="mt-4 text-lg font-bold text-ink ">{{ option.prices ? priceText(option.prices[planInterval], planInterval) : 'Free' }}</p>
+                        <p class="text-sm text-muted ">{{ option.prices ? billingNote(planInterval) : 'No payment required' }}</p>
+                        <p v-if="option.key === plan.current" class="mt-3 text-sm font-bold text-ink ">Current plan</p>
+                        <!-- A plain link: the browser goes to Paddle's checkout for the chosen interval -->
+                        <a v-else-if="option.prices && !plan.paid && plan.email_verified" :href="checkoutHref(option.key, planInterval)"
+                           class="ui-button mt-3 block text-center">Upgrade</a>
+                        <button v-else-if="option.prices && plan.paid" type="button" :disabled="planChange.busy"
+                                class="ui-button mt-3 block w-full" @click="changePlan(option, planInterval)">Switch</button>
+                        <div class="my-4 border-t border-line"></div>
+                        <p class="text-xs font-bold uppercase tracking-wide text-muted ">{{ option.includes || "WHAT'S INCLUDED" }}</p>
+                        <ul class="mt-1 space-y-1 text-sm text-muted ">
+                            <li>{{ option.feeds_text }}</li>
                             <li v-for="feature in option.features" :key="feature">{{ feature }}</li>
                         </ul>
-                        <p v-if="option.key === plan.current" class="mt-3 text-sm font-bold text-ink ">Current plan</p>
-                        <div v-else-if="option.prices && !plan.paid && plan.email_verified" class="mt-3 space-y-2">
-                            <!-- Plain links: the browser goes to Paddle's checkout -->
-                            <a v-for="interval in planIntervals" :key="interval" :href="`billing/checkout?plan=${option.key}&interval=${interval}`"
-                               class="ui-button block text-center"><span class="block">Upgrade</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></a>
-                        </div>
-                        <div v-else-if="option.prices && plan.paid" class="mt-3 space-y-2">
-                            <button v-for="interval in planIntervals" :key="interval" type="button" :disabled="planChange.busy"
-                                    class="ui-button block w-full" @click="changePlan(option, interval)"><span class="block">Switch</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></button>
-                        </div>
                     </section>
                 </div>
 
@@ -486,7 +496,7 @@ import {X} from 'lucide-vue-next';
     import {accountTimezone, deleteAccount, signOut} from "../account";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
     import {browserTimeZone, canAddDigest, digestErrors, digestPayload, digestRowsFrom, hourLabel, newDigestRow, WEEKDAYS} from "../digest";
-    import {currentPlanText, feedLimitText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
+    import {billingNote, checkoutHref, currentPlanText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
     import AppShell from "../Parts/AppShell.vue";
     import SubNav from "../Parts/SubNav.vue";
     import StateMessage from "../Parts/StateMessage.vue";
@@ -628,6 +638,8 @@ import {X} from 'lucide-vue-next';
                 timezoneForm: {timezone: this.account ? accountTimezone(this.account, browserTimeZone()) : 'UTC', message: '', error: '', busy: false},
                 deleteForm: {confirm: '', error: '', busy: false},
                 planIntervals: ['monthly', 'yearly'],
+                // Monthly on opening, like the landing page; the toggle is not persisted
+                planInterval: 'monthly',
                 planNotice: this.plan ? returnNotice(window.location.search, this.plan) : {message: '', error: false, poll: false},
                 planChange: {message: '', error: false, busy: false},
                 themeOptions: [
@@ -718,8 +730,9 @@ import {X} from 'lucide-vue-next';
             }
         },
         methods: {
+            billingNote,
+            checkoutHref,
             currentPlanText,
-            feedLimitText,
             priceText,
             usageText,
             waitForPlan(done) {

@@ -62,19 +62,73 @@ final readonly class Plan
     }
 
     /**
-     * What the plan includes, for the Plan menu. Every plan has starring.
+     * What the plan includes, for the Plan menu, in the landing page's wording. Every plan has the MCP Server and starring.
      * @return string[]
      */
     public function featureLabels(): array
     {
-        $labels = ['Starring'];
-        foreach (['sharing' => 'Sharing with AI share texts', 'digest' => 'Email digest', 'newsletter' => 'Newsletter'] as $feature => $label) {
+        $labels = ['MCP Server', 'Article starring'];
+        foreach (['sharing' => 'Sharing with AI-generated texts', 'digest' => 'Personal email digest'] as $feature => $label) {
             if ($this->has($feature)) {
                 $labels[] = $label;
             }
         }
+        if ($this->has('newsletter')) {
+            $labels[] = 'Newsletter editions to recipients';
+            $labels[] = 'Public newsletter archive';
+        }
 
         return $labels;
+    }
+
+    /**
+     * The small line above the plan's name in the Plan menu, e.g. "THE ESSENTIALS".
+     */
+    public function eyebrow(): string
+    {
+        return match ($this->name) {
+            self::FREE => 'THE ESSENTIALS',
+            self::PRO => 'A MORE POWERFUL ROUTINE',
+            self::PREMIUM => 'FROM READING TO PUBLISHING',
+            default => '',
+        };
+    }
+
+    /**
+     * The one-line tagline under the plan's name in the Plan menu.
+     */
+    public function tagline(): string
+    {
+        return match ($this->name) {
+            self::FREE => 'Make room for the sources that matter most.',
+            self::PRO => 'For readers who collect, connect, and share insights.',
+            self::PREMIUM => 'Turn your curated insights into something worth following.',
+            default => '',
+        };
+    }
+
+    /**
+     * The lead-in above a paid plan's features, e.g. "Everything in Starter, plus".
+     */
+    public function includes(): ?string
+    {
+        $below = match ($this->name) {
+            self::PRO => self::FREE,
+            self::PREMIUM => self::PRO,
+            default => null,
+        };
+
+        return $below === null ? null : 'Everything in ' . Billing::planLabel($below) . ', plus';
+    }
+
+    /**
+     * The plan's feed limit as the Plan menu writes it, e.g. "Up to 50 feeds".
+     */
+    public function feedsText(): string
+    {
+        $feeds = $this->limit('feeds');
+
+        return $feeds > 0 ? "Up to {$feeds} feeds" : 'Unlimited feeds';
     }
 
     /**

@@ -518,6 +518,26 @@ class SettingsController extends Controller
     }
 
     /**
+     * A plan's card in the Plan menu: its copy, feed limit, features and prices.
+     * @param array<string, string|null>|null $prices
+     * @return array<string, mixed>
+     */
+    protected function planCard(Plan $plan, ?array $prices): array
+    {
+        return [
+            'key' => $plan->name,
+            'label' => Billing::planLabel($plan->name),
+            'eyebrow' => $plan->eyebrow(),
+            'tagline' => $plan->tagline(),
+            'feeds_text' => $plan->feedsText(),
+            'includes' => $plan->includes(),
+            'features' => $plan->featureLabels(),
+            'prices' => $prices,
+            'recommended' => $plan->name === Plan::PRO,
+        ];
+    }
+
+    /**
      * The Plan menu's values: the current plan and its usage, the subscription's dates, and the three plans.
      * @return array<string, mixed>
      */
@@ -532,14 +552,14 @@ class SettingsController extends Controller
         $subscription = $user->subscription()->first();
         $entitling = $subscription?->isEntitling() ?? false;
         $paddle = app(PaddleClient::class);
-        $plans = [['key' => 'free', 'label' => Billing::planLabel('free'), 'feeds' => Entitlements::plan('free')->limit('feeds'), 'features' => Entitlements::plan('free')->featureLabels(), 'prices' => null]];
+        $plans = [$this->planCard(Entitlements::plan(Plan::FREE), null)];
         foreach (Billing::PAID_PLANS as $paid) {
             $prices = [];
             foreach (Billing::INTERVALS as $interval) {
                 $price = $paddle->price(Billing::priceId($paid, $interval));
                 $prices[$interval] = $price === null ? null : $price['amount'] . ' ' . $price['currency'];
             }
-            $plans[] = ['key' => $paid, 'label' => Billing::planLabel($paid), 'feeds' => Entitlements::plan($paid)->limit('feeds'), 'features' => Entitlements::plan($paid)->featureLabels(), 'prices' => $prices];
+            $plans[] = $this->planCard(Entitlements::plan($paid), $prices);
         }
 
         return [

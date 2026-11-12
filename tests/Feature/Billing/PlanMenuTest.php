@@ -86,9 +86,36 @@ final class PlanMenuTest extends TestCase
             ->where('plan.usage.shared', ['used' => 0, 'limit' => 20])
             ->where('plan.subscription', null)
             ->where('plan.plans', [
-                ['key' => 'free', 'label' => 'Starter', 'feeds' => 3, 'features' => ['Starring'], 'prices' => null],
-                ['key' => 'pro', 'label' => 'Pro', 'feeds' => 50, 'features' => ['Starring', 'Sharing with AI share texts', 'Email digest'], 'prices' => ['monthly' => '9.00 EUR', 'yearly' => '90.00 EUR']],
-                ['key' => 'premium', 'label' => 'Publisher', 'feeds' => 150, 'features' => ['Starring', 'Sharing with AI share texts', 'Email digest', 'Newsletter'], 'prices' => ['monthly' => '19.00 EUR', 'yearly' => '190.00 EUR']],
+                [
+                    'key' => 'free', 'label' => 'Starter',
+                    'eyebrow' => 'THE ESSENTIALS',
+                    'tagline' => 'Make room for the sources that matter most.',
+                    'feeds_text' => 'Up to 3 feeds',
+                    'includes' => null,
+                    'features' => ['MCP Server', 'Article starring'],
+                    'prices' => null,
+                    'recommended' => false,
+                ],
+                [
+                    'key' => 'pro', 'label' => 'Pro',
+                    'eyebrow' => 'A MORE POWERFUL ROUTINE',
+                    'tagline' => 'For readers who collect, connect, and share insights.',
+                    'feeds_text' => 'Up to 50 feeds',
+                    'includes' => 'Everything in Starter, plus',
+                    'features' => ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest'],
+                    'prices' => ['monthly' => '9.00 EUR', 'yearly' => '90.00 EUR'],
+                    'recommended' => true,
+                ],
+                [
+                    'key' => 'premium', 'label' => 'Publisher',
+                    'eyebrow' => 'FROM READING TO PUBLISHING',
+                    'tagline' => 'Turn your curated insights into something worth following.',
+                    'feeds_text' => 'Up to 150 feeds',
+                    'includes' => 'Everything in Pro, plus',
+                    'features' => ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Newsletter editions to recipients', 'Public newsletter archive'],
+                    'prices' => ['monthly' => '19.00 EUR', 'yearly' => '190.00 EUR'],
+                    'recommended' => false,
+                ],
             ])
             ->where('plan.email_verified', true)
             ->where('plan.can_manage', false));
@@ -101,9 +128,9 @@ final class PlanMenuTest extends TestCase
         config(['billing.free.sharing' => true]);
 
         $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page
-            ->where('plan.plans.0.features', ['Starring', 'Sharing with AI share texts'])
-            ->where('plan.plans.1.features', ['Starring', 'Sharing with AI share texts', 'Email digest'])
-            ->where('plan.plans.2.features', ['Starring', 'Sharing with AI share texts', 'Email digest', 'Newsletter']));
+            ->where('plan.plans.0.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts'])
+            ->where('plan.plans.1.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest'])
+            ->where('plan.plans.2.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Newsletter editions to recipients', 'Public newsletter archive']));
     }
 
     public function test_menu_works_without_paddles_prices(): void

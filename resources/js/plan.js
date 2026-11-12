@@ -15,15 +15,20 @@ export function usageText(used, limit, noun) {
     return limit > 0 ? `${used} of ${limit} ${noun}` : `${used} ${noun}`;
 }
 
-/** "2 feeds", or "Unlimited feeds" for 0. */
-export function feedLimitText(limit) {
-    return limit > 0 ? `${limit} feeds` : 'Unlimited feeds';
-}
-
 /** "9.00 EUR / month", or the interval alone when Paddle's amount isn't known. */
 export function priceText(price, interval) {
     const unit = interval === 'yearly' ? 'year' : 'month';
     return price ? `${price} / ${unit}` : (interval === 'yearly' ? 'Yearly' : 'Monthly');
+}
+
+/** "Billed monthly" or "Billed annually", under the price of the chosen interval. */
+export function billingNote(interval) {
+    return interval === 'yearly' ? 'Billed annually' : 'Billed monthly';
+}
+
+/** The checkout link for a plan and the interval chosen with the toggle. */
+export function checkoutHref(planKey, interval) {
+    return `billing/checkout?plan=${planKey}&interval=${interval}`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
