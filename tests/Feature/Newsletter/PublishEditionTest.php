@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Newsletter;
 
+use App\Http\Controllers\NewsletterArchiveController;
 use App\Models\NewsletterEdition;
 use App\Models\User;
 use App\Newsletter\Newsletter;
@@ -79,6 +80,7 @@ final class PublishEditionTest extends TestCase
 
         $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page
             ->where('archive_public', true)
+            ->where('public_url', NewsletterArchiveController::url($this->user->newsletter()->sole()))
             ->where('past.0.number', 4)->where('past.0.published', true));
         auth()->logout();
         $this->get($this->archive($this->user))->assertOk()->assertSee('Fourth');
@@ -90,7 +92,9 @@ final class PublishEditionTest extends TestCase
         NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
         $this->send('First');
 
-        $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page->where('archive_public', false));
+        $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page
+            ->where('archive_public', false)
+            ->where('public_url', null));
     }
 
     public function test_other_user(): void

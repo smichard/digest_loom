@@ -13,6 +13,8 @@
                 </div>
 
                 <div class="mb-8">
+                    <a v-if="public_url" :href="public_url" target="_blank" rel="noopener"
+                       class="mb-2 block font-bold text-black dark:text-gray-400 hover:underline">View Newsletter Online</a>
                     <h2 class="font-bold mb-2 dark:text-gray-400">Past editions</h2>
                     <p v-if="past.length === 0" class="text-sm text-gray-600 dark:text-gray-500">No edition sent yet.</p>
                     <ul v-else class="space-y-2">
@@ -116,6 +118,8 @@
             send: Object,
             // Whether the newsletter's archive is online, which offers Publish and Hide on the past editions
             archive_public: Boolean,
+            // The public page's address while it is on, to link to it; null while it is off
+            public_url: String,
         },
         data() {
             return {

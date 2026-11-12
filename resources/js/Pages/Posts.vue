@@ -152,7 +152,6 @@
     import {SINCE_OPTIONS, listingData, sinceLabel} from "../listing";
     import {starred as starredStore} from "../starred";
     import {shared as sharedStore} from "../shared";
-    import {customLinks as customLinksStore} from "../customLinks";
     import {parseAutoplayParam} from "../flip/autoplay";
     import TwoColumnPage from "../Parts/TwoColumnPage.vue";
 
@@ -190,11 +189,6 @@
             sharedUrls: {
                 type: Array,
                 default: () => [],
-            },
-            // The user's custom links, keyed by post URL
-            customLinks: {
-                type: Object,
-                default: () => ({}),
             },
             // Auto-advance interval saved in the settings, or null when it is off
             autoplay: {
@@ -249,14 +243,10 @@
             sharedUrls(urls) {
                 sharedStore.load(urls);
             },
-            customLinks(links) {
-                customLinksStore.load(links);
-            },
         },
         created() {
             starredStore.load(this.starredUrls);
             sharedStore.load(this.sharedUrls);
-            customLinksStore.load(this.customLinks);
         },
         methods: {
             listingData,

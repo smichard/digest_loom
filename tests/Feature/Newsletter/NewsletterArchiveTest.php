@@ -251,31 +251,4 @@ final class NewsletterArchiveTest extends TestCase
         $this->get($this->archive($this->user))->assertNotFound();
         $this->get($this->archive($this->user, 1))->assertNotFound();
     }
-
-    public function test_a_sent_edition_keeps_its_custom_links(): void
-    {
-        $this->actingAs($this->user);
-        $this->sharePost($this->user, 'https://example.com/linked', ['title' => 'Linked post']);
-        $this->postJson('/newsletter/items', ['url' => 'https://example.com/linked'])->assertNoContent();
-        $this->user->customLinks()->create([
-            'post_url' => 'https://example.com/linked',
-            'post_hash' => sha1('https://example.com/linked'),
-            'url' => 'https://web.archive.org/web/2026/https://example.com/linked',
-            'label' => 'Archive copy',
-            'position' => 1,
-        ]);
-
-        $this->postJson('/newsletter/send', ['edition_number' => 1])->assertOk();
-
-        $edition = $this->user->newsletterEditions()->where('number', 1)->sole();
-        $this->assertStringContainsString('Links:', (string) $edition->html);
-        $this->assertStringContainsString('Archive copy', (string) $edition->html);
-        $this->assertStringContainsString('Archive copy', (string) $edition->text);
-
-        // Deleted after sending: the stored documents, "View Online" and the public page keep the links
-        $this->user->customLinks()->delete();
-
-        $this->get('/newsletter/editions/1/view')->assertOk()->assertSee('Archive copy');
-        $this->get($this->archive($this->user, 1))->assertOk()->assertSee('Archive copy')->assertSee('Links:');
-    }
 }

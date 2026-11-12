@@ -13,14 +13,6 @@
 @if ($item['description'] !== '')
     <p style="margin: 4px 0 0; font-size: 14px;">{{ $item['description'] }}</p>
 @endif
-@if (($item['links'] ?? []) !== [])
-    <p style="margin: 6px 0 0; font-size: 13px; color: #374151;">Links:</p>
-    <ul style="margin: 2px 0 0; padding-left: 20px; font-size: 13px;">
-@foreach ($item['links'] ?? [] as $link)
-        <li style="margin: 0 0 2px;"><a href="{{ $link['url'] }}" style="color: #374151;">{{ \App\Posts\CustomLinks::displayLabel($link['url'], $link['label']) }}</a></li>
-@endforeach
-    </ul>
-@endif
 </div>
 @endforeach
 @if ($more > 0)

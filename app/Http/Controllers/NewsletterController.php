@@ -39,6 +39,7 @@ class NewsletterController extends Controller
     public function index()
     {
         $user = $this->currentUser();
+        $newsletter = $user->newsletter;
         $edition = Newsletter::current($user);
 
         return Inertia::render('Newsletter', [
@@ -59,7 +60,11 @@ class NewsletterController extends Controller
             'templates' => $user->newsletterTemplates()->get(['id', 'name'])->toArray(),
             'past' => $this->pastEditions($user),
             // Publish and Hide are offered only while the archive is public
-            'archive_public' => (bool) $user->newsletter?->archive_public,
+            'archive_public' => (bool) $newsletter?->archive_public,
+            // The public page's address while it is on, which is when the newsletter page links to it
+            'public_url' => $newsletter !== null && $newsletter->archive_public && $newsletter->public_id !== null
+                ? NewsletterArchiveController::url($newsletter)
+                : null,
             'send' => [
                 'named' => $user->newsletter()->exists(),
                 'recipients' => $user->newsletterRecipients()->where('status', NewsletterRecipient::CONFIRMED)->count(),

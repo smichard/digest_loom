@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Config\AppSettings;
-use App\Models\CustomLink;
 use App\Models\Feed;
 use App\Models\ShareText;
 use App\Models\User;
@@ -162,42 +161,6 @@ final class DataExportTest extends TestCase
             ['network' => 'linkedin', 'text' => 'A generated post', 'status' => 'ready', 'error' => null],
             ['network' => 'bluesky', 'text' => null, 'status' => 'failed', 'error' => 'The provider refused the request.'],
         ], $entry['texts']);
-    }
-
-    public function test_custom_links_are_listed_per_post(): void
-    {
-        $user = $this->actingAsUser();
-        CustomLink::query()->create([
-            'user_id' => $user->id,
-            'post_url' => 'https://example.com/a',
-            'post_hash' => sha1('https://example.com/a'),
-            'url' => 'https://web.archive.org/web/2026/https://example.com/a',
-            'label' => 'Archive',
-            'position' => 1,
-        ]);
-        CustomLink::query()->create([
-            'user_id' => $user->id,
-            'post_url' => 'https://example.com/a',
-            'post_hash' => sha1('https://example.com/a'),
-            'url' => 'https://www.example.org/related',
-            'label' => null,
-            'position' => 2,
-        ]);
-        CustomLink::query()->create([
-            'user_id' => $user->id,
-            'post_url' => 'https://example.com/b',
-            'post_hash' => sha1('https://example.com/b'),
-            'url' => 'https://example.com/b-archive',
-            'label' => 'Second post',
-            'position' => 1,
-        ]);
-        $addedAt = $user->customLinks()->first()->created_at->toIso8601String();
-
-        $this->assertSame([
-            ['post_url' => 'https://example.com/a', 'url' => 'https://web.archive.org/web/2026/https://example.com/a', 'label' => 'Archive', 'added_at' => $addedAt],
-            ['post_url' => 'https://example.com/a', 'url' => 'https://www.example.org/related', 'label' => null, 'added_at' => $addedAt],
-            ['post_url' => 'https://example.com/b', 'url' => 'https://example.com/b-archive', 'label' => 'Second post', 'added_at' => $addedAt],
-        ], json_decode((string) $this->get('/settings/account/export')->getContent(), true, flags: JSON_THROW_ON_ERROR)['custom_links']);
     }
 
     public function test_secrets_and_images_stay_out(): void

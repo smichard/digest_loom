@@ -18,7 +18,6 @@ use App\Models\Digest;
 use App\Models\DigestDelivery;
 use App\Models\Post;
 use App\Models\User;
-use App\Posts\CustomLinks;
 use App\Rss\PostProvider;
 use App\Share\ShareTextException;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,7 +61,7 @@ class SendDigestJob implements ShouldQueue
     public const int MAX_ITEMS = 30;
     protected const int DESCRIPTION_LENGTH = 200;
 
-    public function handle(PostProvider $postProvider, DigestSummaryGenerator $summaries, Quota $quota, CustomLinks $customLinks): void
+    public function handle(PostProvider $postProvider, DigestSummaryGenerator $summaries, Quota $quota): void
     {
         $delivery = $this->pendingDelivery();
         if ($delivery === null) {
@@ -86,8 +85,6 @@ class SendDigestJob implements ShouldQueue
         }
 
         $timezone = $settings->timezone();
-        // The user's own links for the listed posts, in one query
-        $linksByPost = $customLinks->mapForPosts($user, $posts->pluck('url')->all());
         $items = $posts->map(fn (Post $post) => [
             'title' => $post->title,
             // Stored post links are http(s), anything else is shown without a link
@@ -95,7 +92,6 @@ class SendDigestJob implements ShouldQueue
             'feed' => $post->getAttribute('feed') instanceof ConfiguredFeed ? $post->getAttribute('feed')->name : '',
             'date' => ((int) $post->published_at > 0 ? Carbon::createFromTimestamp((int) $post->published_at) : $post->created_at)->setTimezone($timezone)->format('D j M, H:i'),
             'description' => Str::limit($post->description, self::DESCRIPTION_LENGTH),
-            'links' => $linksByPost[$post->url] ?? [],
         ])->values()->all();
 
         // Only on the first attempt: a retry after a mail failure doesn't pay for a second summary
@@ -124,7 +120,7 @@ class SendDigestJob implements ShouldQueue
     /**
      * The AI overview, or null when the provider isn't set up, no generation is left or the provider fails: the
      * digest then goes out without it. A used up quota makes no request.
-     * @param array<int, array{title: string, url: string|null, feed: string, date: string, description: string, links: array<int, array<string, mixed>>}> $items
+     * @param array<int, array{title: string, url: string|null, feed: string, date: string, description: string}> $items
      */
     protected function summary(DigestSummaryGenerator $summaries, Quota $quota, User $user, AppSettings $settings, array $items): ?string
     {

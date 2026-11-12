@@ -16,7 +16,6 @@
             <div v-if="actions" class="ml-auto flex -my-1">
                 <ShareButton v-if="$page.props.sharing" :post="post" class="size-7 text-gray-500 hover:text-gray-900 dark:hover:text-gray-200" />
                 <StarButton :post="post" class="size-7 text-gray-500 hover:text-gray-900 dark:hover:text-gray-200" />
-                <LinkButton ref="linkButton" :post="post" :expanded="linkFormOpen" class="size-7 text-gray-500 hover:text-gray-900 dark:hover:text-gray-200" @open="openLinkForm" />
             </div>
         </div>
 
@@ -58,12 +57,8 @@
                 <p class="text-gray-600 dark:text-gray-400" :class="{'inline ml-2 text-sm': formatCompact}">
                     {{ post.description}}
                 </p>
-
-                <CustomLinks v-if="!formatCompact" :post="post" />
             </div>
         </div>
-
-        <LinkForm v-if="linkFormOpen" :post="post" @close="closeLinkForm" />
     </div>
 </template>
 <script>
@@ -71,13 +66,10 @@ import Tag from "./Tag.vue";
 import FeedNames from "./FeedNames.vue";
 import StarButton from "./StarButton.vue";
 import ShareButton from "./ShareButton.vue";
-import LinkButton from "./LinkButton.vue";
-import LinkForm from "./LinkForm.vue";
-import CustomLinks from "./CustomLinks.vue";
 import {storedFileUrl, timestampToRelativeTime} from "../util";
 
 export default {
-    components: {FeedNames, ShareButton, StarButton, Tag, LinkButton, LinkForm, CustomLinks},
+    components: {FeedNames, ShareButton, StarButton, Tag},
     props: {
         post: Object,
         format: {
@@ -93,21 +85,9 @@ export default {
     data() {
         return {
             faviconFailed: false,
-            // Whether the custom links form is open for this post
-            linkFormOpen: false,
         };
     },
-    methods: {
-        storedFileUrl,
-        openLinkForm() {
-            this.linkFormOpen = true;
-        },
-        closeLinkForm() {
-            this.linkFormOpen = false;
-            // Back to the action that opened it
-            this.$nextTick(() => this.$refs.linkButton?.focus());
-        },
-    },
+    methods: {storedFileUrl},
     computed: {
         showFavicon() {
             return !!this.post.feed.favicon && !this.faviconFailed;

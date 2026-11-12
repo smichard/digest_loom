@@ -6,7 +6,6 @@ use App\Auth\AccountDeleter;
 use App\Billing\Billing;
 use App\Billing\BillingException;
 use App\Config\AppSettings;
-use App\Models\CustomLink;
 use App\Models\Digest;
 use App\Models\DigestDelivery;
 use App\Models\NewsletterEdition;
@@ -110,13 +109,6 @@ class AccountController extends Controller
                     'error' => $text->error,
                 ])->all(),
             ])->all(),
-            'custom_links' => CustomLink::query()->where('user_id', $user->id)
-                ->orderBy('post_url')->orderBy('position')->orderBy('id')->get()->map(fn (CustomLink $link) => [
-                    'post_url' => $link->post_url,
-                    'url' => $link->url,
-                    'label' => $link->label,
-                    'added_at' => $link->created_at->toIso8601String(),
-                ])->all(),
             'settings' => (object) $settings->exportable(),
             'digests' => $user->digests()->get()->map(fn (Digest $digest) => [
                 'name' => $digest->name,

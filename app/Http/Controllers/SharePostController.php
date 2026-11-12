@@ -12,7 +12,6 @@ use App\Models\SharedPost;
 use App\Models\ShareText;
 use App\Models\User;
 use App\Newsletter\Newsletters;
-use App\Posts\CustomLinks;
 use App\Share\AddResult;
 use App\Share\Network;
 use App\Share\SharedPosts;
@@ -34,7 +33,6 @@ class SharePostController extends Controller
     public function __construct(
         protected Quota $quota,
         protected SharedPosts $sharedPosts,
-        protected CustomLinks $customLinks,
     ) {
     }
 
@@ -59,7 +57,6 @@ class SharePostController extends Controller
 
         return Inertia::render('Share', [
             'posts' => $posts,
-            'customLinks' => $this->customLinks->mapForPosts($user, collect($posts)->pluck('url')->all()),
             'networks' => Network::options($settings->shareNetworks()),
             'mastodon_instance' => $settings->mastodonInstance() ?: null,
             'generations' => [

@@ -6,7 +6,6 @@ use App\Billing\Entitlements;
 use App\Config\AppSettings;
 use App\Config\ConfiguredFeedList;
 use App\Config\ConfiguredFeedProvider;
-use App\Posts\CustomLinks;
 use App\Rss\PostProvider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -25,7 +24,6 @@ class PostViewController extends Controller
 
     public function __construct(
         protected PostProvider $postProvider,
-        protected CustomLinks $customLinks,
     ) {
     }
 
@@ -64,11 +62,9 @@ class PostViewController extends Controller
      */
     public function starred(ConfiguredFeedProvider $feedProvider, AppSettings $settings)
     {
-        $posts = $this->currentUser()->starredPosts()->orderByDesc('starred_at')->orderByDesc('id')->get();
-
         return Inertia::render('Posts', [
             'feeds' => $feedProvider->getAll(),
-            'posts' => $posts,
+            'posts' => $this->currentUser()->starredPosts()->orderByDesc('starred_at')->orderByDesc('id')->get(),
             'hasMore' => false,
             'page' => 1,
             'search' => '',
@@ -78,7 +74,6 @@ class PostViewController extends Controller
             'starred' => true,
             'starredUrls' => $this->starredUrls(),
             'sharedUrls' => $this->sharedUrls(),
-            'customLinks' => $this->customLinks->mapForPosts($this->currentUser(), $posts->pluck('url')->all()),
             'autoplay' => $settings->autoplaySeconds(),
         ]);
     }
@@ -142,7 +137,6 @@ class PostViewController extends Controller
             'feed' => '',
             'starredUrls' => $this->starredUrls(),
             'sharedUrls' => $this->sharedUrls(),
-            'customLinks' => $this->customLinks->mapForPosts($this->currentUser(), $posts->pluck('url')->all()),
             'autoplay' => $settings->autoplaySeconds(),
         ];
 

@@ -125,9 +125,8 @@ final class SendDigestJobTest extends TestCase
         $this->assertTrue($mail->hasTo('dana@example.org'));
         $this->assertSame('daily', $mail->frequency);
         $this->assertSame(['Newer', 'Older'], $this->titles($mail));
-        $this->assertSame(['title' => 'Older', 'url' => 'https://example.com/older', 'feed' => 'Tech News', 'date' => 'Mon 9 Nov, 05:00', 'description' => 'About the older one', 'links' => []], $mail->items[1]);
+        $this->assertSame(['title' => 'Older', 'url' => 'https://example.com/older', 'feed' => 'Tech News', 'date' => 'Mon 9 Nov, 05:00', 'description' => 'About the older one'], $mail->items[1]);
         $this->assertSame(0, $mail->more);
-        $this->assertStringNotContainsString('Links:', $mail->render());
 
         $delivery->refresh();
         $this->assertSame(DigestDelivery::SENT, $delivery->status);
@@ -550,92 +549,5 @@ final class SendDigestJobTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertNull($this->sentMail()->summary);
-    }
-
-    public function test_a_post_lists_the_users_custom_links_in_both_parts(): void
-    {
-        $feed = $this->follow();
-        $this->newPost($feed, 10, ['title' => 'Linked', 'url' => 'https://example.com/linked', 'description' => 'About it']);
-        $this->addLink('https://example.com/linked', 'https://web.archive.org/web/2026/https://example.com/linked', 'Archive');
-        $this->addLink('https://example.com/linked', 'https://www.example.org/read/2');
-
-        $this->runJob($this->delivery());
-
-        $mail = $this->sentMail();
-        $this->assertSame(['Archive', null], array_column($mail->items[0]['links'], 'label'));
-
-        $html = $mail->render();
-        $this->assertStringContainsString('Links:', $html);
-        $this->assertStringContainsString('<a href="https://web.archive.org/web/2026/https://example.com/linked" style="color: #374151;">Archive</a>', $html);
-        $this->assertStringContainsString('<a href="https://www.example.org/read/2" style="color: #374151;">example.org</a>', $html);
-
-        $text = $this->textPart($mail);
-        $this->assertStringContainsString("Links:\n- Archive: https://web.archive.org/web/2026/https://example.com/linked\n- example.org: https://www.example.org/read/2", $text);
-    }
-
-    public function test_another_users_links_are_not_in_the_digest(): void
-    {
-        $feed = $this->follow();
-        $this->newPost($feed, 10, ['title' => 'Linked', 'url' => 'https://example.com/linked']);
-        $other = User::factory()->create();
-        $other->customLinks()->create([
-            'post_url' => 'https://example.com/linked',
-            'post_hash' => sha1('https://example.com/linked'),
-            'url' => 'https://example.com/secret',
-            'label' => 'Only theirs',
-            'position' => 1,
-        ]);
-
-        $this->runJob($this->delivery());
-
-        $mail = $this->sentMail();
-        $this->assertSame([], $mail->items[0]['links']);
-        $this->assertStringNotContainsString('Links:', $mail->render());
-    }
-
-    public function test_a_label_with_markup_is_escaped(): void
-    {
-        $feed = $this->follow();
-        $this->newPost($feed, 10, ['title' => 'Linked', 'url' => 'https://example.com/linked']);
-        $this->addLink('https://example.com/linked', 'https://example.com/a', '<b>x</b>');
-
-        $this->runJob($this->delivery());
-
-        $mail = $this->sentMail();
-        $html = $mail->render();
-        $this->assertStringContainsString('&lt;b&gt;x&lt;/b&gt;', $html);
-        $this->assertStringNotContainsString('<b>x</b>', $html);
-
-        // The text part decodes entities on purpose, so the label shows as it was typed
-        $this->assertStringContainsString('- <b>x</b>: https://example.com/a', $this->textPart($mail));
-    }
-
-    protected function addLink(string $postUrl, string $url, ?string $label = null): void
-    {
-        $this->user->customLinks()->create([
-            'post_url' => $postUrl,
-            'post_hash' => sha1($postUrl),
-            'url' => $url,
-            'label' => $label,
-            'position' => (int) $this->user->customLinks()->where('post_hash', sha1($postUrl))->max('position') + 1,
-        ]);
-    }
-
-    /**
-     * The plain-text view of a sent digest, with the data the mailable passes to it.
-     */
-    protected function textPart(DigestMail $mail): string
-    {
-        $content = $mail->content();
-
-        return view($content->text, [
-            ...$content->with,
-            'name' => $mail->name,
-            'frequency' => $mail->frequency,
-            'items' => $mail->items,
-            'unsubscribeUrl' => $mail->unsubscribeUrl,
-            'more' => $mail->more,
-            'summary' => $mail->summary,
-        ])->render();
     }
 }

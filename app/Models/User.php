@@ -122,18 +122,6 @@ class User extends Authenticatable
     }
 
     /**
-     * The user's own links on posts, in the order they were added.
-     * @return HasMany<CustomLink, $this>
-     */
-    public function customLinks(): HasMany
-    {
-        $links = $this->hasMany(CustomLink::class);
-        $links->getQuery()->orderBy('position')->orderBy('id');
-
-        return $links;
-    }
-
-    /**
      * @return HasOne<McpToken, $this>
      */
     public function mcpToken(): HasOne

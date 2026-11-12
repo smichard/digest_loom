@@ -15,11 +15,10 @@
         <div class="absolute z-10 top-2 right-2 flex gap-1">
             <ShareButton v-if="$page.props.sharing" :post="post" class="size-8 bg-black/40 text-white/90 hover:bg-black/60 backdrop-blur-sm" />
             <StarButton :post="post" class="size-8 bg-black/40 text-white/90 hover:bg-black/60 backdrop-blur-sm" />
-            <LinkButton ref="linkButton" :post="post" :expanded="linkFormOpen" class="size-8 bg-black/40 text-white/90 hover:bg-black/60 backdrop-blur-sm" @open="linkFormOpen = true" />
         </div>
 
         <div class="absolute inset-0 flex flex-col p-3 gap-1 text-white" :class="post.thumbnail ? 'justify-end' : 'justify-between'">
-            <h3 class="font-bold leading-tight" :class="[titleClass, titlePadding]">
+            <h3 class="font-bold leading-tight" :class="[titleClass, isStarred ? 'pr-17' : 'pr-8']">
                 <a :href="post.url" target="_blank" :title="post.title"
                    class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-4 focus-visible:after:ring-inset focus-visible:after:ring-white/80">{{ post.title }}</a>
             </h3>
@@ -44,8 +43,6 @@
                 </div>
             </div>
         </div>
-
-        <LinkForm v-if="linkFormOpen" :post="post" @close="closeLinkForm" />
     </div>
 </template>
 <script>
@@ -53,8 +50,6 @@ import {storedFileUrl, timestampToRelativeTime} from "../util";
 import FeedNames from "./FeedNames.vue";
 import StarButton from "./StarButton.vue";
 import ShareButton from "./ShareButton.vue";
-import LinkButton from "./LinkButton.vue";
-import LinkForm from "./LinkForm.vue";
 import {starred} from "../starred";
 
 const thumbnailTitle = {
@@ -79,7 +74,7 @@ const placeholderTitle = {
 };
 
 export default {
-    components: {FeedNames, ShareButton, StarButton, LinkButton, LinkForm},
+    components: {FeedNames, ShareButton, StarButton},
     props: {
         post: Object,
         size: {
@@ -90,16 +85,9 @@ export default {
     data() {
         return {
             faviconFailed: false,
-            linkFormOpen: false,
         };
     },
-    methods: {
-        storedFileUrl,
-        closeLinkForm() {
-            this.linkFormOpen = false;
-            this.$nextTick(() => this.$refs.linkButton?.focus());
-        },
-    },
+    methods: {storedFileUrl},
     computed: {
         showFavicon() {
             return !this.post.thumbnail && !!this.post.feed.favicon && !this.faviconFailed;
@@ -109,11 +97,6 @@ export default {
         },
         titleClass() {
             return (this.post.thumbnail ? thumbnailTitle : placeholderTitle)[this.size];
-        },
-        // The title leaves room for the action buttons in its top right corner
-        titlePadding() {
-            const buttons = 1 + (this.isStarred ? 1 : 0) + (this.$page.props.sharing ? 1 : 0);
-            return {1: 'pr-8', 2: 'pr-17', 3: 'pr-27'}[buttons];
         },
         isoTime() {
             return (new Date(this.post.published_at * 1000)).toISOString();
