@@ -1,5 +1,5 @@
 <template>
-    <AppShell :columns-visible="postFormat !== 'flip'" collapsible :current="starred ? 'starred' : 'posts'" :share-href="starred ? 'share?from=starred' : 'share'">
+    <AppShell :columns-visible="postFormat !== 'flip'" collapsible :current="starred ? 'starred' : 'posts'">
         <template #overlay>
             <Notice/>
             <FlipView v-if="postFormat === 'flip'" :posts="shownPosts" :has-more="hasMore" :page="page" :feeds="feeds" :tag="tag" :feed="feed" :search="search" :since="since" :starred="starred" :autoplay-seconds="autoplaySeconds" :saved-autoplay-seconds="autoplay"
@@ -13,7 +13,7 @@
             <Teleport v-if="postFormat === 'flip'" defer to="#flip-drawer-body">
                 <PostsToolbar layout="drawer" :format="postFormat" :search="search" :since="since" :tag="tag" :feed="feed" :starred="starred" :page="page" @change-format="updateFormat($event)" />
                 <div class="mt-8">
-                    <AppNav :current="starred ? 'starred' : 'posts'" :share-href="starred ? 'share?from=starred' : 'share'" />
+                    <AppNav :current="starred ? 'starred' : 'posts'" />
                 </div>
                 <SidebarLists :tags="tags" :feeds="feeds" />
             </Teleport>

@@ -42,9 +42,9 @@ describe('AppNav', () => {
         expect(labels(nav({}))).toEqual(['Posts', 'Starred - 7', 'Settings']);
     });
 
-    test('keeps the addresses, including the share list link back to the starred view', () => {
-        const wrapper = nav({shareHref: 'share?from=starred'});
-        expect(wrapper.findAll('a').map(a => a.attributes('href'))).toEqual(['./', 'starred', 'share?from=starred', 'newsletter', 'settings']);
+    test('keeps the destination addresses', () => {
+        const wrapper = nav({});
+        expect(wrapper.findAll('a').map(a => a.attributes('href'))).toEqual(['./', 'starred', 'share', 'newsletter', 'settings']);
     });
 
     test('marks only the current destination', () => {

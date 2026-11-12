@@ -28,7 +28,7 @@ function submitSearch() {
     router.visit(pagePath(), {data: listingData({query: query.value, since: props.since})});
 }
 
-const filtered = () => props.search || props.since || props.tag || props.feed || props.starred || props.page !== 1;
+const filtered = () => props.search || props.tag || props.feed || props.page !== 1;
 </script>
 
 <template>

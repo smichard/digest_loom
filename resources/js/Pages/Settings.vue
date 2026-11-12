@@ -1,14 +1,5 @@
 <template>
     <AppShell content-relative current="settings" :title="`Settings / ${currentLabel}`">
-        <template #sidebar>
-            <div class="md:max-w-xs w-full">
-                <div class="mt-6 mb-6 md:mb-8">
-                    <Link href="./" class="touch font-bold text-ink ">&laquo; Back</Link>
-                </div>
-
-            </div>
-        </template>
-
         <!-- relative: the visually hidden row labels are absolutely positioned, so they must stay inside this scrolling pane instead of stretching the page -->
         <div class="md:flex md:gap-10">
             <SubNav label="Settings menu" :items="menu.map(item => ({key: item.section, label: item.label, href: item.href}))" :current="section" class="mb-6" />

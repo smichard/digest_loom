@@ -6,10 +6,9 @@ import {starred} from '../starred';
 import {shared} from '../shared';
 
 // The destinations of the application, the same wherever they are shown (sidebar, flip drawer).
-// `current` is the destination of the page; `shareHref` lets the share list's back link return to the starred view.
-const props = defineProps({
+// `current` is the destination of the page.
+defineProps({
     current: {type: String, default: null},
-    shareHref: {type: String, default: 'share'},
     // 'list' is the sidebar and drawer list; 'bar' is the phone's bottom bar, with the count as a badge
     layout: {type: String, default: 'list'},
 });
@@ -24,7 +23,7 @@ const badge = label => label.match(/ - (\d+)$/)?.[1] ?? null;
 const items = computed(() => [
     {key: 'posts', label: 'Posts', href: './', icon: Newspaper},
     {key: 'starred', label: withCount('Starred', starred), href: 'starred', icon: Star},
-    ...(page.props.sharing ? [{key: 'share', label: withCount('Share List', shared), href: props.shareHref, icon: Share2}] : []),
+    ...(page.props.sharing ? [{key: 'share', label: withCount('Share List', shared), href: 'share', icon: Share2}] : []),
     ...(page.props.newsletter ? [{key: 'newsletter', label: 'Newsletter', href: 'newsletter', icon: Mail}] : []),
     {key: 'settings', label: 'Settings', href: 'settings', icon: Settings},
 ]);

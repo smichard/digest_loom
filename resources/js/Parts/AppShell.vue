@@ -14,7 +14,6 @@ import MobileHeader from './MobileHeader.vue';
 defineProps({
     // The navigation destination to mark as current
     current: {type: String, default: null},
-    shareHref: {type: String, default: 'share'},
     // Page title for the header row on screens without a toolbar
     title: {type: String, default: null},
     // The flip view hides the shell chrome and shows its own overlay
@@ -38,7 +37,7 @@ const sheetOpen = ref(false);
                 <BrandLogo class="h-full" />
             </Link>
             <div class="mt-4">
-                <AppNav :current="current" :share-href="shareHref" />
+                <AppNav :current="current" />
                 <slot name="sidebar" />
             </div>
         </aside>
@@ -65,7 +64,7 @@ const sheetOpen = ref(false);
             </main>
         </div>
 
-        <BottomNav v-if="columnsVisible" :current="current" :share-href="shareHref" />
+        <BottomNav v-if="columnsVisible" :current="current" />
         <FilterSheet v-if="collapsible" :open="sheetOpen" @close="sheetOpen = false">
             <slot name="toolbar" />
             <slot name="sidebar" />

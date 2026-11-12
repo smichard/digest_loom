@@ -2,10 +2,6 @@
     <AppShell current="share" title="Share List">
         <template #sidebar>
             <div class="md:max-w-xs w-full">
-                <div class="mt-6 mb-6 md:mb-8">
-                    <Link :href="backHref" class="touch font-bold text-ink ">&laquo; Back</Link>
-                </div>
-
                 <div class="mb-3 md:mb-8">
                     <h2 class="font-bold mb-2 ">Share List</h2>
                     <p class="text-sm text-muted ">Each post gets a text for each network selected in <Link href="settings/social" class="underline hover:text-ink ">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
@@ -135,10 +131,6 @@ import {Trash2} from 'lucide-vue-next';
             };
         },
         computed: {
-            // Back to the view the share list was opened from: the starred view or the home page
-            backHref() {
-                return new URLSearchParams(window.location.search).get('from') === 'starred' ? 'starred' : './';
-            },
             hasPending() {
                 return this.posts.some(post => Object.values(post.texts || {}).some(text => text.status === 'pending'));
             },
