@@ -120,8 +120,10 @@ build:
         -d '{"scope":["https://www.googleapis.com/auth/cloud-platform"]}' \
         https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$DEPLOY_SA:generateAccessToken | jq -r .accessToken)
     - echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin europe-west3-docker.pkg.dev
-    - docker build -f docker/Dockerfile -t $IMAGE .
-    - docker push $IMAGE
+    # The Dockerfile uses COPY --exclude, which the daemon's built-in builder (docker driver) is too old for; a BuildKit
+    # container builder is current. The push needs the login above, which buildx hands to the builder.
+    - docker buildx create --name ci --driver docker-container --use
+    - docker buildx build -f docker/Dockerfile -t $IMAGE --push .
 
 .gcloud:
   image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
