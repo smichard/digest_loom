@@ -242,7 +242,7 @@ Built-in backups need SQLite. On PostgreSQL, use the database service's backups,
 
 ## Google Cloud Run
 
-The image runs on Cloud Run with Cloud SQL for PostgreSQL and a Cloud Storage bucket: a job runs the migrations, one `worker` service works the queue and the schedule, and a `web` service serves the site. The commands below use the region `europe-west3` and the names `rss`, `rss-images` and `rss-app`; replace `PROJECT` with your project ID.
+The image runs on Cloud Run with Cloud SQL for PostgreSQL and a Cloud Storage bucket: a job runs the migrations, one `worker` service works the queue and the schedule, and a `web` service serves the site. The commands below use the region `europe-west1` and the names `rss`, `rss-images` and `rss-app`; replace `PROJECT` with your project ID.
 
 Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to an Artifact Registry repository, or create a remote repository there that mirrors `ghcr.io/smichard/rss-feed`. Below, `IMAGE` stands for the image in Artifact Registry.
 
@@ -250,7 +250,7 @@ Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to a
 
    ```shell
    gcloud sql instances create rss --database-version=POSTGRES_17 --edition=ENTERPRISE --tier=db-g1-small \
-       --region=europe-west3 --backup-start-time=03:00 --enable-point-in-time-recovery
+       --region=europe-west1 --backup-start-time=03:00 --enable-point-in-time-recovery
    gcloud sql databases create rss --instance=rss
    gcloud sql users create rss --instance=rss --password="$(openssl rand -base64 24)"
    ```
@@ -268,7 +268,7 @@ Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to a
 3. **Bucket.** Create it with uniform access and versioning, let everyone read the objects, give the service account write access, and create HMAC keys for the S3 API:
 
    ```shell
-   gcloud storage buckets create gs://rss-images --location=europe-west3 --uniform-bucket-level-access
+   gcloud storage buckets create gs://rss-images --location=europe-west1 --uniform-bucket-level-access
    gcloud storage buckets update gs://rss-images --versioning
    gcloud storage buckets add-iam-policy-binding gs://rss-images --member=allUsers --role=roles/storage.objectViewer
    gcloud storage buckets add-iam-policy-binding gs://rss-images --member=serviceAccount:rss-app@PROJECT.iam.gserviceaccount.com --role=roles/storage.objectAdmin
@@ -289,7 +289,7 @@ Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to a
 
    ```yaml
    DB_CONNECTION: pgsql
-   DB_HOST: /cloudsql/PROJECT:europe-west3:rss
+   DB_HOST: /cloudsql/PROJECT:europe-west1:rss
    DB_DATABASE: rss
    DB_USERNAME: rss
    SESSION_DRIVER: database
@@ -313,8 +313,8 @@ Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to a
    The services and the job share the image, the service account, the Cloud SQL connection and the secrets:
 
    ```shell
-   COMMON="--image=IMAGE --region=europe-west3 --service-account=rss-app@PROJECT.iam.gserviceaccount.com \
-       --set-cloudsql-instances=PROJECT:europe-west3:rss \
+   COMMON="--image=IMAGE --region=europe-west1 --service-account=rss-app@PROJECT.iam.gserviceaccount.com \
+       --set-cloudsql-instances=PROJECT:europe-west1:rss \
        --set-secrets=APP_KEY=rss-app-key:latest,DB_PASSWORD=rss-db-password:latest,PUBLIC_STORAGE_SECRET=rss-images-secret:latest"
    ```
 
@@ -322,7 +322,7 @@ Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to a
 
    ```shell
    gcloud run jobs create rss-migrate $COMMON --env-vars-file=rss-migrate.yaml --max-retries=0
-   gcloud run jobs execute rss-migrate --region=europe-west3 --wait
+   gcloud run jobs execute rss-migrate --region=europe-west1 --wait
    ```
 
 7. **Worker.** Exactly one instance, with the CPU always allocated, so the queue and the schedule keep running between requests. It answers only `/up` and needs no public access:
@@ -340,7 +340,7 @@ Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to a
 
    Map your domain to `rss-web` and set `APP_URL` to it.
 
-For each release: update the job's image (`gcloud run jobs update rss-migrate --image=IMAGE --region=europe-west3`) and run it, then deploy the worker and the web service with the new image. To roll back, deploy the previous image.
+For each release: update the job's image (`gcloud run jobs update rss-migrate --image=IMAGE --region=europe-west1`) and run it, then deploy the worker and the web service with the new image. To roll back, deploy the previous image.
 
 **Backups.** The built-in backups are off on PostgreSQL. Cloud SQL's automated backups and point-in-time recovery cover the database; restore one with `gcloud sql backups restore <backup id> --restore-instance=rss` or clone the instance to a point in time with `gcloud sql instances clone rss rss-restored --point-in-time=<timestamp>`. Object versioning on the bucket keeps deleted and replaced images. Keep the secrets: without `APP_KEY` the saved AI keys can't be read.
 

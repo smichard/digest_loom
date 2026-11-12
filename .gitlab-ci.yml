@@ -12,10 +12,10 @@ stages: [test, build, deploy]
 
 variables:
   GCP_PROJECT: digest-loom
-  GCP_REGION: europe-west3
+  GCP_REGION: europe-west1
   WIF_PROVIDER: projects/292490094821/locations/global/workloadIdentityPools/gitlab/providers/gitlab-oidc
   DEPLOY_SA: gitlab-deployer@digest-loom.iam.gserviceaccount.com
-  IMAGE: europe-west3-docker.pkg.dev/digest-loom/rss/rss-feed:$CI_COMMIT_SHORT_SHA
+  IMAGE: europe-west1-docker.pkg.dev/digest-loom/rss/rss-feed:$CI_COMMIT_SHORT_SHA
 
 # A pipeline for every merge request and every branch push, without a second one for a branch that has a merge request
 # A new push cancels the older pipeline of the same ref while it only runs interruptible jobs. The deploy jobs are not
@@ -126,7 +126,7 @@ build:
       TOKEN=$(curl -s -X POST -H "Authorization: Bearer $FED" -H "Content-Type: application/json" \
         -d '{"scope":["https://www.googleapis.com/auth/cloud-platform"]}' \
         https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$DEPLOY_SA:generateAccessToken | jq -r .accessToken)
-    - echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin europe-west3-docker.pkg.dev
+    - echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin europe-west1-docker.pkg.dev
     # The Dockerfile uses COPY --exclude, which the daemon's built-in builder (docker driver) is too old for; a BuildKit
     # container builder is current. The push needs the login above, which buildx hands to the builder.
     - docker buildx create --name ci --driver docker-container --use

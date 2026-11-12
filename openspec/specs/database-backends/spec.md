@@ -13,7 +13,7 @@ The application SHALL use the SQLite file in the storage volume unless `DB_CONNE
 - **THEN** it uses `/app/storage/database/database.sqlite` as before
 
 #### Scenario: Cloud SQL socket
-- **WHEN** `DB_CONNECTION=pgsql` and `DB_HOST=/cloudsql/project:europe-west3:rss` are set
+- **WHEN** `DB_CONNECTION=pgsql` and `DB_HOST=/cloudsql/project:europe-west1:rss` are set
 - **THEN** the application connects to that Cloud SQL instance through its socket
 
 #### Scenario: Unknown connection
