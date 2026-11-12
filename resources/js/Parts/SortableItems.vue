@@ -1,6 +1,6 @@
 <template>
     <div>
-        <DragDropProvider @dragEnd="onDragEnd">
+        <DragDropProvider :plugins="plugins" @dragEnd="onDragEnd">
             <ol :key="listKey" ref="list" v-bind="$attrs">
                 <SortableItem v-for="(item, index) in order" :key="item.url" :item="item" :index="index" :total="order.length" :group="group" :disabled="disabled"
                               :removing="removing === item.url" @move="move(index, $event)" @remove="$emit('remove', $event)" />
@@ -18,6 +18,7 @@
 </template>
 <script>
 import {DragDropProvider} from "@dnd-kit/vue";
+import {defaultPreset, Feedback} from "@dnd-kit/dom";
 import {isSortable} from "@dnd-kit/vue/sortable";
 import SortableItem from "./SortableItem.vue";
 import {moveItem} from "../sortable";
@@ -28,6 +29,10 @@ const SAVE_DELAY_MS = 500;
 const STATUS_VISIBLE_MS = 4000;
 const UNDO_VISIBLE_MS = 8000;
 const NOT_SAVED = "The order could not be saved. Please try again.";
+
+// The default plugins, but a dropped row lands at once: the drop animation flies a copy of the row, with its
+// buttons, to a place that the rebuild of the list has already replaced
+const plugins = defaultPreset.plugins.map(plugin => (plugin === Feedback ? Feedback.configure({dropAnimation: null}) : plugin));
 
 const urlsOf = items => items.map(item => item.url);
 
@@ -66,6 +71,7 @@ export default {
     emits: ["reorder", "cancel", "remove"],
     data() {
         return {
+            plugins,
             order: [...this.items],
             // The order the server last confirmed, restored when a save fails
             savedOrder: [...this.items],

@@ -303,7 +303,7 @@ When a post in a newsletter edition has custom links of the newsletter's owner, 
 - **THEN** the links appear in both
 
 ### Requirement: Posts are reordered by dragging
-Each post in the current edition's link section SHALL have a visible drag handle, and only the handle SHALL start a drag, so text selection, links and the `Remove` button keep working. While dragging, the post SHALL look lifted and a placeholder SHALL show where it would land. Dropping SHALL reorder the list at once, without a page reload.
+Each post in the current edition's link section SHALL have a visible drag handle, and only the handle SHALL start a drag, so text selection, links and the `Remove` button keep working. While dragging, the post SHALL look lifted and a placeholder SHALL show where it would land. Dropping SHALL reorder the list at once, without a page reload, and SHALL leave no extra copy of the post, or of its controls, anywhere on the page: the post is shown once, in its new place.
 
 #### Scenario: Drag with the mouse
 - **WHEN** a user drags the handle of the third post above the first and drops it
@@ -312,6 +312,10 @@ Each post in the current edition's link section SHALL have a visible drag handle
 #### Scenario: Only the handle drags
 - **WHEN** a user selects text in a post's description or presses `Remove`
 - **THEN** no drag starts, the text is selected and the post is removed
+
+#### Scenario: Nothing is left behind
+- **WHEN** a user drops a post at a new place
+- **THEN** from the moment of the drop on, the post and its move and `Remove` buttons appear exactly once, in the new place, and no copy of them is drawn over the page
 
 ### Requirement: Dragging can be cancelled and works by touch
 Pressing Escape during a drag SHALL cancel it and restore the post's place, saving nothing. On a touch screen a drag SHALL start by pressing and holding the handle, and the list SHALL scroll when a post is dragged near the top or bottom edge of the view.
