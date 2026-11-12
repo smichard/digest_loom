@@ -1,24 +1,24 @@
 <template>
     <div ref="root" class="min-w-40" @keydown="onKeydown">
         <ul v-if="chips.length" class="mb-1 flex flex-wrap gap-1" aria-label="Chosen tags">
-            <li v-for="tag in chips" :key="tag" class="inline-flex items-center gap-1 rounded-sm border border-gray-300 dark:border-dark-line bg-gray-100 dark:bg-dark-surface pl-1.5 text-sm text-gray-900 dark:text-gray-300">
+            <li v-for="tag in chips" :key="tag" class="inline-flex items-center gap-1 rounded-sm border border-control bg-hover pl-1.5 text-sm text-ink ">
                 #{{ tag }}
-                <button type="button" class="px-1 text-gray-600 hover:text-black dark:text-gray-400 dark:hover:text-gray-200" :aria-label="`Remove #${tag}`" @click="toggle(tag)">&times;</button>
+                <button type="button" class="px-1 text-muted hover:text-ink " :aria-label="`Remove #${tag}`" @click="toggle(tag)">&times;</button>
             </li>
         </ul>
-        <p v-else class="mb-1 text-sm text-gray-600 dark:text-gray-500">All home page feeds</p>
+        <p v-else class="mb-1 text-sm text-muted ">All home page feeds</p>
         <button type="button" ref="button" :id="id" :disabled="!options.length" :aria-expanded="open ? 'true' : 'false'" :aria-controls="`${id}-list`"
-                class="rounded-sm border border-gray-300 dark:border-dark-line px-2 py-0.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-raised disabled:opacity-50"
+                class="rounded-sm border border-control px-2 py-0.5 text-sm text-ink hover:bg-hover disabled:opacity-50"
                 @click="togglePanel">
             {{ options.length ? 'Choose tags' : 'No tags yet' }}
         </button>
         <!-- Out of the table cell: a panel in the flow would be clipped by the table's overflow-x-auto and move the rows. -->
         <Teleport to="body">
             <fieldset v-if="open" ref="panel" :id="`${id}-list`" :style="panelStyle"
-                      class="fixed z-50 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-sm border border-gray-300 bg-white p-2 shadow-lg dark:border-dark-line dark:bg-dark-surface"
+                      class="fixed z-50 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-sm border border-control bg-surface p-2 shadow-lg "
                       @keydown="onKeydown">
                 <legend class="sr-only">Tags of this digest</legend>
-                <label v-for="tag in options" :key="tag" class="flex cursor-pointer items-center gap-2 text-gray-900 dark:text-gray-400">
+                <label v-for="tag in options" :key="tag" class="flex cursor-pointer items-center gap-2 text-ink ">
                     <input type="checkbox" :checked="modelValue.includes(tag)" @change="toggle(tag)"> #{{ tag }}
                 </label>
             </fieldset>

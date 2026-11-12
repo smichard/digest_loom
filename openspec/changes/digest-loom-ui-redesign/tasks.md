@@ -24,12 +24,12 @@ Each phase ends with an acceptance task that names its checks. Run a phase's bro
 
 ## 3. Article cards and reading layouts
 
-- [ ] 3.1 Restyle `Post.vue` as the card layout: serif title, quiet metadata, thumbnail with a reserved aspect ratio and lazy loading below the first screen, Lucide star and share actions, duplicate grouping and source attribution unchanged; verify with component tests of the rendered information and actions and a browser check of the star and share counts changing in the navigation
-- [ ] 3.2 Restyle the grid, list and compact variants of `Post.vue` on the same tokens with their own densities; verify in the browser that each renders correctly at desktop and phone width with no overlap or overflow, and that the selection persists across a reload
-- [ ] 3.3 Restyle `FlipTile.vue` and `FlipView.vue` (tiles, placeholders, position indicator, progress, drawer button) without touching paging, auto-advance or safe-area logic; verify that the flip tests pass unchanged and a browser run shows paging by keyboard and touch, auto-advance and reduced motion
-- [ ] 3.4 Restyle the feed list, tags, filter chips and feed status and error indicators (icon plus text, never colour alone); verify with a browser check of a feed with an error and a reloading feed in both themes
-- [ ] 3.5 Add the shared empty, loading and error state components and use them for no feeds, no posts, no starred posts, no search results and failed loads, keeping every existing sentence; verify with component tests of the wording and actions
-- [ ] 3.6 Phase 3 acceptance: verify that all five layouts work with real posts in light and dark at 1280 and 390 px, the layout shift while images load is below 0.1 in the browser run, and `npx vitest run` and `php artisan test` pass
+- [x] 3.1 Restyle `Post.vue` as the card layout: serif title, quiet metadata, thumbnail with a reserved aspect ratio and lazy loading below the first screen, Lucide star and share actions, duplicate grouping and source attribution unchanged; verify with component tests of the rendered information and actions and a browser check of the star and share counts changing in the navigation
+- [x] 3.2 Restyle the grid, list and compact variants of `Post.vue` on the same tokens with their own densities; verify in the browser that each renders correctly at desktop and phone width with no overlap or overflow, and that the selection persists across a reload
+- [x] 3.3 Restyle `FlipTile.vue` and `FlipView.vue` (tiles, placeholders, position indicator, progress, drawer button) without touching paging, auto-advance or safe-area logic; verify that the flip tests pass unchanged and a browser run shows paging by keyboard and touch, auto-advance and reduced motion
+- [x] 3.4 Restyle the feed list, tags, filter chips and feed status and error indicators (icon plus text, never colour alone); verify with a browser check of a feed with an error and a reloading feed in both themes
+- [x] 3.5 Add the shared empty, loading and error state components and use them for no feeds, no posts, no starred posts, no search results and failed loads, keeping every existing sentence; verify with component tests of the wording and actions
+- [x] 3.6 Phase 3 acceptance: verify that all five layouts work with real posts in light and dark at 1280 and 390 px, the layout shift while images load is below 0.1 in the browser run, and `npx vitest run` and `php artisan test` pass
 
 ## 4. Share list and AI editing interface
 

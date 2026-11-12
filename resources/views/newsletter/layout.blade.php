@@ -7,7 +7,7 @@
     $luminance = (0.299 * hexdec(substr($hex, 0, 2)) + 0.587 * hexdec(substr($hex, 2, 2)) + 0.114 * hexdec(substr($hex, 4, 2))) / 255;
 @endphp
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ $theme }}" class="h-full bg-gray-50 dark:bg-dark-page">
+<html lang="en" data-theme="{{ $theme }}" class="h-full bg-page ">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,12 +36,12 @@
     @vite(['resources/css/app.css'])
 @endif
 </head>
-<body class="min-h-full bg-gray-50 text-gray-900 dark:bg-dark-page dark:text-gray-200">
+<body class="min-h-full bg-page text-ink ">
 <header>
 @if ($image !== null)
     <img src="{{ $image['src'] }}" srcset="{{ $image['srcset'] }}" sizes="100vw" width="{{ $image['width'] }}" height="{{ $image['height'] }}" alt="{{ $name }}" loading="lazy" class="block w-full max-h-72 object-cover">
 @else
-    <div class="px-4 py-10 text-center {{ $luminance > 0.6 ? 'text-gray-900' : 'text-white' }}" style="background-color: {{ $accent }}">
+    <div class="px-4 py-10 text-center {{ $luminance > 0.6 ? 'text-scrim' : 'text-on-scrim' }}" style="background-color: {{ $accent }}">
         <p aria-hidden="true" class="mx-auto max-w-3xl text-3xl font-bold break-words">{{ $name }}</p>
     </div>
 @endif

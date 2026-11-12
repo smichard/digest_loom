@@ -12,6 +12,9 @@ const pairs = [
     ['muted', 'bg', TEXT], ['muted', 'surface', TEXT], ['muted', 'hover', TEXT],
     ['accent-text', 'accent-soft', TEXT], ['accent-text', 'surface', TEXT], ['accent-text', 'bg', TEXT],
     ['primary-contrast', 'primary', TEXT],
+    ['danger', 'bg', TEXT], ['danger', 'surface', TEXT], ['danger', 'danger-soft', TEXT],
+    ['success', 'bg', TEXT], ['success', 'surface', TEXT], ['success', 'success-soft', TEXT],
+    ['star', 'surface', COMPONENT], ['star', 'bg', COMPONENT],
     ['control', 'surface', COMPONENT], ['control', 'bg', COMPONENT],
     ['ring', 'surface', COMPONENT], ['ring', 'bg', COMPONENT],
 ];

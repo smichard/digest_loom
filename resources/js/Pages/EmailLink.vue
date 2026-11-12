@@ -1,27 +1,27 @@
 <template>
-    <div class="min-h-full flex items-center justify-center px-6 py-12 bg-gray-50 dark:bg-dark-surface">
+    <div class="min-h-full flex items-center justify-center px-6 py-12 bg-page ">
         <div class="w-full max-w-sm">
-            <h1 class="text-xl font-bold text-black dark:text-gray-300 mb-6">{{ text.title }}</h1>
+            <h1 class="text-xl font-bold text-ink mb-6">{{ text.title }}</h1>
 
             <!-- Done: a digest unsubscribe, a newsletter confirmation or a newsletter unsubscribe ends on this page -->
             <template v-if="done">
-                <p class="mb-4 text-gray-700 dark:text-gray-400" role="status">{{ done }}</p>
-                <a v-if="text.back" :href="text.back" class="font-bold text-black dark:text-gray-300 hover:underline">{{ text.backLabel }}</a>
+                <p class="mb-4 text-ink " role="status">{{ done }}</p>
+                <a v-if="text.back" :href="text.back" class="font-bold text-ink hover:underline">{{ text.backLabel }}</a>
             </template>
 
             <!-- Expired or used link, a link of another account, or a tampered unsubscribe link -->
             <template v-else-if="failure">
-                <p class="mb-4 text-sm text-red-600 dark:text-red-400" role="alert">{{ failure }}</p>
-                <a v-if="text.back" :href="text.back" class="font-bold text-black dark:text-gray-300 hover:underline">{{ text.backLabel }}</a>
+                <p class="mb-4 text-sm text-danger " role="alert">{{ failure }}</p>
+                <a v-if="text.back" :href="text.back" class="font-bold text-ink hover:underline">{{ text.backLabel }}</a>
             </template>
 
             <!-- Only this form uses up the link, so mail scanners that open it don't -->
             <form v-else class="space-y-4" novalidate @submit.prevent="submit">
-                <p class="text-gray-700 dark:text-gray-400">
-                    {{ text.question }} <strong v-if="email || subject" class="break-all text-black dark:text-gray-300">{{ email || subject }}</strong>
+                <p class="text-ink ">
+                    {{ text.question }} <strong v-if="email || subject" class="break-all text-ink ">{{ email || subject }}</strong>
                 </p>
                 <button type="submit" :disabled="busy"
-                        class="w-full rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                        class="w-full rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
                     {{ text.button }}
                 </button>
             </form>

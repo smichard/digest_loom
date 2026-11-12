@@ -6,7 +6,7 @@
                       :empty-text="starred ? 'No starred posts' : 'No posts'">
                 <template v-if="noFeeds" #empty>
                     <p class="text-xl font-bold">No feeds yet.</p>
-                    <Link href="settings/feeds" class="font-bold underline hover:text-black dark:hover:text-gray-200">Add feeds in Settings</Link>
+                    <Link href="settings/feeds" class="font-bold underline hover:text-ink ">Add feeds in Settings</Link>
                 </template>
             </FlipView>
             <!-- In flip view the filters, navigation and lists move into the flip drawer; the target only exists while FlipView is mounted -->
@@ -38,19 +38,27 @@
             <div :class="{'max-w-lg': postFormat === 'card', 'max-w-2xl': postFormat === 'list', 'w-full': postFormat === 'compact' || postFormat === 'grid'}">
 
                 <div class="-mx-4" :class="{ 'flex flex-wrap': postFormat === 'grid' }">
-                    <p v-if="starred && shownPosts.length === 0" class="px-4 py-6 text-gray-600 dark:text-gray-400">No starred posts yet. Use the star on a post to keep it here.</p>
-                    <p v-if="noFeeds" class="px-4 py-6 text-gray-600 dark:text-gray-400">No feeds yet. <Link href="settings/feeds" class="font-bold underline hover:text-black dark:hover:text-gray-300">Add feeds in Settings</Link></p>
-                    <template v-for="post in shownPosts" :key="post.url">
-                        <Post :post="post" :format="postFormat" :class="{'flex-1 min-w-sm w-md max-w-lg': postFormat === 'grid'}"/>
+                    <div v-if="starred && shownPosts.length === 0" class="px-4 py-6">
+                        <StateMessage>No starred posts yet. Use the star on a post to keep it here.</StateMessage>
+                    </div>
+                    <div v-if="noFeeds" class="px-4 py-6">
+                        <StateMessage>No feeds yet. <Link href="settings/feeds" class="font-semibold underline hover:text-ink">Add feeds in Settings</Link></StateMessage>
+                    </div>
+                    <div v-if="noPosts" class="px-4 py-6">
+                        <StateMessage v-if="search">No posts match &ldquo;{{ search }}&rdquo;.</StateMessage>
+                        <StateMessage v-else>No posts.</StateMessage>
+                    </div>
+                    <template v-for="(post, index) in shownPosts" :key="post.url">
+                        <Post :post="post" :format="postFormat" :eager="index < 3" :class="{'flex-1 min-w-0 w-full sm:min-w-sm sm:w-md max-w-lg': postFormat === 'grid'}"/>
                         <div v-if="postFormat !== 'grid'" class="px-4">
-                            <hr class="dark:border-dark-raised">
+                            <hr>
                         </div>
                     </template>
                 </div>
 
                 <div class="py-2 flex">
-                    <Link v-if="page > 1" :href="pagePath" :data="pageData(page - 1)" class="cursor-pointer text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 font-bold py-2 hover:text-black">&laquo; Previous Page</Link>
-                    <Link v-if="hasMore" :href="pagePath" :data="pageData(page + 1)" class="ml-auto cursor-pointer text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 font-bold py-2 hover:text-black">Next Page &raquo;</Link>
+                    <Link v-if="page > 1" :href="pagePath" :data="pageData(page - 1)" class="cursor-pointer text-muted font-bold py-2 hover:text-ink">&laquo; Previous Page</Link>
+                    <Link v-if="hasMore" :href="pagePath" :data="pageData(page + 1)" class="ml-auto cursor-pointer text-muted font-bold py-2 hover:text-ink">Next Page &raquo;</Link>
                 </div>
 
             </div>
@@ -61,6 +69,7 @@
     import AppNav from "../Parts/AppNav.vue";
     import AppShell from "../Parts/AppShell.vue";
     import PostsToolbar from "../Parts/PostsToolbar.vue";
+    import StateMessage from "../Parts/StateMessage.vue";
     import SidebarLists from "../Parts/SidebarLists.vue";
     import FlipView from "../Parts/FlipView.vue";
     import Notice from "../Parts/Notice.vue";
@@ -70,7 +79,7 @@
     import {parseAutoplayParam} from "../flip/autoplay";
     
     export default {
-        components: {AppNav, AppShell, FlipView, PostsToolbar, SidebarLists, Post, Notice},
+        components: {AppNav, AppShell, FlipView, PostsToolbar, SidebarLists, StateMessage, Post, Notice},
         props: {
             page: Number,
             feeds: Array,
@@ -114,6 +123,10 @@
             // A user without feeds sees a pointer to the Feeds menu instead of an empty list
             noFeeds() {
                 return !this.starred && this.feeds.length === 0;
+            },
+            // Feeds exist, but the filters or the search leave no posts
+            noPosts() {
+                return !this.starred && !this.noFeeds && this.shownPosts.length === 0;
             },
             tags() {
                 const tags = {};

@@ -3,36 +3,36 @@
         <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mt-6 mb-6 md:mb-8">
-                    <Link :href="backHref" class="font-bold text-black dark:text-gray-400">&laquo; Back</Link>
+                    <Link :href="backHref" class="font-bold text-ink ">&laquo; Back</Link>
                 </div>
 
                 <div class="mb-3 md:mb-8">
-                    <h2 class="font-bold mb-2 dark:text-gray-400">Share List</h2>
-                    <p class="text-sm text-gray-600 dark:text-gray-500">Each post gets a text for each network selected in <Link href="settings/social" class="underline hover:text-black dark:hover:text-gray-300">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
-                    <p v-if="generations.limit > 0" class="mt-3 text-sm text-gray-600 dark:text-gray-500">{{ generations.left }} of {{ generations.limit }} generations left today</p>
-                    <p v-if="generations.next_in" class="text-sm text-gray-600 dark:text-gray-500">Next generation available in {{ waitTime(generations.next_in) }}</p>
+                    <h2 class="font-bold mb-2 ">Share List</h2>
+                    <p class="text-sm text-muted ">Each post gets a text for each network selected in <Link href="settings/social" class="underline hover:text-ink ">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
+                    <p v-if="generations.limit > 0" class="mt-3 text-sm text-muted ">{{ generations.left }} of {{ generations.limit }} generations left today</p>
+                    <p v-if="generations.next_in" class="text-sm text-muted ">Next generation available in {{ waitTime(generations.next_in) }}</p>
                 </div>
             </div>
         </template>
 
-            <p v-if="plan_required" class="my-4 rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+            <p v-if="plan_required" class="my-4 rounded-sm border border-control px-3 py-2 text-sm text-ink ">
                 {{ plan_required }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
             </p>
-            <p v-else-if="posts.length === 0" class="py-6 text-gray-600 dark:text-gray-400">No posts to share yet. Use the share button next to the star of a starred post to add it here.</p>
+            <StateMessage v-else-if="posts.length === 0">No posts to share yet. Use the share button next to the star of a starred post to add it here.</StateMessage>
 
             <div v-for="post in posts" :key="post.url"
-                 class="grid gap-3 lg:grid-cols-2 lg:gap-6 py-4 border-b last:border-0 border-gray-200 dark:border-dark-raised">
+                 class="grid gap-3 lg:grid-cols-2 lg:gap-6 py-4 border-b last:border-0 border-line ">
                 <div class="-mx-4">
                     <Post :post="post" format="list" :actions="false" />
                 </div>
 
                 <div class="min-w-0">
-                    <div role="tablist" :aria-label="`Texts for ${post.title}`" class="flex flex-wrap gap-4 mb-2 border-b border-gray-200 dark:border-dark-raised">
+                    <div role="tablist" :aria-label="`Texts for ${post.title}`" class="flex flex-wrap gap-4 mb-2 border-b border-line ">
                         <button v-for="network in networks" :key="network.value" type="button" role="tab"
                                 :id="tabId(post, network)" :aria-controls="panelId(post, network)"
                                 :aria-selected="network.value === openTab(post) ? 'true' : 'false'"
-                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-black dark:hover:text-gray-300"
-                                :class="network.value === openTab(post) ? 'border-gray-800 text-black dark:border-gray-300 dark:text-gray-300' : 'border-transparent text-gray-600 dark:text-gray-500'"
+                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-ink "
+                                :class="network.value === openTab(post) ? 'border-ink text-ink ' : 'border-transparent text-muted '"
                                 @click="entry(post).tab = network.value">{{ network.label }}</button>
                     </div>
 
@@ -41,14 +41,14 @@
                         <label :for="textId(post, network)" class="sr-only">{{ network.label }} text for {{ post.title }}</label>
 
                         <div v-if="textStatus(post, network) === 'failed'"
-                             class="rounded-sm border border-red-300 dark:border-red-900 bg-red-50 dark:bg-dark-surface px-3 py-2 text-sm text-red-700 dark:text-red-400">
+                             class="rounded-sm border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger ">
                             <p>{{ post.texts[network.value].error || 'The text could not be generated.' }}
                                 <Link v-if="upgrade && post.texts[network.value].error === upgrade" href="settings/plan" class="font-bold underline">See plans</Link></p>
                             <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
                                     :disabled="entry(post).busy" @click="generate(post, network)">Retry</button>
                         </div>
                         <div v-else-if="textStatus(post, network) === 'missing'"
-                             class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-600 dark:text-gray-500">
+                             class="rounded-sm border border-control px-3 py-2 text-sm text-muted ">
                             <p>No {{ network.label }} text yet. Generating one counts as one generation.</p>
                             <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
                                     :disabled="entry(post).busy" @click="generate(post, network)">Generate</button>
@@ -57,7 +57,7 @@
                                   :value="textStatus(post, network) === 'ready' ? text(post, network).text : ''"
                                   :disabled="textStatus(post, network) !== 'ready'"
                                   :placeholder="textStatus(post, network) === 'ready' ? '' : 'Generating…'"
-                                  class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm disabled:opacity-60"
+                                  class="w-full border border-control rounded-sm px-2 py-1 bg-surface text-sm disabled:opacity-60"
                                   @input="edit(post, network, $event.target.value)"
                                   @blur="saveNow(post, network)"></textarea>
                     </div>
@@ -65,24 +65,25 @@
                     <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <button v-for="network in networks" :key="network.value" type="button"
                                 :disabled="textStatus(post, network) !== 'ready' || !text(post, network).text.trim()"
-                                class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
+                                class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
                                 @click="shareOn(post, network)">Share on {{ network.label }}</button>
                         <button v-if="newsletterButton(post)" type="button" :disabled="entry(post).busy || newsletterButton(post).disabled"
-                                class="rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
+                                class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
                                 @click="addToNewsletter(post)">{{ newsletterButton(post).label }}</button>
                         <button type="button" :disabled="entry(post).busy"
-                                class="flex items-center gap-1.5 rounded-sm border-2 px-3 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
+                                class="flex items-center gap-1.5 rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
                                 @click="remove(post)">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                            <Trash2 class="size-4" />
                             Remove
                         </button>
-                        <p class="text-sm" :class="entry(post).error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-500'" role="status">{{ entry(post).status }}</p>
+                        <p class="text-sm" :class="entry(post).error ? 'text-danger ' : 'text-muted '" role="status">{{ entry(post).status }}</p>
                     </div>
                 </div>
             </div>
     </AppShell>
 </template>
 <script>
+import {Trash2} from 'lucide-vue-next';
     import {reactive} from "vue";
     import {router} from "@inertiajs/vue3";
     import Post from "../Parts/Post.vue";
@@ -90,6 +91,7 @@
     import {shareUrl} from "../shareTargets";
     import {newsletterButton} from "../newsletter";
     import AppShell from "../Parts/AppShell.vue";
+    import StateMessage from "../Parts/StateMessage.vue";
 
     const SAVE_DELAY_MS = 800;
     const POLL_INTERVAL_MS = 3000;
@@ -99,7 +101,7 @@
     }
 
     export default {
-        components: {Post, AppShell},
+        components: {Trash2, Post, AppShell},
         props: {
             posts: Array,
             // The selected networks, in display order

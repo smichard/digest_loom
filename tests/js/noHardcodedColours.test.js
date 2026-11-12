@@ -17,47 +17,14 @@ const colour = new RegExp(
 
 // Token sources define colours; they are the one place raw values belong. Mail templates need literal
 // colours because email clients do not support CSS variables, and the theme-color meta tag of the shell
-// head takes a literal.
-const allowed = ['resources/css/digest-loom-tokens.css', 'resources/views/app.blade.php', ...[
+// head takes a literal. The error page loads no stylesheet, and Settings.vue holds a colour input's data default.
+const allowed = ['resources/css/digest-loom-tokens.css', 'resources/views/app.blade.php', 'resources/views/errors/minimal.blade.php', 'resources/js/Pages/Settings.vue', ...[
     'confirm-email-change', 'digest', 'layout', 'newsletter-confirmation', 'newsletter',
 ].map(name => `resources/views/mail/${name}.blade.php`)];
 
 // Screens not yet moved to the semantic tokens, each phase of digest-loom-ui-redesign removes entries.
 // This list must only shrink: a listed file without raw colours fails, so remove it.
-const notMigrated = {
-    'resources/js/Pages/Admin.vue': true,
-    'resources/js/Pages/EmailLink.vue': true,
-    'resources/js/Pages/Error.vue': true,
-    'resources/js/Pages/Login.vue': true,
-    'resources/js/Pages/Newsletter.vue': true,
-    'resources/js/Pages/NewsletterEdition.vue': true,
-    'resources/js/Pages/PlanRequired.vue': true,
-    'resources/js/Pages/Posts.vue': true,
-    'resources/js/Pages/Settings.vue': true,
-    'resources/js/Pages/Share.vue': true,
-    'resources/js/Parts/Feed.vue': true,
-    'resources/js/Parts/FlipTile.vue': true,
-    'resources/js/Parts/FlipView.vue': true,
-    'resources/js/Parts/FormatSelector.vue': true,
-    'resources/js/Parts/InlineConfirm.vue': true,
-    'resources/js/Parts/McpBlock.vue': true,
-    'resources/js/Parts/NewsletterSettings.vue': true,
-    'resources/js/Parts/Notice.vue': true,
-    'resources/js/Parts/Pager.vue': true,
-    'resources/js/Parts/Post.vue': true,
-    'resources/js/Parts/ShareButton.vue': true,
-    'resources/js/Parts/SortableItem.vue': true,
-    'resources/js/Parts/SortableItems.vue': true,
-    'resources/js/Parts/StarButton.vue': true,
-    'resources/js/Parts/TagSelect.vue': true,
-    'resources/js/Parts/TagsHint.vue': true,
-    'resources/views/billing/pay.blade.php': true,
-    'resources/views/errors/minimal.blade.php': true,
-    'resources/views/newsletter/archive.blade.php': true,
-    'resources/views/newsletter/edition.blade.php': true,
-    'resources/views/newsletter/layout.blade.php': true,
-    'resources/views/newsletter/signup.blade.php': true,
-};
+const notMigrated = {};
 
 function files(dir) {
     return readdirSync(dir).flatMap(name => {

@@ -17,7 +17,7 @@
     @endif
 </head>
 <body class="h-full">
-<main id="billing-checkout" class="mx-auto max-w-lg px-6 py-12 text-gray-900"
+<main id="billing-checkout" class="mx-auto max-w-lg px-6 py-12 text-ink"
       data-token="{{ $token }}" data-environment="{{ $environment }}"
       data-success-url="{{ $successUrl }}" data-cancel-url="{{ $cancelUrl }}">
     <h1 class="font-bold mb-2">Checkout</h1>

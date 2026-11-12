@@ -3,7 +3,7 @@
         <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mt-6 mb-6 md:mb-8">
-                    <Link href="./" class="font-bold text-black dark:text-gray-400">&laquo; Back</Link>
+                    <Link href="./" class="font-bold text-ink ">&laquo; Back</Link>
                 </div>
 
             </div>
@@ -16,64 +16,64 @@
 
             <form v-if="section === 'general'" class="max-w-lg space-y-8 pb-8" @submit.prevent="saveGeneral">
                 <fieldset>
-                    <legend class="font-bold mb-2 dark:text-gray-400">Theme</legend>
-                    <div class="flex border rounded-sm border-gray-300 dark:border-dark-line divide-x divide-gray-300 dark:divide-dark-line text-sm text-gray-600 dark:text-gray-400">
+                    <legend class="font-bold mb-2 ">Theme</legend>
+                    <div class="flex border rounded-sm border-control divide-x divide-line text-sm text-muted ">
                         <label v-for="option in themeOptions" :key="option.value"
-                               class="flex-1 text-center px-2 py-1 cursor-pointer hover:text-black dark:hover:text-gray-200 has-focus-visible:ring-2 has-focus-visible:ring-gray-500"
-                               :class="{'bg-gray-200 text-gray-900 font-bold dark:bg-dark-raised dark:text-gray-200': option.value === form.theme}">
+                               class="flex-1 text-center px-2 py-1 cursor-pointer hover:text-ink has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                               :class="{'bg-raised text-ink font-bold ': option.value === form.theme}">
                             <input type="radio" name="theme" class="sr-only" :value="option.value" v-model="form.theme">
                             {{ option.label }}
                         </label>
                     </div>
-                    <p v-if="errors.theme" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.theme }}</p>
+                    <p v-if="errors.theme" class="mt-1 text-sm text-danger ">{{ errors.theme }}</p>
                 </fieldset>
 
                 <fieldset>
-                    <legend class="font-bold mb-2 dark:text-gray-400">Dark background</legend>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Page background of the dark theme. Sidebar, buttons and dividers use matching shades.</p>
+                    <legend class="font-bold mb-2 ">Dark background</legend>
+                    <p class="text-sm text-muted mb-2">Page background of the dark theme. Sidebar, buttons and dividers use matching shades.</p>
                     <div class="flex items-center gap-4">
                         <input type="color" aria-label="Dark background colour"
-                               class="h-9 w-14 cursor-pointer rounded-sm border border-gray-300 dark:border-dark-line bg-white dark:bg-dark-page p-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+                               class="h-9 w-14 cursor-pointer rounded-sm border border-control bg-surface p-0.5 disabled:cursor-not-allowed disabled:opacity-50"
                                :value="pickerColor" :disabled="form.useDefaultBackground"
                                @input="form.darkBackground = $event.target.value">
-                        <label class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                        <label class="flex items-center gap-2 text-ink cursor-pointer">
                             <input type="checkbox" v-model="form.useDefaultBackground">
-                            Use default <span class="text-sm text-gray-600 dark:text-gray-500">({{ general.default_dark_background }})</span>
+                            Use default <span class="text-sm text-muted ">({{ general.default_dark_background }})</span>
                         </label>
                     </div>
-                    <p v-if="errors.dark_background" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.dark_background }}</p>
+                    <p v-if="errors.dark_background" class="mt-1 text-sm text-danger ">{{ errors.dark_background }}</p>
                 </fieldset>
 
                 <fieldset>
-                    <legend class="font-bold mb-2 dark:text-gray-400">Auto-advance</legend>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-3">Turns the pages of the flip view automatically, on every device.</p>
-                    <label class="flex items-center justify-between gap-3 max-w-xs text-gray-900 dark:text-gray-400 cursor-pointer mb-4">
+                    <legend class="font-bold mb-2 ">Auto-advance</legend>
+                    <p class="text-sm text-muted mb-3">Turns the pages of the flip view automatically, on every device.</p>
+                    <label class="flex items-center justify-between gap-3 max-w-xs text-ink cursor-pointer mb-4">
                         <span>Advance pages automatically</span>
                         <input type="checkbox" class="peer sr-only" v-model="form.autoplayEnabled">
-                        <span class="relative inline-block w-9 h-5 shrink-0 rounded-full bg-gray-300 dark:bg-dark-line transition peer-checked:bg-gray-800 dark:peer-checked:bg-gray-300 peer-focus-visible:ring-2 peer-focus-visible:ring-gray-500
-                                     after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white dark:after:bg-dark-page after:transition peer-checked:after:translate-x-4"
+                        <span class="relative inline-block w-9 h-5 shrink-0 rounded-full bg-raised transition peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ring
+ after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-surface after:transition peer-checked:after:translate-x-4"
                               aria-hidden="true"></span>
                     </label>
-                    <label class="flex items-center justify-between gap-3 max-w-xs text-gray-900 dark:text-gray-400">
+                    <label class="flex items-center justify-between gap-3 max-w-xs text-ink ">
                         <span>Interval</span>
                         <select v-model.number="form.autoplaySeconds"
-                                class="border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                class="border border-control rounded-sm px-2 py-1 bg-surface ">
                             <option v-for="seconds in autoplayIntervals" :key="seconds" :value="seconds">{{ intervalLabel(seconds) }}</option>
                         </select>
                     </label>
-                    <p v-if="errors.autoplay_seconds" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.autoplay_seconds }}</p>
+                    <p v-if="errors.autoplay_seconds" class="mt-1 text-sm text-danger ">{{ errors.autoplay_seconds }}</p>
                 </fieldset>
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
                         Save
                     </button>
-                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                 </div>
             </form>
             <form v-if="section === 'feeds'" class="pb-8" novalidate @submit.prevent="saveFeeds">
-                <div class="hidden md:grid grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_minmax(8rem,1fr)_5rem_2rem] gap-3 mb-1 text-sm font-bold text-gray-700 dark:text-gray-400">
+                <div class="hidden md:grid grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_minmax(8rem,1fr)_5rem_2rem] gap-3 mb-1 text-sm font-bold text-ink ">
                     <span>Title *</span>
                     <span class="flex items-center gap-1">Tags * <TagsHint id="tags-hint-header" /></span>
                     <span>Feed URL *</span>
@@ -83,186 +83,186 @@
                     <span></span>
                 </div>
 
-                <p v-if="feedLimit > 0" class="mb-2 text-sm text-gray-600 dark:text-gray-500">{{ rows.length }} of {{ feedLimit }} feeds</p>
-                <p v-if="feedRows.length === 0" class="py-4 text-gray-600 dark:text-gray-400">No feeds yet. Add one below.</p>
+                <p v-if="feedLimit > 0" class="mb-2 text-sm text-muted ">{{ rows.length }} of {{ feedLimit }} feeds</p>
+                <StateMessage v-if="feedRows.length === 0">No feeds yet. Add one below.</StateMessage>
 
                 <div v-for="(row, i) in feedRows" :key="row.key"
-                     class="grid gap-2 md:gap-3 md:grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_minmax(8rem,1fr)_5rem_2rem] items-start py-3 md:py-1.5 border-b md:border-0 border-gray-200 dark:border-dark-raised">
+                     class="grid gap-2 md:gap-3 md:grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(10rem,1.5fr)_minmax(8rem,1fr)_5rem_2rem] items-start py-3 md:py-1.5 border-b md:border-0 border-line ">
                     <div v-for="field in feedFields" :key="field.name">
                         <label :for="`row-${row.key}-${field.name}`"
-                               class="md:sr-only flex items-center gap-1 text-sm font-bold text-gray-700 dark:text-gray-400 mb-0.5">
+                               class="md:sr-only flex items-center gap-1 text-sm font-bold text-ink mb-0.5">
                             {{ field.label }}{{ field.required ? ' *' : '' }}
                             <TagsHint v-if="field.name === 'tags'" :id="`tags-hint-${row.key}`" class="md:hidden" />
                         </label>
                         <input :id="`row-${row.key}-${field.name}`" type="text" v-model="row[field.name]"
                                :placeholder="field.placeholder" :required="field.required" :aria-required="field.required ? 'true' : null"
                                :aria-invalid="errors[`rows.${i}.${field.name}`] ? 'true' : null"
-                               class="w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                               :class="errors[`rows.${i}.${field.name}`] ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
-                        <p v-if="errors[`rows.${i}.${field.name}`]" class="mt-0.5 text-sm text-red-600 dark:text-red-400">{{ errors[`rows.${i}.${field.name}`] }}</p>
+                               class="w-full border rounded-sm px-2 py-1 bg-surface "
+                               :class="errors[`rows.${i}.${field.name}`] ? 'border-danger ' : 'border-control '">
+                        <p v-if="errors[`rows.${i}.${field.name}`]" class="mt-0.5 text-sm text-danger ">{{ errors[`rows.${i}.${field.name}`] }}</p>
                     </div>
                     <div>
-                        <label :for="`row-${row.key}-color`" class="md:sr-only block text-sm font-bold text-gray-700 dark:text-gray-400 mb-0.5">Colour</label>
+                        <label :for="`row-${row.key}-color`" class="md:sr-only block text-sm font-bold text-ink mb-0.5">Colour</label>
                         <div class="flex gap-1">
                             <input type="color" :value="feedPickerColor(row.color)" :aria-label="`Choose colour for ${row.title || 'feed'}`"
-                                   class="shrink-0 h-8 w-9 rounded-sm border border-gray-300 dark:border-dark-line bg-white dark:bg-dark-page"
+                                   class="shrink-0 h-8 w-9 rounded-sm border border-control bg-surface "
                                    @input="row.color = $event.target.value">
                             <input :id="`row-${row.key}-color`" type="text" v-model="row.color" placeholder="Default"
                                    :aria-invalid="errors[`rows.${i}.color`] ? 'true' : null"
-                                   class="min-w-0 w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                                   :class="errors[`rows.${i}.color`] ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                                   class="min-w-0 w-full border rounded-sm px-2 py-1 bg-surface "
+                                   :class="errors[`rows.${i}.color`] ? 'border-danger ' : 'border-control '">
                         </div>
-                        <p v-if="errors[`rows.${i}.color`]" class="mt-0.5 text-sm text-red-600 dark:text-red-400">{{ errors[`rows.${i}.color`] }}</p>
+                        <p v-if="errors[`rows.${i}.color`]" class="mt-0.5 text-sm text-danger ">{{ errors[`rows.${i}.color`] }}</p>
                     </div>
-                    <label class="flex items-center gap-2 md:justify-center md:mt-1.5 text-sm font-bold text-gray-700 dark:text-gray-400">
-                        <input type="checkbox" v-model="row.hidden" class="rounded-sm border-gray-300 dark:border-dark-line">
+                    <label class="flex items-center gap-2 md:justify-center md:mt-1.5 text-sm font-bold text-ink ">
+                        <input type="checkbox" v-model="row.hidden" class="rounded-sm border-control ">
                         <span class="md:sr-only">Hidden</span>
                     </label>
                     <button type="button" :aria-label="`Remove ${row.title || 'feed'}`" title="Remove feed"
-                            class="justify-self-start md:justify-self-center md:mt-1 flex items-center gap-1 rounded-sm p-1 text-sm font-bold text-gray-600 hover:bg-gray-200 hover:text-black dark:text-gray-400 dark:hover:bg-dark-raised dark:hover:text-gray-200"
+                            class="justify-self-start md:justify-self-center md:mt-1 flex items-center gap-1 rounded-sm p-1 text-sm font-bold text-muted hover:bg-raised hover:text-ink "
                             @click="removeRow(i)">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/></svg>
+                        <X class="size-4" />
                         <span class="md:hidden" aria-hidden="true">Remove</span>
                     </button>
                 </div>
 
                 <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-                    <button type="button" class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300" @click="addRow">+ Add feed</button>
-                    <button type="button" class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300" @click="$refs.opmlFile.click()">Import OPML</button>
+                    <button type="button" class="font-bold text-muted hover:text-ink " @click="addRow">+ Add feed</button>
+                    <button type="button" class="font-bold text-muted hover:text-ink " @click="$refs.opmlFile.click()">Import OPML</button>
                     <input ref="opmlFile" type="file" accept=".opml,.xml,text/x-opml,text/xml,application/xml" class="hidden" aria-label="OPML file to import" @change="importOpml">
-                    <a href="settings/feeds/opml" class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300">Export OPML</a>
+                    <a href="settings/feeds/opml" class="font-bold text-muted hover:text-ink ">Export OPML</a>
                 </div>
 
                 <div class="mt-3 flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
                         Save
                     </button>
-                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                 </div>
             </form>
             <form v-if="section === 'social'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveSocial">
-                <p class="text-sm text-gray-600 dark:text-gray-500">The networks you share to. Each post in the share list gets a text for each selected network, written by the AI provider from the <Link href="settings/ai" class="underline hover:text-black dark:hover:text-gray-300">AI</Link> menu.</p>
+                <p class="text-sm text-muted ">The networks you share to. Each post in the share list gets a text for each selected network, written by the AI provider from the <Link href="settings/ai" class="underline hover:text-ink ">AI</Link> menu.</p>
 
                 <div>
                     <fieldset>
-                        <legend class="font-bold mb-2 dark:text-gray-400">Networks</legend>
+                        <legend class="font-bold mb-2 ">Networks</legend>
                         <div class="space-y-1">
-                            <label v-for="network in social.networks" :key="network.value" class="flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                            <label v-for="network in social.networks" :key="network.value" class="flex items-center gap-2 text-ink cursor-pointer">
                                 <input type="checkbox" :value="network.value" v-model="socialForm.networks"> {{ network.label }}
                             </label>
                         </div>
-                        <p v-if="errors.networks" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.networks }}</p>
+                        <p v-if="errors.networks" class="mt-1 text-sm text-danger ">{{ errors.networks }}</p>
                     </fieldset>
 
                     <label v-if="socialForm.networks.includes('mastodon')" class="mt-4 block">
-                        <span class="block font-bold mb-1 dark:text-gray-400">Mastodon instance *</span>
+                        <span class="block font-bold mb-1 ">Mastodon instance *</span>
                         <input type="url" v-model="socialForm.mastodonInstance" placeholder="https://mastodon.social" :aria-invalid="errors.mastodon_instance ? 'true' : null"
-                               class="w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                               :class="errors.mastodon_instance ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
-                        <span class="mt-1 block text-sm text-gray-600 dark:text-gray-500">Only the address of your instance is needed, the app adds the rest.</span>
-                        <span v-if="errors.mastodon_instance" class="mt-1 block text-sm text-red-600 dark:text-red-400">{{ errors.mastodon_instance }}</span>
+                               class="w-full border rounded-sm px-2 py-1 bg-surface "
+                               :class="errors.mastodon_instance ? 'border-danger ' : 'border-control '">
+                        <span class="mt-1 block text-sm text-muted ">Only the address of your instance is needed, the app adds the rest.</span>
+                        <span v-if="errors.mastodon_instance" class="mt-1 block text-sm text-danger ">{{ errors.mastodon_instance }}</span>
                     </label>
                 </div>
 
                 <div v-if="selectedNetworks.length">
-                    <h3 id="ai-instructions" class="font-bold mb-1 dark:text-gray-400">Instructions</h3>
-                    <div role="tablist" aria-labelledby="ai-instructions" class="flex flex-wrap gap-4 mb-2 border-b border-gray-200 dark:border-dark-raised">
+                    <h3 id="ai-instructions" class="font-bold mb-1 ">Instructions</h3>
+                    <div role="tablist" aria-labelledby="ai-instructions" class="flex flex-wrap gap-4 mb-2 border-b border-line ">
                         <button v-for="network in selectedNetworks" :key="network.value" type="button" role="tab"
                                 :id="`ai-prompt-tab-${network.value}`" :aria-controls="`ai-prompt-panel-${network.value}`"
                                 :aria-selected="network.value === socialForm.promptTab ? 'true' : 'false'"
-                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-black dark:hover:text-gray-300"
-                                :class="network.value === socialForm.promptTab ? 'border-gray-800 text-black dark:border-gray-300 dark:text-gray-300' : 'border-transparent text-gray-600 dark:text-gray-500'"
+                                class="-mb-px border-b-2 pb-1 text-sm font-bold hover:text-ink "
+                                :class="network.value === socialForm.promptTab ? 'border-ink text-ink ' : 'border-transparent text-muted '"
                                 @click="socialForm.promptTab = network.value">{{ network.label }}</button>
                     </div>
                     <div v-for="network in selectedNetworks" v-show="network.value === socialForm.promptTab" :key="network.value"
                          role="tabpanel" :id="`ai-prompt-panel-${network.value}`" :aria-labelledby="`ai-prompt-tab-${network.value}`">
                         <div class="flex items-center justify-between mb-1">
-                            <label :for="`ai-system-prompt-${network.value}`" class="text-sm text-gray-600 dark:text-gray-500">{{ network.label }} instructions</label>
-                            <button type="button" class="text-sm font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300 disabled:opacity-50"
+                            <label :for="`ai-system-prompt-${network.value}`" class="text-sm text-muted ">{{ network.label }} instructions</label>
+                            <button type="button" class="text-sm font-bold text-muted hover:text-ink disabled:opacity-50"
                                     :disabled="socialForm.systemPrompts[network.value] === social.default_system_prompts[network.value]"
                                     @click="socialForm.systemPrompts[network.value] = social.default_system_prompts[network.value]">Use default</button>
                         </div>
                         <textarea :id="`ai-system-prompt-${network.value}`" v-model="socialForm.systemPrompts[network.value]" rows="20" spellcheck="false"
-                                  class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page font-mono text-xs leading-relaxed"></textarea>
-                        <p v-if="errors[`system_prompts.${network.value}`]" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors[`system_prompts.${network.value}`] }}</p>
+                                  class="w-full border border-control rounded-sm px-2 py-1 bg-surface font-mono text-xs leading-relaxed"></textarea>
+                        <p v-if="errors[`system_prompts.${network.value}`]" class="mt-1 text-sm text-danger ">{{ errors[`system_prompts.${network.value}`] }}</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
                         Save
                     </button>
-                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                 </div>
             </form>
             <McpBlock v-if="section === 'ai' && mcp" :mcp="mcp"/>
             <form v-if="section === 'ai'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveAi">
-                <p class="text-sm text-gray-600 dark:text-gray-500">The provider, model and API key that write the share list texts and the digest summary.</p>
-                <p v-if="ai.upgrade" class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+                <p class="text-sm text-muted ">The provider, model and API key that write the share list texts and the digest summary.</p>
+                <p v-if="ai.upgrade" class="rounded-sm border border-control px-3 py-2 text-sm text-ink ">
                     {{ ai.upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
                 </p>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="block">
-                        <span class="block font-bold mb-1 dark:text-gray-400">Provider</span>
+                        <span class="block font-bold mb-1 ">Provider</span>
                         <select v-model="aiForm.provider" @change="providerChanged"
-                                class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
                             <option v-for="option in providerOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
                         </select>
-                        <span v-if="errors.provider" class="mt-1 block text-sm text-red-600 dark:text-red-400">{{ errors.provider }}</span>
+                        <span v-if="errors.provider" class="mt-1 block text-sm text-danger ">{{ errors.provider }}</span>
                     </label>
                     <label class="block">
-                        <span class="block font-bold mb-1 dark:text-gray-400">Model *</span>
+                        <span class="block font-bold mb-1 ">Model *</span>
                         <input type="text" v-model="aiForm.model" placeholder="Model name" :aria-invalid="errors.model ? 'true' : null"
-                               class="w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                               :class="errors.model ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
-                        <span v-if="errors.model" class="mt-1 block text-sm text-red-600 dark:text-red-400">{{ errors.model }}</span>
+                               class="w-full border rounded-sm px-2 py-1 bg-surface "
+                               :class="errors.model ? 'border-danger ' : 'border-control '">
+                        <span v-if="errors.model" class="mt-1 block text-sm text-danger ">{{ errors.model }}</span>
                     </label>
                 </div>
 
                 <label class="block">
-                    <span class="block font-bold mb-1 dark:text-gray-400">API endpoint{{ fixedEndpoint ? '' : ' *' }}</span>
+                    <span class="block font-bold mb-1 ">API endpoint{{ fixedEndpoint ? '' : ' *' }}</span>
                     <input v-if="fixedEndpoint" type="text" :value="fixedEndpoint" readonly
-                           class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-gray-100 text-gray-600 dark:bg-dark-surface dark:text-gray-500">
+                           class="w-full border border-control rounded-sm px-2 py-1 bg-hover text-muted ">
                     <input v-else type="url" v-model="aiForm.endpoint" placeholder="http://localhost:11434/v1" :aria-invalid="errors.endpoint ? 'true' : null"
-                           class="w-full border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                           :class="errors.endpoint ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
-                    <span v-if="!fixedEndpoint" class="mt-1 block text-sm text-gray-600 dark:text-gray-500">Base URL of an API that speaks the OpenAI chat completions format.</span>
-                    <span v-if="errors.endpoint" class="mt-1 block text-sm text-red-600 dark:text-red-400">{{ errors.endpoint }}</span>
+                           class="w-full border rounded-sm px-2 py-1 bg-surface "
+                           :class="errors.endpoint ? 'border-danger ' : 'border-control '">
+                    <span v-if="!fixedEndpoint" class="mt-1 block text-sm text-muted ">Base URL of an API that speaks the OpenAI chat completions format.</span>
+                    <span v-if="errors.endpoint" class="mt-1 block text-sm text-danger ">{{ errors.endpoint }}</span>
                 </label>
 
                 <div>
-                    <label for="ai-api-key" class="block font-bold mb-1 dark:text-gray-400">API key</label>
+                    <label for="ai-api-key" class="block font-bold mb-1 ">API key</label>
                     <input id="ai-api-key" type="password" v-model="aiForm.apiKey" autocomplete="off" :disabled="aiForm.forgetApiKey"
                            :placeholder="ai.has_api_key ? 'A key is saved. Enter a new one to replace it.' : 'No key saved'"
-                           class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page disabled:opacity-50">
-                    <p v-if="ai.api_key_unreadable" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">Your saved API key can't be read any more. Enter it again.</p>
-                    <p v-if="keyWillBeRemoved" class="mt-1 text-sm text-gray-600 dark:text-gray-500">Changing the provider or endpoint removes the saved key. Enter the key again to keep using one.</p>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-500">
+                           class="w-full border border-control rounded-sm px-2 py-1 bg-surface disabled:opacity-50">
+                    <p v-if="ai.api_key_unreadable" class="mt-1 text-sm text-danger " role="alert">Your saved API key can't be read any more. Enter it again.</p>
+                    <p v-if="keyWillBeRemoved" class="mt-1 text-sm text-muted ">Changing the provider or endpoint removes the saved key. Enter the key again to keep using one.</p>
+                    <p class="mt-1 text-sm text-muted ">
                         {{ ai.has_api_key ? 'Key saved.' : 'No key saved.' }} The key is stored encrypted on the server and never shown again.
                     </p>
-                    <label v-if="ai.has_api_key || ai.api_key_unreadable" class="mt-2 flex items-center gap-2 text-gray-900 dark:text-gray-400 cursor-pointer">
+                    <label v-if="ai.has_api_key || ai.api_key_unreadable" class="mt-2 flex items-center gap-2 text-ink cursor-pointer">
                         <input type="checkbox" v-model="aiForm.forgetApiKey"> Remove saved key
                     </label>
-                    <p v-if="errors.api_key" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.api_key }}</p>
+                    <p v-if="errors.api_key" class="mt-1 text-sm text-danger ">{{ errors.api_key }}</p>
                 </div>
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
                         Save
                     </button>
-                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                 </div>
             </form>
             <form v-if="section === 'digest' && digest" class="max-w-5xl space-y-6 pb-8" novalidate @submit.prevent="saveDigest">
-                <p class="text-sm text-gray-600 dark:text-gray-500">Regular emails of the new posts from your feeds, sent to your account email. Nothing is sent when there is nothing new.</p>
-                <p v-if="digest.upgrade" class="rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+                <p class="text-sm text-muted ">Regular emails of the new posts from your feeds, sent to your account email. Nothing is sent when there is nothing new.</p>
+                <p v-if="digest.upgrade" class="rounded-sm border border-control px-3 py-2 text-sm text-ink ">
                     {{ digest.upgrade }} No digest is sent on your current plan. <Link href="settings/plan" class="font-bold underline">See plans</Link>
                 </p>
-                <p v-if="!digest.email_verified" class="text-sm text-gray-600 dark:text-gray-500">
+                <p v-if="!digest.email_verified" class="text-sm text-muted ">
                     Add and confirm an email address in <Link href="settings/account" class="font-bold underline">Account</Link> to receive digests.
                 </p>
 
@@ -270,7 +270,7 @@
                 <div class="relative overflow-x-auto">
                     <table class="w-full min-w-[44rem] text-left align-top">
                         <thead>
-                            <tr class="text-sm text-gray-600 dark:text-gray-500">
+                            <tr class="text-sm text-muted ">
                                 <th scope="col" class="pb-1 pr-2 font-bold">Name</th>
                                 <th scope="col" class="pb-1 pr-2 font-bold">When</th>
                                 <th scope="col" class="pb-1 pr-2 font-bold">Tags</th>
@@ -280,50 +280,50 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(row, index) in digestRows" :key="row.key" class="border-t border-gray-200 dark:border-dark-raised">
+                            <tr v-for="(row, index) in digestRows" :key="row.key" class="border-t border-line ">
                                 <td class="py-2 pr-2">
                                     <input :id="`digest-${row.key}-name`" type="text" v-model="row.name" maxlength="50" autocomplete="off" aria-label="Name"
                                            :aria-invalid="rowError(index, 'name') ? 'true' : null"
-                                           class="w-36 border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                                           :class="rowError(index, 'name') ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
-                                    <p v-if="rowError(index, 'name')" class="mt-1 max-w-36 text-sm text-red-600 dark:text-red-400">{{ rowError(index, 'name') }}</p>
+                                           class="w-36 border rounded-sm px-2 py-1 bg-surface "
+                                           :class="rowError(index, 'name') ? 'border-danger ' : 'border-control '">
+                                    <p v-if="rowError(index, 'name')" class="mt-1 max-w-36 text-sm text-danger ">{{ rowError(index, 'name') }}</p>
                                 </td>
                                 <td class="py-2 pr-2">
                                     <div class="flex flex-wrap gap-2">
-                                        <select v-model="row.frequency" aria-label="Frequency" class="border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                        <select v-model="row.frequency" aria-label="Frequency" class="border border-control rounded-sm px-2 py-1 bg-surface ">
                                             <option value="daily">Daily</option>
                                             <option value="weekly">Weekly</option>
                                         </select>
-                                        <select v-if="row.frequency === 'weekly'" v-model.number="row.weekday" aria-label="Weekday" class="border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                        <select v-if="row.frequency === 'weekly'" v-model.number="row.weekday" aria-label="Weekday" class="border border-control rounded-sm px-2 py-1 bg-surface ">
                                             <option v-for="day in weekdays" :key="day.value" :value="day.value">{{ day.label }}</option>
                                         </select>
-                                        <select v-model.number="row.hour" aria-label="Hour" class="border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                        <select v-model.number="row.hour" aria-label="Hour" class="border border-control rounded-sm px-2 py-1 bg-surface ">
                                             <option v-for="hour in 24" :key="hour - 1" :value="hour - 1">{{ hourLabel(hour - 1) }}</option>
                                         </select>
                                     </div>
-                                    <p v-for="field in ['frequency', 'weekday', 'hour']" :key="field" v-show="rowError(index, field)" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ rowError(index, field) }}</p>
+                                    <p v-for="field in ['frequency', 'weekday', 'hour']" :key="field" v-show="rowError(index, field)" class="mt-1 text-sm text-danger ">{{ rowError(index, field) }}</p>
                                 </td>
                                 <td class="py-2 pr-2">
                                     <TagSelect :id="`digest-${row.key}-tags`" v-model="row.tags" :options="digest.available_tags"/>
-                                    <p v-if="rowError(index, 'tags')" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ rowError(index, 'tags') }}</p>
+                                    <p v-if="rowError(index, 'tags')" class="mt-1 text-sm text-danger ">{{ rowError(index, 'tags') }}</p>
                                 </td>
                                 <td class="py-2 pr-2">
                                     <input type="checkbox" v-model="row.aiSummary" :disabled="!digest.ai_ready" aria-label="AI summary"
                                            :class="digest.ai_ready ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'">
-                                    <p v-if="rowError(index, 'ai_summary')" class="mt-1 max-w-48 text-sm text-red-600 dark:text-red-400">{{ rowError(index, 'ai_summary') }}</p>
+                                    <p v-if="rowError(index, 'ai_summary')" class="mt-1 max-w-48 text-sm text-danger ">{{ rowError(index, 'ai_summary') }}</p>
                                 </td>
                                 <td class="py-2 pr-2">
                                     <input type="checkbox" v-model="row.enabled" :disabled="digestSwitchLocked && !row.enabled" aria-label="On"
                                            :class="digestSwitchLocked && !row.enabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'">
-                                    <p v-if="rowError(index, 'enabled')" class="mt-1 max-w-48 text-sm text-red-600 dark:text-red-400">{{ rowError(index, 'enabled') }}</p>
+                                    <p v-if="rowError(index, 'enabled')" class="mt-1 max-w-48 text-sm text-danger ">{{ rowError(index, 'enabled') }}</p>
                                 </td>
                                 <td class="py-2">
-                                    <button type="button" class="rounded-sm border border-gray-300 dark:border-dark-line px-2 py-0.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-raised"
+                                    <button type="button" class="rounded-sm border border-control px-2 py-0.5 text-sm text-ink hover:bg-hover "
                                             :aria-label="`Delete digest ${row.name || index + 1}`" @click="removeDigest(index)">Delete</button>
                                 </td>
                             </tr>
                             <tr v-if="!digestRows.length">
-                                <td colspan="6" class="py-3 text-gray-600 dark:text-gray-500 border-t border-gray-200 dark:border-dark-raised">No digests yet.</td>
+                                <td colspan="6" class="py-3 text-muted border-t border-line ">No digests yet.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -331,12 +331,12 @@
 
                 <div class="flex flex-wrap items-center gap-4">
                     <button type="button" :disabled="!canAddDigestRow"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
                             @click="addDigest">Add digest</button>
-                    <p v-if="!canAddDigestRow" class="text-sm text-gray-600 dark:text-gray-500">You can have at most {{ digest.max }} digests.</p>
+                    <p v-if="!canAddDigestRow" class="text-sm text-muted ">You can have at most {{ digest.max }} digests.</p>
                 </div>
 
-                <p class="text-sm text-gray-600 dark:text-gray-500">
+                <p class="text-sm text-muted ">
                     A digest arrives within 15 minutes after its time. All times shown in {{ digest.timezone }}. Change the time zone in <Link href="settings/account" class="font-bold underline">Account</Link>.
                     The AI summary is written with your own provider and key from <Link href="settings/ai" class="font-bold underline">AI</Link> and uses one of your daily AI generations per digest sent.
                     <template v-if="!digest.ai_ready">Set up an AI provider there first.</template>
@@ -345,136 +345,136 @@
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">
+                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
                         Save
                     </button>
-                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                    <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                 </div>
             </form>
             <NewsletterSettings v-if="section === 'newsletter' && newsletter_menu" :menu="newsletter_menu"/>
-            <p v-if="section === 'newsletter' && newsletter_upgrade" class="max-w-xl rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
+            <p v-if="section === 'newsletter' && newsletter_upgrade" class="max-w-xl rounded-sm border border-control px-3 py-2 text-sm text-ink ">
                 {{ newsletter_upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
             </p>
 
             <div v-if="section === 'plan' && plan" class="max-w-3xl space-y-8 pb-8">
                 <div>
-                    <p class="font-bold text-gray-900 dark:text-gray-300">{{ currentPlanText(plan) }}</p>
-                    <ul class="mt-1 text-sm text-gray-600 dark:text-gray-500">
+                    <p class="font-bold text-ink ">{{ currentPlanText(plan) }}</p>
+                    <ul class="mt-1 text-sm text-muted ">
                         <li>{{ usageText(plan.usage.feeds.used, plan.usage.feeds.limit, 'feeds') }}</li>
                         <li>{{ usageText(plan.usage.starred.used, plan.usage.starred.limit, 'starred posts') }}</li>
                         <li>{{ usageText(plan.usage.shared.used, plan.usage.shared.limit, 'share list entries') }}</li>
                     </ul>
-                    <p v-if="planNotice.message" class="mt-2 text-sm" :class="planNotice.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ planNotice.message }}</p>
+                    <p v-if="planNotice.message" class="mt-2 text-sm" :class="planNotice.error ? 'text-danger ' : 'text-muted '" role="status">{{ planNotice.message }}</p>
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-3">
                     <section v-for="option in plan.plans" :key="option.key" :aria-labelledby="`plan-${option.key}`"
-                             class="rounded-sm border p-4" :class="option.key === plan.current ? 'border-gray-800 dark:border-gray-300' : 'border-gray-300 dark:border-dark-line'">
-                        <h3 :id="`plan-${option.key}`" class="font-bold dark:text-gray-300">{{ option.label }}</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-500">{{ feedLimitText(option.feeds) }}</p>
-                        <ul class="text-sm text-gray-600 dark:text-gray-500">
+                             class="rounded-sm border p-4" :class="option.key === plan.current ? 'border-ink ' : 'border-control '">
+                        <h3 :id="`plan-${option.key}`" class="font-bold ">{{ option.label }}</h3>
+                        <p class="text-sm text-muted ">{{ feedLimitText(option.feeds) }}</p>
+                        <ul class="text-sm text-muted ">
                             <li v-for="feature in option.features" :key="feature">{{ feature }}</li>
                         </ul>
-                        <p v-if="option.key === plan.current" class="mt-3 text-sm font-bold text-gray-900 dark:text-gray-300">Current plan</p>
+                        <p v-if="option.key === plan.current" class="mt-3 text-sm font-bold text-ink ">Current plan</p>
                         <div v-else-if="option.prices && !plan.paid && plan.email_verified" class="mt-3 space-y-2">
                             <!-- Plain links: the browser goes to Paddle's checkout -->
                             <a v-for="interval in planIntervals" :key="interval" :href="`billing/checkout?plan=${option.key}&interval=${interval}`"
-                               class="block text-center rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50"><span class="block">Upgrade</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></a>
+                               class="block text-center rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"><span class="block">Upgrade</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></a>
                         </div>
                         <div v-else-if="option.prices && plan.paid" class="mt-3 space-y-2">
                             <button v-for="interval in planIntervals" :key="interval" type="button" :disabled="planChange.busy"
-                                    class="block w-full rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="changePlan(option, interval)"><span class="block">Switch</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></button>
+                                    class="block w-full rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="changePlan(option, interval)"><span class="block">Switch</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></button>
                         </div>
                     </section>
                 </div>
 
-                <p v-if="!plan.paid && !plan.email_verified" class="text-sm text-gray-600 dark:text-gray-500">
+                <p v-if="!plan.paid && !plan.email_verified" class="text-sm text-muted ">
                     Confirm an email address in <Link href="settings/account" class="font-bold underline">Account</Link> first to upgrade.
                 </p>
-                <p v-if="planChange.message" class="text-sm" :class="planChange.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ planChange.message }}</p>
+                <p v-if="planChange.message" class="text-sm" :class="planChange.error ? 'text-danger ' : 'text-muted '" role="status">{{ planChange.message }}</p>
 
                 <div v-if="plan.can_manage">
-                    <a href="billing/portal" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">Manage subscription</a>
-                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-500">Cancel, change your payment details or download invoices at Paddle. Payments, taxes and invoices are handled by Paddle, our reseller.</p>
+                    <a href="billing/portal" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Manage subscription</a>
+                    <p class="mt-2 text-sm text-muted ">Cancel, change your payment details or download invoices at Paddle. Payments, taxes and invoices are handled by Paddle, our reseller.</p>
                 </div>
             </div>
             <div v-if="section === 'account' && account" class="max-w-2xl space-y-8 pb-8">
                 <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-                    <dt class="font-bold dark:text-gray-400">Name</dt>
-                    <dd class="text-gray-900 dark:text-gray-300 break-all">{{ account.name }}</dd>
-                    <dt class="font-bold dark:text-gray-400">Signed in with</dt>
-                    <dd class="text-gray-900 dark:text-gray-300">{{ account.method }}</dd>
-                    <dt class="font-bold dark:text-gray-400">Email</dt>
-                    <dd class="text-gray-900 dark:text-gray-300 break-all">
-                        <template v-if="account.email">{{ account.email }} <span class="text-sm text-gray-600 dark:text-gray-500">({{ account.email_verified ? 'verified' : 'not verified' }})</span></template>
-                        <span v-else class="text-gray-600 dark:text-gray-500">None</span>
-                        <span v-if="account.email_managed_by" class="block text-sm text-gray-600 dark:text-gray-500">Managed by {{ account.email_managed_by }}</span>
+                    <dt class="font-bold ">Name</dt>
+                    <dd class="text-ink break-all">{{ account.name }}</dd>
+                    <dt class="font-bold ">Signed in with</dt>
+                    <dd class="text-ink ">{{ account.method }}</dd>
+                    <dt class="font-bold ">Email</dt>
+                    <dd class="text-ink break-all">
+                        <template v-if="account.email">{{ account.email }} <span class="text-sm text-muted ">({{ account.email_verified ? 'verified' : 'not verified' }})</span></template>
+                        <span v-else class="text-muted ">None</span>
+                        <span v-if="account.email_managed_by" class="block text-sm text-muted ">Managed by {{ account.email_managed_by }}</span>
                     </dd>
                 </dl>
 
                 <form v-if="account.email_editable" novalidate @submit.prevent="changeEmail">
-                    <label for="contact-email" class="block font-bold mb-1 dark:text-gray-400">{{ account.email ? 'Change email' : 'Add email' }}</label>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">We send a confirmation link to the new address. Your email changes once you open it while signed in.</p>
+                    <label for="contact-email" class="block font-bold mb-1 ">{{ account.email ? 'Change email' : 'Add email' }}</label>
+                    <p class="text-sm text-muted mb-2">We send a confirmation link to the new address. Your email changes once you open it while signed in.</p>
                     <div class="flex gap-2">
                         <input id="contact-email" type="email" v-model="emailForm.email" autocomplete="email" :aria-invalid="emailForm.error ? 'true' : null"
-                               class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                               :class="emailForm.error ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
-                        <button type="submit" :disabled="emailForm.busy" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">Send confirmation link</button>
+                               class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-surface "
+                               :class="emailForm.error ? 'border-danger ' : 'border-control '">
+                        <button type="submit" :disabled="emailForm.busy" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Send confirmation link</button>
                     </div>
-                    <p v-if="emailForm.error || emailForm.message" class="mt-1 text-sm" :class="emailForm.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ emailForm.error || emailForm.message }}</p>
+                    <p v-if="emailForm.error || emailForm.message" class="mt-1 text-sm" :class="emailForm.error ? 'text-danger ' : 'text-muted '" role="status">{{ emailForm.error || emailForm.message }}</p>
                 </form>
 
                 <form novalidate @submit.prevent="saveTimezone">
-                    <label for="account-timezone" class="block font-bold mb-1 dark:text-gray-400">Time zone</label>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Digest times are read in this time zone.</p>
+                    <label for="account-timezone" class="block font-bold mb-1 ">Time zone</label>
+                    <p class="text-sm text-muted mb-2">Digest times are read in this time zone.</p>
                     <div class="flex gap-2">
                         <select id="account-timezone" v-model="timezoneForm.timezone" :aria-invalid="timezoneForm.error ? 'true' : null"
-                                class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                                :class="timezoneForm.error ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                                class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-surface "
+                                :class="timezoneForm.error ? 'border-danger ' : 'border-control '">
                             <option v-for="zone in account.timezones" :key="zone" :value="zone">{{ zone }}</option>
                         </select>
-                        <button type="submit" :disabled="timezoneForm.busy" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50">Save</button>
+                        <button type="submit" :disabled="timezoneForm.busy" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Save</button>
                     </div>
-                    <p v-if="timezoneForm.error || timezoneForm.message" class="mt-1 text-sm" :class="timezoneForm.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ timezoneForm.error || timezoneForm.message }}</p>
+                    <p v-if="timezoneForm.error || timezoneForm.message" class="mt-1 text-sm" :class="timezoneForm.error ? 'text-danger ' : 'text-muted '" role="status">{{ timezoneForm.error || timezoneForm.message }}</p>
                 </form>
 
                 <div>
-                    <label for="feed-url" class="block font-bold mb-1 dark:text-gray-400">Starred posts feed</label>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Your personal URL of the starred posts RSS feed. It works without signing in, so treat it like a password.</p>
+                    <label for="feed-url" class="block font-bold mb-1 ">Starred posts feed</label>
+                    <p class="text-sm text-muted mb-2">Your personal URL of the starred posts RSS feed. It works without signing in, so treat it like a password.</p>
                     <div class="flex gap-2">
                         <input id="feed-url" type="text" :value="feedUrl" readonly
-                               class="min-w-0 flex-1 border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-gray-100 text-gray-700 dark:bg-dark-surface dark:text-gray-400 font-mono text-sm"
+                               class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
                                @focus="$event.target.select()">
-                        <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="copyFeedUrl">Copy</button>
+                        <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="copyFeedUrl">Copy</button>
                     </div>
                     <div class="mt-3 flex items-center gap-4">
-                        <button type="button" :disabled="saving" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="regenerateFeedUrl">Regenerate feed URL</button>
-                        <p v-if="message" class="text-sm" :class="messageIsError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ message }}</p>
+                        <button type="button" :disabled="saving" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="regenerateFeedUrl">Regenerate feed URL</button>
+                        <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                     </div>
                 </div>
 
                 <div>
-                    <h3 class="font-bold mb-1 dark:text-gray-400">Your data</h3>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">A JSON file with your account, feeds, starred posts, share list and settings. Your AI API key and other secrets are left out.</p>
+                    <h3 class="font-bold mb-1 ">Your data</h3>
+                    <p class="text-sm text-muted mb-2">A JSON file with your account, feeds, starred posts, share list and settings. Your AI API key and other secrets are left out.</p>
                     <!-- A plain link, so the browser downloads the file -->
-                    <a href="settings/account/export" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised">Download my data</a>
+                    <a href="settings/account/export" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover ">Download my data</a>
                 </div>
 
-                <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50" @click="signOut">Sign out</button>
+                <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="signOut">Sign out</button>
 
                 <!-- Confirmed by typing the name in the form itself, not with a browser dialog -->
-                <form class="border-t border-gray-200 dark:border-dark-raised pt-8" novalidate @submit.prevent="removeAccount">
-                    <h3 class="font-bold mb-1 dark:text-gray-400">Delete account</h3>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Permanently deletes your account with its feeds list, starred posts, share list and settings. This can't be undone. Download your data first if you want to keep a copy.<template v-if="billing"> A subscription is cancelled immediately.</template></p>
-                    <label for="delete-confirm" class="block text-sm text-gray-900 dark:text-gray-400 mb-1">Type your account name <strong class="break-all">{{ account.name }}</strong> to confirm</label>
+                <form class="border-t border-line pt-8" novalidate @submit.prevent="removeAccount">
+                    <h3 class="font-bold mb-1 ">Delete account</h3>
+                    <p class="text-sm text-muted mb-2">Permanently deletes your account with its feeds list, starred posts, share list and settings. This can't be undone. Download your data first if you want to keep a copy.<template v-if="billing"> A subscription is cancelled immediately.</template></p>
+                    <label for="delete-confirm" class="block text-sm text-ink mb-1">Type your account name <strong class="break-all">{{ account.name }}</strong> to confirm</label>
                     <div class="flex gap-2">
                         <input id="delete-confirm" type="text" v-model="deleteForm.confirm" autocomplete="off" spellcheck="false" :aria-invalid="deleteForm.error ? 'true' : null"
-                               class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-white dark:bg-dark-page"
-                               :class="deleteForm.error ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-dark-line'">
+                               class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-surface "
+                               :class="deleteForm.error ? 'border-danger ' : 'border-control '">
                         <button type="submit" :disabled="deleteForm.busy || deleteForm.confirm === ''"
-                                class="rounded-sm border-2 px-4 py-1 font-bold text-red-700 border-red-300 hover:bg-red-50 dark:text-red-400 dark:border-red-900 dark:hover:bg-dark-raised disabled:opacity-50">Delete account</button>
+                                class="rounded-sm border-2 px-4 py-1 font-bold text-danger border-danger-line hover:bg-danger-soft disabled:opacity-50">Delete account</button>
                     </div>
-                    <p v-if="deleteForm.error" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{{ deleteForm.error }}</p>
+                    <p v-if="deleteForm.error" class="mt-1 text-sm text-danger " role="alert">{{ deleteForm.error }}</p>
                 </form>
             </div>
             </div>
@@ -482,6 +482,7 @@
     </AppShell>
 </template>
 <script>
+import {X} from 'lucide-vue-next';
     import {router} from "@inertiajs/vue3";
     import {NOT_SAVED, requestJson} from "../http";
     import TagsHint from "../Parts/TagsHint.vue";
@@ -494,6 +495,7 @@
     import {currentPlanText, feedLimitText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
     import AppShell from "../Parts/AppShell.vue";
     import SubNav from "../Parts/SubNav.vue";
+    import StateMessage from "../Parts/StateMessage.vue";
 
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
@@ -566,7 +568,7 @@
     }
 
     export default {
-        components: {McpBlock, NewsletterSettings, TagSelect, TagsHint, AppShell, SubNav},
+        components: {X, McpBlock, NewsletterSettings, TagSelect, TagsHint, AppShell, StateMessage, SubNav},
         props: {
             section: String,
             general: Object,

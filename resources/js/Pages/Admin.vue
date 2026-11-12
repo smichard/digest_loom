@@ -3,7 +3,7 @@
         <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mt-6 mb-6 md:mb-8">
-                    <Link href="settings" class="font-bold text-black dark:text-gray-400">&laquo; Settings</Link>
+                    <Link href="settings" class="font-bold text-ink ">&laquo; Settings</Link>
                 </div>
 
             </div>
@@ -17,16 +17,16 @@
                 <form class="flex gap-2 max-w-lg" role="search" @submit.prevent="runSearch">
                     <label for="account-search" class="sr-only">Search by name or email</label>
                     <input id="account-search" type="search" v-model="searchInput" placeholder="Name or email"
-                           class="min-w-0 flex-1 border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                           class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-surface ">
                     <button type="submit" :class="buttonClass">Search</button>
                 </form>
-                <p class="text-sm text-gray-600 dark:text-gray-500">{{ accounts.total }} {{ accounts.total === 1 ? 'account' : 'accounts' }}<template v-if="search"> matching “{{ search }}”</template></p>
-                <p v-if="notice" class="text-sm text-gray-600 dark:text-gray-400" role="status">{{ notice }}</p>
+                <p class="text-sm text-muted ">{{ accounts.total }} {{ accounts.total === 1 ? 'account' : 'accounts' }}<template v-if="search"> matching “{{ search }}”</template></p>
+                <p v-if="notice" class="text-sm text-muted " role="status">{{ notice }}</p>
 
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-3xl text-sm text-left">
-                        <thead class="text-gray-700 dark:text-gray-400">
-                            <tr class="border-b border-gray-200 dark:border-dark-raised">
+                        <thead class="text-ink ">
+                            <tr class="border-b border-line ">
                                 <th class="py-1 pr-4">Name</th>
                                 <th class="py-1 pr-4">Email</th>
                                 <th class="py-1 pr-4">Sign-in</th>
@@ -38,17 +38,17 @@
                                 <th class="py-1">Status</th>
                             </tr>
                         </thead>
-                        <tbody class="text-gray-900 dark:text-gray-300">
-                            <tr v-if="rows.length === 0"><td colspan="9" class="py-3 text-gray-600 dark:text-gray-400">No accounts found.</td></tr>
-                            <tr v-for="account in rows" :key="account.id" class="border-b border-gray-100 dark:border-dark-raised"
-                                :class="{'bg-gray-100 dark:bg-dark-raised': selected?.id === account.id}">
+                        <tbody class="text-ink ">
+                            <tr v-if="rows.length === 0"><td colspan="9" class="py-3 text-muted ">No accounts found.</td></tr>
+                            <tr v-for="account in rows" :key="account.id" class="border-b border-line "
+                                :class="{'bg-hover ': selected?.id === account.id}">
                                 <td class="py-1 pr-4">
                                     <button type="button" class="font-bold underline break-all text-left" :aria-expanded="selected?.id === account.id ? 'true' : 'false'"
                                             @click="select(account)">{{ account.name }}</button>
                                 </td>
                                 <td class="py-1 pr-4 break-all">
-                                    <template v-if="account.email">{{ account.email }} <span class="text-gray-600 dark:text-gray-500">({{ account.email_verified ? 'verified' : 'not verified' }})</span></template>
-                                    <span v-else class="text-gray-600 dark:text-gray-500">None</span>
+                                    <template v-if="account.email">{{ account.email }} <span class="text-muted ">({{ account.email_verified ? 'verified' : 'not verified' }})</span></template>
+                                    <span v-else class="text-muted ">None</span>
                                 </td>
                                 <td class="py-1 pr-4">{{ signInLabel(account.sign_in) }}</td>
                                 <td v-if="billing" class="py-1 pr-4">{{ account.plan }}</td>
@@ -56,7 +56,7 @@
                                 <td class="py-1 pr-4 whitespace-nowrap">{{ dateText(account.last_login_at) }}</td>
                                 <td class="py-1 pr-4 text-right">{{ account.feeds }}</td>
                                 <td class="py-1 pr-4 text-right">{{ account.stars }}</td>
-                                <td class="py-1" :class="{'text-red-700 dark:text-red-400 font-bold': accountStatus(account) === 'suspended'}">{{ accountStatus(account) }}</td>
+                                <td class="py-1" :class="{'text-danger font-bold': accountStatus(account) === 'suspended'}">{{ accountStatus(account) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -64,52 +64,52 @@
 
                 <Pager :page="accounts.page" :last-page="accounts.last_page" :href="page => consoleHref('accounts', {search, page})" />
 
-                <section v-if="selected" class="max-w-2xl border-t border-gray-200 dark:border-dark-raised pt-6 space-y-6" aria-labelledby="entry-title">
+                <section v-if="selected" class="max-w-2xl border-t border-line pt-6 space-y-6" aria-labelledby="entry-title">
                     <div class="flex items-center justify-between">
-                        <h3 id="entry-title" class="font-bold dark:text-gray-300 break-all">{{ selected.name }}</h3>
-                        <button type="button" class="text-sm font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300" @click="select(null)">Close</button>
+                        <h3 id="entry-title" class="font-bold break-all">{{ selected.name }}</h3>
+                        <button type="button" class="text-sm font-bold text-muted hover:text-ink " @click="select(null)">Close</button>
                     </div>
                     <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-                        <dt class="font-bold dark:text-gray-400">ID</dt><dd class="dark:text-gray-300">{{ selected.id }}</dd>
-                        <dt class="font-bold dark:text-gray-400">Status</dt>
-                        <dd class="dark:text-gray-300">{{ accountStatus(selected) }}<template v-if="selected.suspended_at"> since {{ dateText(selected.suspended_at) }}: {{ selected.suspension_reason }}</template></dd>
-                        <dt class="font-bold dark:text-gray-400">Feeds</dt><dd class="dark:text-gray-300">{{ selected.feeds }}</dd>
-                        <dt class="font-bold dark:text-gray-400">Stars</dt><dd class="dark:text-gray-300">{{ selected.stars }}</dd>
+                        <dt class="font-bold ">ID</dt><dd>{{ selected.id }}</dd>
+                        <dt class="font-bold ">Status</dt>
+                        <dd>{{ accountStatus(selected) }}<template v-if="selected.suspended_at"> since {{ dateText(selected.suspended_at) }}: {{ selected.suspension_reason }}</template></dd>
+                        <dt class="font-bold ">Feeds</dt><dd>{{ selected.feeds }}</dd>
+                        <dt class="font-bold ">Stars</dt><dd>{{ selected.stars }}</dd>
                         <template v-if="billing">
-                            <dt class="font-bold dark:text-gray-400">Plan</dt><dd class="dark:text-gray-300">{{ selected.plan }}</dd>
+                            <dt class="font-bold ">Plan</dt><dd>{{ selected.plan }}</dd>
                         </template>
                     </dl>
 
-                    <p v-if="selected.self" class="text-sm text-gray-600 dark:text-gray-500">This is your own account. Admin actions don't apply to it.</p>
+                    <p v-if="selected.self" class="text-sm text-muted ">This is your own account. Admin actions don't apply to it.</p>
                     <template v-else>
-                        <p v-if="action.error" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ action.error }}</p>
+                        <p v-if="action.error" class="text-sm text-danger " role="alert">{{ action.error }}</p>
 
                         <!-- Suspension -->
                         <form v-if="!selected.suspended_at" novalidate @submit.prevent="ask('suspend')">
-                            <label for="suspend-reason" class="block font-bold mb-1 dark:text-gray-400">Suspend</label>
-                            <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Signs the account out everywhere and refuses every sign-in. Its data is kept.</p>
+                            <label for="suspend-reason" class="block font-bold mb-1 ">Suspend</label>
+                            <p class="text-sm text-muted mb-2">Signs the account out everywhere and refuses every sign-in. Its data is kept.</p>
                             <div class="flex gap-2">
                                 <input id="suspend-reason" type="text" v-model="forms.reason" maxlength="500" placeholder="Reason"
-                                       class="min-w-0 flex-1 border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                       class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-surface ">
                                 <button type="submit" :disabled="action.busy || forms.reason.trim() === ''" :class="dangerClass">Suspend</button>
                             </div>
                             <InlineConfirm v-if="action.confirming === 'suspend'" :busy="action.busy" :text="`Suspend ${selected.name}?`" @confirm="suspend" @cancel="ask('')" />
                         </form>
                         <div v-else>
-                            <h4 class="font-bold mb-1 dark:text-gray-400">Unsuspend</h4>
+                            <h4 class="font-bold mb-1 ">Unsuspend</h4>
                             <button type="button" :disabled="action.busy" :class="buttonClass" @click="ask('unsuspend')">Unsuspend</button>
                             <InlineConfirm v-if="action.confirming === 'unsuspend'" :busy="action.busy" :text="`Unsuspend ${selected.name}?`" @confirm="unsuspend" @cancel="ask('')" />
                         </div>
 
                         <!-- Complimentary plan, only while billing is active -->
                         <div v-if="billing">
-                            <h4 class="font-bold mb-1 dark:text-gray-400">Complimentary plan</h4>
-                            <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">
+                            <h4 class="font-bold mb-1 ">Complimentary plan</h4>
+                            <p class="text-sm text-muted mb-2">
                                 {{ selected.comp_plan ? `Has a complimentary ${planName(selected.comp_plan)} plan.` : 'None.' }} A subscription to a higher plan wins.
                             </p>
                             <div class="flex flex-wrap gap-2">
                                 <label for="comp-plan" class="sr-only">Plan</label>
-                                <select id="comp-plan" v-model="forms.compPlan" class="border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                <select id="comp-plan" v-model="forms.compPlan" class="border border-control rounded-sm px-2 py-1 bg-surface ">
                                     <option value="pro">Pro</option>
                                     <option value="premium">Publisher</option>
                                 </select>
@@ -122,12 +122,12 @@
 
                         <!-- Limit overrides -->
                         <div>
-                            <h4 class="font-bold mb-1 dark:text-gray-400">Limits</h4>
-                            <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">An override replaces this limit of the plan; 0 is unlimited. Clearing it never removes anything.</p>
+                            <h4 class="font-bold mb-1 ">Limits</h4>
+                            <p class="text-sm text-muted mb-2">An override replaces this limit of the plan; 0 is unlimited. Clearing it never removes anything.</p>
                             <div v-for="limit in limits" :key="limit.key" class="flex flex-wrap items-center gap-2 py-1">
-                                <label :for="`limit-${limit.key}`" class="w-48 text-sm text-gray-900 dark:text-gray-400">{{ limit.label }} <span class="text-gray-600 dark:text-gray-500">({{ limitText(selected.limits[limit.key]) }})</span></label>
+                                <label :for="`limit-${limit.key}`" class="w-48 text-sm text-ink ">{{ limit.label }} <span class="text-muted ">({{ limitText(selected.limits[limit.key]) }})</span></label>
                                 <input :id="`limit-${limit.key}`" type="number" min="0" v-model="forms.limits[limit.key]"
-                                       class="w-28 border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                       class="w-28 border border-control rounded-sm px-2 py-1 bg-surface ">
                                 <button type="button" :disabled="action.busy || forms.limits[limit.key] === ''" :class="buttonClass" @click="ask(`limit:${limit.key}`)">Set</button>
                                 <button v-if="selected.limits[limit.key] !== null" type="button" :disabled="action.busy" :class="buttonClass" @click="ask(`clear:${limit.key}`)">Clear</button>
                                 <InlineConfirm v-if="action.confirming === `limit:${limit.key}`" class="basis-full" :busy="action.busy"
@@ -138,13 +138,13 @@
                         </div>
 
                         <!-- Confirmed by typing the name, like self-deletion -->
-                        <form class="border-t border-gray-200 dark:border-dark-raised pt-6" novalidate @submit.prevent="removeAccount">
-                            <h4 class="font-bold mb-1 dark:text-gray-400">Delete account</h4>
-                            <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">Deletes the account and its data as on self-deletion. This can't be undone.<template v-if="billing"> A subscription is cancelled immediately.</template> A verified address is notified.</p>
-                            <label for="admin-delete-confirm" class="block text-sm text-gray-900 dark:text-gray-400 mb-1">Type the account name <strong class="break-all">{{ selected.name }}</strong> to confirm</label>
+                        <form class="border-t border-line pt-6" novalidate @submit.prevent="removeAccount">
+                            <h4 class="font-bold mb-1 ">Delete account</h4>
+                            <p class="text-sm text-muted mb-2">Deletes the account and its data as on self-deletion. This can't be undone.<template v-if="billing"> A subscription is cancelled immediately.</template> A verified address is notified.</p>
+                            <label for="admin-delete-confirm" class="block text-sm text-ink mb-1">Type the account name <strong class="break-all">{{ selected.name }}</strong> to confirm</label>
                             <div class="flex gap-2">
                                 <input id="admin-delete-confirm" type="text" v-model="forms.confirm" autocomplete="off" spellcheck="false"
-                                       class="min-w-0 flex-1 border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page">
+                                       class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-surface ">
                                 <button type="submit" :disabled="action.busy || forms.confirm === ''" :class="dangerClass">Delete account</button>
                             </div>
                         </form>
@@ -153,11 +153,11 @@
             </div>
 
             <div v-if="tab === 'audit' && audit" class="pb-8 space-y-4">
-                <p class="text-sm text-gray-600 dark:text-gray-500">Every admin action, newest first. Entries can't be changed or deleted here.</p>
+                <p class="text-sm text-muted ">Every admin action, newest first. Entries can't be changed or deleted here.</p>
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-3xl text-sm text-left">
-                        <thead class="text-gray-700 dark:text-gray-400">
-                            <tr class="border-b border-gray-200 dark:border-dark-raised">
+                        <thead class="text-ink ">
+                            <tr class="border-b border-line ">
                                 <th class="py-1 pr-4">Time</th>
                                 <th class="py-1 pr-4">Admin</th>
                                 <th class="py-1 pr-4">Action</th>
@@ -166,15 +166,15 @@
                                 <th class="py-1">IP</th>
                             </tr>
                         </thead>
-                        <tbody class="text-gray-900 dark:text-gray-300">
-                            <tr v-if="audit.data.length === 0"><td colspan="6" class="py-3 text-gray-600 dark:text-gray-400">No admin actions yet.</td></tr>
-                            <tr v-for="entry in audit.data" :key="entry.id" class="border-b border-gray-100 dark:border-dark-raised align-top">
+                        <tbody class="text-ink ">
+                            <tr v-if="audit.data.length === 0"><td colspan="6" class="py-3 text-muted ">No admin actions yet.</td></tr>
+                            <tr v-for="entry in audit.data" :key="entry.id" class="border-b border-line align-top">
                                 <td class="py-1 pr-4 whitespace-nowrap">{{ dateText(entry.created_at) }}</td>
-                                <td class="py-1 pr-4 break-all">{{ entry.admin_name }}<span v-if="entry.admin_email" class="block text-gray-600 dark:text-gray-500">{{ entry.admin_email }}</span></td>
+                                <td class="py-1 pr-4 break-all">{{ entry.admin_name }}<span v-if="entry.admin_email" class="block text-muted ">{{ entry.admin_email }}</span></td>
                                 <td class="py-1 pr-4">{{ entry.action }}</td>
                                 <td class="py-1 pr-4 break-all">
-                                    <template v-if="entry.target_user_id !== null">{{ entry.target_name }} <span class="text-gray-600 dark:text-gray-500">#{{ entry.target_user_id }}</span><span v-if="entry.target_email" class="block text-gray-600 dark:text-gray-500">{{ entry.target_email }}</span></template>
-                                    <span v-else class="text-gray-600 dark:text-gray-500">None</span>
+                                    <template v-if="entry.target_user_id !== null">{{ entry.target_name }} <span class="text-muted ">#{{ entry.target_user_id }}</span><span v-if="entry.target_email" class="block text-muted ">{{ entry.target_email }}</span></template>
+                                    <span v-else class="text-muted ">None</span>
                                 </td>
                                 <td class="py-1 pr-4 break-all">{{ auditDetails(entry) }}</td>
                                 <td class="py-1 whitespace-nowrap">{{ entry.ip }}</td>
@@ -189,19 +189,19 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-4">
                         <button type="button" :disabled="backupBusy" :class="buttonClass" @click="requestBackup">Back up now</button>
-                        <p v-if="backupMessage.text" class="text-sm" :class="backupMessage.error ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'" role="status">{{ backupMessage.text }}</p>
+                        <p v-if="backupMessage.text" class="text-sm" :class="backupMessage.error ? 'text-danger ' : 'text-muted '" role="status">{{ backupMessage.text }}</p>
                     </div>
-                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-500">
+                    <p class="mt-2 text-sm text-muted ">
                         Daily backups run on their own. A requested backup starts within a minute.
                     </p>
                 </div>
 
                 <section aria-labelledby="runs-title">
-                    <h3 id="runs-title" class="font-bold mb-2 dark:text-gray-400">Recent runs</h3>
+                    <h3 id="runs-title" class="font-bold mb-2 ">Recent runs</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-3xl text-sm text-left">
-                            <thead class="text-gray-700 dark:text-gray-400">
-                                <tr class="border-b border-gray-200 dark:border-dark-raised">
+                            <thead class="text-ink ">
+                                <tr class="border-b border-line ">
                                     <th class="py-1 pr-4">Kind</th>
                                     <th class="py-1 pr-4">Status</th>
                                     <th class="py-1 pr-4">Started</th>
@@ -211,11 +211,11 @@
                                     <th class="py-1">Error</th>
                                 </tr>
                             </thead>
-                            <tbody class="text-gray-900 dark:text-gray-300">
-                                <tr v-if="backupState.runs.length === 0"><td colspan="7" class="py-3 text-gray-600 dark:text-gray-400">No runs yet.</td></tr>
-                                <tr v-for="run in backupState.runs" :key="run.id" class="border-b border-gray-100 dark:border-dark-raised align-top">
+                            <tbody class="text-ink ">
+                                <tr v-if="backupState.runs.length === 0"><td colspan="7" class="py-3 text-muted ">No runs yet.</td></tr>
+                                <tr v-for="run in backupState.runs" :key="run.id" class="border-b border-line align-top">
                                     <td class="py-1 pr-4">{{ run.kind }}</td>
-                                    <td class="py-1 pr-4" :class="{'text-red-700 dark:text-red-400 font-bold': run.status === 'failed'}">{{ run.status }}</td>
+                                    <td class="py-1 pr-4" :class="{'text-danger font-bold': run.status === 'failed'}">{{ run.status }}</td>
                                     <td class="py-1 pr-4 whitespace-nowrap">{{ dateText(run.started_at) }}</td>
                                     <td class="py-1 pr-4 whitespace-nowrap">{{ durationText(run.started_at, run.finished_at) }}</td>
                                     <td class="py-1 pr-4 text-right whitespace-nowrap">{{ sizeText(run.size_bytes) }}</td>
@@ -228,25 +228,25 @@
                 </section>
 
                 <section aria-labelledby="stored-title">
-                    <h3 id="stored-title" class="font-bold mb-2 dark:text-gray-400">Stored backups</h3>
-                    <p v-if="stored.loading" class="text-sm text-gray-600 dark:text-gray-500">Loading…</p>
-                    <p v-else-if="stored.error" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ stored.error }}</p>
-                    <p v-else-if="stored.backups.length === 0" class="text-sm text-gray-600 dark:text-gray-500">No backups stored yet.</p>
-                    <ul v-else class="text-sm text-gray-900 dark:text-gray-300 space-y-1">
+                    <h3 id="stored-title" class="font-bold mb-2 ">Stored backups</h3>
+                    <p v-if="stored.loading" class="text-sm text-muted ">Loading…</p>
+                    <p v-else-if="stored.error" class="text-sm text-danger " role="alert">{{ stored.error }}</p>
+                    <p v-else-if="stored.backups.length === 0" class="text-sm text-muted ">No backups stored yet.</p>
+                    <ul v-else class="text-sm text-ink space-y-1">
                         <li v-for="backup in stored.backups" :key="backup.name" class="flex flex-wrap gap-x-4">
                             <span class="break-all">{{ backup.name }}</span>
-                            <span class="text-gray-600 dark:text-gray-500">{{ sizeText(backup.size) }}, {{ dateText(backup.created_at) }}</span>
+                            <span class="text-muted ">{{ sizeText(backup.size) }}, {{ dateText(backup.created_at) }}</span>
                         </li>
                     </ul>
                 </section>
 
                 <section aria-labelledby="restore-title" class="max-w-2xl">
-                    <h3 id="restore-title" class="font-bold mb-1 dark:text-gray-400">Restoring</h3>
-                    <p class="text-sm text-gray-600 dark:text-gray-500 mb-2">
+                    <h3 id="restore-title" class="font-bold mb-1 ">Restoring</h3>
+                    <p class="text-sm text-muted mb-2">
                         A restore replaces the whole installation and needs a container restart, so it runs on the command line:
                     </p>
-                    <code class="block rounded-sm bg-gray-100 dark:bg-dark-surface px-2 py-1 text-sm break-all">docker exec -u www &lt;container&gt; php85 artisan rss:backup:restore latest</code>
-                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-500">
+                    <code class="block rounded-sm bg-hover px-2 py-1 text-sm break-all">docker exec -u www &lt;container&gt; php85 artisan rss:backup:restore latest</code>
+                    <p class="mt-2 text-sm text-muted ">
                         Try it first with the <a :href="restoreDrillUrl" target="_blank" rel="noopener" class="font-bold underline">restore drill in the README</a>.
                     </p>
                 </section>
@@ -265,8 +265,8 @@
     import AppShell from "../Parts/AppShell.vue";
     import SubNav from "../Parts/SubNav.vue";
 
-    const BUTTON = 'rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50';
-    const DANGER = 'rounded-sm border-2 px-4 py-1 font-bold text-red-700 border-red-300 hover:bg-red-50 dark:text-red-400 dark:border-red-900 dark:hover:bg-dark-raised disabled:opacity-50';
+    const BUTTON = 'rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover    disabled:opacity-50';
+    const DANGER = 'rounded-sm border-2 px-4 py-1 font-bold text-danger border-danger-line hover:bg-danger-soft    disabled:opacity-50';
 
     function emptyForms(account) {
         return {

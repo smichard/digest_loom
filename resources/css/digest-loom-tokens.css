@@ -25,6 +25,13 @@
   --dl-light-border: #DDE5E2;
   /* Boundary of an input or other control (3:1); --dl-*-border is for dividers only. */
   --dl-light-control: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 50%);
+  --dl-light-danger: #B42318;
+  --dl-light-danger-soft: #FDECEA;
+  --dl-light-danger-line: color-mix(in oklab, var(--dl-light-danger), var(--dl-light-surface) 55%);
+  --dl-light-success: #0F6B3A;
+  --dl-light-success-soft: #E6F4EA;
+  --dl-light-success-line: color-mix(in oklab, var(--dl-light-success), var(--dl-light-surface) 55%);
+  --dl-light-star: #B45309;
   --dl-light-hover: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 5%);
   --dl-light-raised: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 9%);
   --dl-light-deep: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 14%);
@@ -39,6 +46,13 @@
   --dl-dark-accent-soft: #244B4B;
   --dl-dark-border: #34474C;
   --dl-dark-control: color-mix(in oklab, var(--dl-dark-surface), white 50%);
+  --dl-dark-danger: #FF9B93;
+  --dl-dark-danger-soft: color-mix(in oklab, var(--dl-dark-bg), var(--dl-dark-danger) 8%);
+  --dl-dark-danger-line: color-mix(in oklab, var(--dl-dark-danger), var(--dl-dark-bg) 45%);
+  --dl-dark-success: #7FDCA4;
+  --dl-dark-success-soft: color-mix(in oklab, var(--dl-dark-bg), var(--dl-dark-success) 8%);
+  --dl-dark-success-line: color-mix(in oklab, var(--dl-dark-success), var(--dl-dark-bg) 45%);
+  --dl-dark-star: #FBBF24;
   --dl-dark-hover: color-mix(in oklab, var(--dl-dark-bg), white 14%);
   --dl-dark-raised: color-mix(in oklab, var(--dl-dark-bg), white 21%);
   --dl-dark-deep: color-mix(in oklab, var(--dl-dark-bg), black 38%);
@@ -64,6 +78,8 @@
   --dl-dark-hover: color-mix(in oklab, var(--app-dark-bg), white 8%);
   --dl-dark-muted: var(--dl-dark-text);
   --dl-dark-accent-text: color-mix(in oklab, var(--dl-dark-primary), white 75%);
+  --dl-dark-danger: color-mix(in oklab, #FF9B93, white 80%);
+  --dl-dark-success: color-mix(in oklab, #7FDCA4, white 80%);
 }
 
 :root, :root[data-theme="light"] {
@@ -77,6 +93,13 @@
   --dl-border: var(--dl-light-border);
   --dl-control: var(--dl-light-control);
   --dl-accent-text: var(--dl-light-accent-text);
+  --dl-danger: var(--dl-light-danger);
+  --dl-danger-soft: var(--dl-light-danger-soft);
+  --dl-danger-line: var(--dl-light-danger-line);
+  --dl-success: var(--dl-light-success);
+  --dl-success-soft: var(--dl-light-success-soft);
+  --dl-success-line: var(--dl-light-success-line);
+  --dl-star: var(--dl-light-star);
   --dl-hover: var(--dl-light-hover);
   --dl-raised: var(--dl-light-raised);
   --dl-deep: var(--dl-light-deep);
@@ -94,6 +117,13 @@
   --dl-border: var(--dl-dark-border);
   --dl-control: var(--dl-dark-control);
   --dl-accent-text: var(--dl-dark-accent-text);
+  --dl-danger: var(--dl-dark-danger);
+  --dl-danger-soft: var(--dl-dark-danger-soft);
+  --dl-danger-line: var(--dl-dark-danger-line);
+  --dl-success: var(--dl-dark-success);
+  --dl-success-soft: var(--dl-dark-success-soft);
+  --dl-success-line: var(--dl-dark-success-line);
+  --dl-star: var(--dl-dark-star);
   --dl-hover: var(--dl-dark-hover);
   --dl-raised: var(--dl-dark-raised);
   --dl-deep: var(--dl-dark-deep);
@@ -112,6 +142,13 @@
     --dl-border: var(--dl-dark-border);
     --dl-control: var(--dl-dark-control);
     --dl-accent-text: var(--dl-dark-accent-text);
+    --dl-danger: var(--dl-dark-danger);
+    --dl-danger-soft: var(--dl-dark-danger-soft);
+    --dl-danger-line: var(--dl-dark-danger-line);
+    --dl-success: var(--dl-dark-success);
+    --dl-success-soft: var(--dl-dark-success-soft);
+    --dl-success-line: var(--dl-dark-success-line);
+    --dl-star: var(--dl-dark-star);
     --dl-hover: var(--dl-dark-hover);
     --dl-raised: var(--dl-dark-raised);
     --dl-deep: var(--dl-dark-deep);
@@ -140,6 +177,16 @@
   --color-accent-text: var(--dl-accent-text);
   --color-line: var(--dl-border);
   --color-control: var(--dl-control);
+  --color-danger: var(--dl-danger);
+  --color-danger-soft: var(--dl-danger-soft);
+  --color-danger-line: var(--dl-danger-line);
+  --color-success: var(--dl-success);
+  --color-success-soft: var(--dl-success-soft);
+  --color-success-line: var(--dl-success-line);
+  --color-star: var(--dl-star);
+  /* Text and scrims over photos: the same in both themes. */
+  --color-scrim: #000;
+  --color-on-scrim: #fff;
   --color-hover: var(--dl-hover);
   --color-raised: var(--dl-raised);
   --color-deep: var(--dl-deep);

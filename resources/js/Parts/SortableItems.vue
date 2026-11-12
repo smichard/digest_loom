@@ -11,7 +11,7 @@
         <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 
         <div v-if="save" class="mt-2 flex min-h-6 flex-wrap items-center gap-3 text-sm">
-            <p v-if="status" data-save-status class="m-0" :class="statusError ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-500'" role="status">{{ status }}</p>
+            <p v-if="status" data-save-status class="m-0" :class="statusError ? 'text-danger ' : 'text-muted '" role="status">{{ status }}</p>
             <button v-if="canUndo" type="button" class="font-bold underline hover:no-underline" @click="undo">Undo</button>
         </div>
     </div>
