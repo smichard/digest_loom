@@ -208,3 +208,13 @@ describe('default request', () => {
         expect(store.isStarred('https://example.com/1')).toBe(true);
     });
 });
+
+describe('starred store knowing its list', () => {
+    test('is unknown until a page has loaded the list', () => {
+        const store = createStarredStore({request: async () => true});
+        expect(store.known()).toBe(false);
+        store.load(['https://example.com/1']);
+        expect(store.known()).toBe(true);
+        expect(store.count()).toBe(1);
+    });
+});

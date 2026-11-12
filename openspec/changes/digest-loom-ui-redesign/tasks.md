@@ -15,12 +15,12 @@ Each phase ends with an acceptance task that names its checks. Run a phase's bro
 
 ## 2. Application shell and navigation
 
-- [ ] 2.1 Build `AppNav` (destinations, counts, conditional links, current marker) used as the sidebar list, the flip drawer list and the bottom bar from the same props; verify with component tests for `Starred - 7`, `Share List - 4`, hidden share list and newsletter links, and `aria-current`
-- [ ] 2.2 Build `AppShell` (sidebar, toolbar slot, content region, skip link, banner, navigation and main landmarks) and rewrite `twoColumnPage.test.js` into shell tests for the new structure; verify that the tests pass and only the content region scrolls on desktop
-- [ ] 2.3 Move the search field, time filter and view selector out of the sidebar into a `PostsToolbar` on the posts views, with the starred view showing only the view selector; verify with the existing listing tests unchanged and a browser check that the addresses and query strings match the old ones (`?since=7d`, search keeps the filter, page 1 reset)
-- [ ] 2.4 Put the posts, share, newsletter, settings and admin pages on `AppShell` with page headers, and the settings menus as a secondary navigation inside the content; verify with a browser run that every page shows the same sidebar, `« Back` links behave as before, and no page lost a control
-- [ ] 2.5 Make the flip drawer render `AppNav` and the filter controls on the new tokens, untouched otherwise; verify that `flipLayout`, `autoplay` and the other flip tests pass unchanged and a browser run shows the drawer, back behavior and no shell chrome in the flip view
-- [ ] 2.6 Phase 2 acceptance: verify the desktop browser run at 1280 px over posts (all filters), starred, share, settings, newsletter and admin in both themes shows the new shell with no horizontal overflow and no console errors, and `npx vitest run` and `php artisan test` pass
+- [x] 2.1 Build `AppNav` (destinations, counts, conditional links, current marker) used as the sidebar list, the flip drawer list and the bottom bar from the same props; verify with component tests for `Starred - 7`, `Share List - 4`, hidden share list and newsletter links, and `aria-current`
+- [x] 2.2 Build `AppShell` (sidebar, toolbar slot, content region, skip link, banner, navigation and main landmarks) and rewrite `twoColumnPage.test.js` into shell tests for the new structure; verify that the tests pass and only the content region scrolls on desktop
+- [x] 2.3 Move the search field, time filter and view selector out of the sidebar into a `PostsToolbar` on the posts views, with the starred view showing only the view selector; verify with the existing listing tests unchanged and a browser check that the addresses and query strings match the old ones (`?since=7d`, search keeps the filter, page 1 reset)
+- [x] 2.4 Put the posts, share, newsletter, settings and admin pages on `AppShell` with page headers, and the settings menus as a secondary navigation inside the content; verify with a browser run that every page shows the same sidebar, `« Back` links behave as before, and no page lost a control
+- [x] 2.5 Make the flip drawer render `AppNav` and the filter controls on the new tokens, untouched otherwise; verify that `flipLayout`, `autoplay` and the other flip tests pass unchanged and a browser run shows the drawer, back behavior and no shell chrome in the flip view
+- [x] 2.6 Phase 2 acceptance: verify the desktop browser run at 1280 px over posts (all filters), starred, share, settings, newsletter and admin in both themes shows the new shell with no horizontal overflow and no console errors, and `npx vitest run` and `php artisan test` pass
 
 ## 3. Article cards and reading layouts
 

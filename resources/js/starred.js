@@ -34,7 +34,7 @@ export function snapshotPost(post) {
  * @param {Function} options.notify Shows why a star or unstar was refused
  */
 export function createStarredStore({request = requestJson, storage = null, notify = message => notice.show(message)} = {}) {
-    const state = reactive({urls: []});
+    const state = reactive({urls: [], loaded: false});
 
     /** Resolves to {ok, message}. */
     async function send(method, path, body) {
@@ -55,6 +55,11 @@ export function createStarredStore({request = requestJson, storage = null, notif
         /** Replace the starred URLs with the list the server sent with the page. */
         load(urls) {
             state.urls = Array.isArray(urls) ? [...urls] : [];
+            state.loaded = true;
+        },
+        /** Whether a page has sent the list yet; only then is the count right. */
+        known() {
+            return state.loaded;
         },
         count() {
             return state.urls.length;

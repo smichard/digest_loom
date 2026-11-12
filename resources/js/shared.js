@@ -10,7 +10,7 @@ import {notice} from './notice.js';
  * @param {Function} options.notify Shows why adding or removing was refused
  */
 export function createSharedStore({request = requestJson, notify = message => notice.show(message)} = {}) {
-    const state = reactive({urls: []});
+    const state = reactive({urls: [], loaded: false});
 
     function setShared(url, isShared) {
         const urls = state.urls.filter(sharedUrl => sharedUrl !== url);
@@ -22,6 +22,11 @@ export function createSharedStore({request = requestJson, notify = message => no
         /** Replace the shared URLs with the list the server sent with the page. */
         load(urls) {
             state.urls = Array.isArray(urls) ? [...urls] : [];
+            state.loaded = true;
+        },
+        /** Whether a page has sent the list yet; only then is the count right. */
+        known() {
+            return state.loaded;
         },
         count() {
             return state.urls.length;

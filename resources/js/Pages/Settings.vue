@@ -1,27 +1,18 @@
 <template>
-    <TwoColumnPage content-relative>
+    <AppShell content-relative current="settings" :title="`Settings / ${currentLabel}`">
         <template #sidebar>
             <div class="md:max-w-xs w-full">
-                <div class="mb-6 md:mb-8">
+                <div class="mt-6 mb-6 md:mb-8">
                     <Link href="./" class="font-bold text-black dark:text-gray-400">&laquo; Back</Link>
                 </div>
 
-                <nav class="mb-3 md:mb-8" aria-label="Settings menu">
-                    <h2 class="font-bold mb-2 dark:text-gray-400">Settings</h2>
-                    <ul class="flex flex-wrap gap-x-4 gap-y-1 md:block md:space-y-1">
-                        <li v-for="item in menu" :key="item.section">
-                            <Link :href="item.href"
-                                  class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300"
-                                  :class="{'text-black! dark:text-gray-300!': item.section === section}"
-                                  :aria-current="item.section === section ? 'page' : null">{{ item.label }}</Link>
-                        </li>
-                    </ul>
-                </nav>
             </div>
         </template>
 
         <!-- relative: the visually hidden row labels are absolutely positioned, so they must stay inside this scrolling pane instead of stretching the page -->
-        <h2 class="font-bold text-black dark:text-gray-400 mb-4">Settings / {{ currentLabel }}</h2>
+        <div class="md:flex md:gap-10">
+            <SubNav label="Settings menu" :items="menu.map(item => ({key: item.section, label: item.label, href: item.href}))" :current="section" class="mb-6" />
+            <div class="min-w-0 flex-1">
 
             <form v-if="section === 'general'" class="max-w-lg space-y-8 pb-8" @submit.prevent="saveGeneral">
                 <fieldset>
@@ -486,7 +477,9 @@
                     <p v-if="deleteForm.error" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{{ deleteForm.error }}</p>
                 </form>
             </div>
-    </TwoColumnPage>
+            </div>
+        </div>
+    </AppShell>
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
@@ -499,7 +492,8 @@
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
     import {browserTimeZone, canAddDigest, digestErrors, digestPayload, digestRowsFrom, hourLabel, newDigestRow, WEEKDAYS} from "../digest";
     import {currentPlanText, feedLimitText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
-    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
+    import AppShell from "../Parts/AppShell.vue";
+    import SubNav from "../Parts/SubNav.vue";
 
     const MENU = [
         {section: 'general', label: 'General', href: 'settings'},
@@ -572,7 +566,7 @@
     }
 
     export default {
-        components: {McpBlock, NewsletterSettings, TagSelect, TagsHint, TwoColumnPage},
+        components: {McpBlock, NewsletterSettings, TagSelect, TagsHint, AppShell, SubNav},
         props: {
             section: String,
             general: Object,

@@ -1,5 +1,5 @@
 <template>
-    <TwoColumnPage :columns-visible="postFormat !== 'flip'">
+    <AppShell :columns-visible="postFormat !== 'flip'" collapsible :current="starred ? 'starred' : 'posts'" :share-href="starred ? 'share?from=starred' : 'share'">
         <template #overlay>
             <Notice/>
             <FlipView v-if="postFormat === 'flip'" :posts="shownPosts" :has-more="hasMore" :page="page" :feeds="feeds" :tag="tag" :feed="feed" :search="search" :since="since" :starred="starred" :autoplay-seconds="autoplaySeconds" :saved-autoplay-seconds="autoplay"
@@ -9,115 +9,30 @@
                     <Link href="settings/feeds" class="font-bold underline hover:text-black dark:hover:text-gray-200">Add feeds in Settings</Link>
                 </template>
             </FlipView>
-        </template>
-        <template #sidebar>
-            <div class="md:hidden mb-2">
-                <button @click="mobileShowOptions = !mobileShowOptions"
-                        class="border w-full rounded-sm py-1 px-3 hover:bg-gray-100 dark:hover:bg-dark-raised border-2 text-gray-600 dark:text-gray-400 dark:border-dark-line gap-3 font-bold flex items-center">
-                    <svg :class="{'rotate-90': mobileShowOptions}" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-caret-right-fill" viewBox="0 0 16 16">
-                        <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
-                    </svg>
-                    Toggle filters & options
-                </button>
-            </div>
-            <!-- In flip view the sidebar moves into the flip drawer. "to" changes with the view so Vue re-resolves the target, which only exists while FlipView is mounted. -->
-            <Teleport defer :to="postFormat === 'flip' ? '#flip-drawer-body' : 'body'" :disabled="postFormat !== 'flip'">
-            <div class="md:max-w-xs w-full hidden md:block" :class="{'block!': mobileShowOptions || postFormat === 'flip'}">
-
-                <div v-if="postFormat === 'flip'" class="mb-8 flex">
-                    <FormatSelector :format="postFormat" @change="updateFormat($event)" />
+            <!-- In flip view the filters, navigation and lists move into the flip drawer; the target only exists while FlipView is mounted -->
+            <Teleport v-if="postFormat === 'flip'" defer to="#flip-drawer-body">
+                <PostsToolbar layout="drawer" :format="postFormat" :search="search" :since="since" :tag="tag" :feed="feed" :starred="starred" :page="page" @change-format="updateFormat($event)" />
+                <div class="mt-8">
+                    <AppNav :current="starred ? 'starred' : 'posts'" :share-href="starred ? 'share?from=starred' : 'share'" />
                 </div>
-
-                <div v-if="search || since || tag || feed || starred || page !== 1" class="mb-8">
-                    <Link href="./" data-flip-keep-drawer class="font-bold text-black dark:text-gray-400">&laquo; Back</Link>
-                </div>
-
-                <!-- The starred view lists all starred posts, so search and the time filter don't apply to it -->
-                <div v-if="!starred" class="mb-8">
-                    <h2 class="font-bold mb-2 dark:text-gray-400">Search</h2>
-                    <form @submit.prevent="submitSearch">
-                        <input type="text"
-                               v-model="searchInputVal"
-                               placeholder="Post name or description"
-                               class="border border-gray-300 dark:border-black rounded-sm px-2 py-1 w-full bg-white dark:bg-dark-page">
-                        <button type="submit" class="hidden"></button>
-                    </form>
-                    <div class="mt-3 flex border rounded-sm border-gray-300 dark:border-dark-line divide-x divide-gray-300 dark:divide-dark-line text-sm text-gray-600 dark:text-gray-400">
-                        <Link v-for="option in sinceOptions"
-                              :href="pagePath"
-                              :data="listingData({query: search, since: option.value})"
-                              data-flip-keep-drawer
-                              class="flex-1 text-center px-2 py-1 hover:text-black dark:hover:text-gray-200"
-                              :class="{'bg-gray-200 text-gray-900 font-bold dark:bg-dark-raised dark:text-gray-200': option.value === since}"
-                              :aria-current="option.value === since ? 'true' : null">{{ option.label }}</Link>
-                    </div>
-                </div>
-
-                <div class="mb-8">
-                    <Link href="starred" data-flip-keep-drawer
-                          class="inline-flex items-center gap-1.5 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300"
-                          :class="{'text-black! dark:text-gray-300!': starred}">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="text-amber-400">
-                            <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
-                        </svg>
-                        Starred - {{ starredCount }}
-                    </Link>
-                    <!-- "from" lets the share view's back link return to the starred view -->
-                    <Link v-if="$page.props.sharing" :href="starred ? 'share?from=starred' : 'share'"
-                          class="mt-2 flex w-fit items-center gap-1.5 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M3.5 6a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-2a.5.5 0 0 1 0-1h2A1.5 1.5 0 0 1 14 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5v-8A1.5 1.5 0 0 1 3.5 5h2a.5.5 0 0 1 0 1z"/>
-                            <path fill-rule="evenodd" d="M7.646.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 1.707V10.5a.5.5 0 0 1-1 0V1.707L5.354 3.854a.5.5 0 1 1-.708-.708z"/>
-                        </svg>
-                        Share List - {{ sharedCount }}
-                    </Link>
-                    <Link v-if="$page.props.newsletter" href="newsletter"
-                          class="mt-2 flex w-fit items-center gap-1.5 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                            <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/>
-                        </svg>
-                        Newsletter
-                    </Link>
-                    <Link href="settings"
-                          class="mt-2 flex w-fit items-center gap-1.5 font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                            <path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/>
-                        </svg>
-                        Settings
-                    </Link>
-                </div>
-
-                <div v-if="tags.length > 0" class="mb-8">
-                    <h2 class="font-bold mb-2 dark:text-gray-400">Tags</h2>
-                    <template v-for="tag in tags">
-                        <Tag :tag="tag" class="mr-3 font-bold text-gray-600 dark:text-gray-500"/>
-                    </template>
-                </div>
-
-                <div class="mb-8">
-                    <h2 class="font-bold dark:text-gray-400">Feeds</h2>
-                    <template v-for="feed in feeds">
-                        <Feed :feed="feed"/>
-                        <hr class="last:hidden dark:border-dark-raised">
-                    </template>
-                </div>
-
-            </div>
+                <SidebarLists :tags="tags" :feeds="feeds" />
             </Teleport>
         </template>
-        <div class="flex items-center justify-between mb-2">
-                <h2 class="font-bold text-black dark:text-gray-400">
+        <template #toolbar>
+            <PostsToolbar :format="postFormat" :search="search" :since="since" :tag="tag" :feed="feed" :starred="starred" :page="page" @change-format="updateFormat($event)" />
+        </template>
+        <template #sidebar>
+            <SidebarLists :tags="tags" :feeds="feeds" />
+        </template>
+        <div class="mb-2">
+                <h1 class="font-heading text-xl font-semibold text-ink">
                     <Link href="./">Posts</Link>
                     <span v-if="tag"> / #{{ tag }}</span>
                     <span v-if="feed && feeds.length === 1"> / <span :style="{ color: feeds[0].color}">{{ feeds[0].name }}</span></span>
                     <span v-if="starred"> / Starred</span>
                     <span v-if="search"> ?= {{ search }}</span>
                     <span v-if="since"> · {{ sinceLabel(since) }}</span>
-                </h2>
-
-                <div>
-                    <FormatSelector :format="postFormat" @change="updateFormat($event)" />
-                </div>
+                </h1>
             </div>
 
             <div :class="{'max-w-lg': postFormat === 'card', 'max-w-2xl': postFormat === 'list', 'w-full': postFormat === 'compact' || postFormat === 'grid'}">
@@ -139,24 +54,23 @@
                 </div>
 
             </div>
-    </TwoColumnPage>
-
+    </AppShell>
 </template>
 <script>
     import Post from "../Parts/Post.vue";
-    import Feed from "../Parts/Feed.vue";
-    import Tag from "../Parts/Tag.vue";
-    import FormatSelector from "../Parts/FormatSelector.vue";
+    import AppNav from "../Parts/AppNav.vue";
+    import AppShell from "../Parts/AppShell.vue";
+    import PostsToolbar from "../Parts/PostsToolbar.vue";
+    import SidebarLists from "../Parts/SidebarLists.vue";
     import FlipView from "../Parts/FlipView.vue";
     import Notice from "../Parts/Notice.vue";
-    import {SINCE_OPTIONS, listingData, sinceLabel} from "../listing";
+    import {listingData, sinceLabel} from "../listing";
     import {starred as starredStore} from "../starred";
     import {shared as sharedStore} from "../shared";
     import {parseAutoplayParam} from "../flip/autoplay";
-    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
-
+    
     export default {
-        components: {FlipView, FormatSelector, Tag, Feed, Post, Notice, TwoColumnPage},
+        components: {AppNav, AppShell, FlipView, PostsToolbar, SidebarLists, Post, Notice},
         props: {
             page: Number,
             feeds: Array,
@@ -220,20 +134,11 @@
                 // Hide posts unstarred on this page without waiting for a reload
                 return this.starred ? this.posts.filter(post => starredStore.isStarred(post.url)) : this.posts;
             },
-            starredCount() {
-                return starredStore.count();
-            },
-            sharedCount() {
-                return sharedStore.count();
-            }
         },
         data() {
             return {
-                searchInputVal: this.search,
                 autoplaySeconds: parseAutoplayParam(window.location.search),
-                sinceOptions: SINCE_OPTIONS,
                 postFormat: 'card',
-                mobileShowOptions: false,
             }
         },
         watch: {
@@ -253,11 +158,6 @@
             sinceLabel,
             pageData(page) {
                 return listingData({page, query: this.search, since: this.since});
-            },
-            submitSearch() {
-                this.$inertia.visit(this.pagePath, {
-                    data: listingData({query: this.searchInputVal, since: this.since})
-                });
             },
             updateFormat(postFormat) {
                 this.postFormat = postFormat;

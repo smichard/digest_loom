@@ -1,8 +1,8 @@
 <template>
-    <TwoColumnPage>
+    <AppShell current="newsletter" title="Newsletter">
         <template #sidebar>
             <div class="md:max-w-xs w-full">
-                <div class="mb-6 md:mb-8">
+                <div class="mt-6 mb-6 md:mb-8">
                     <Link href="share" class="font-bold text-black dark:text-gray-400">&laquo; Share List</Link>
                 </div>
 
@@ -93,7 +93,7 @@
                     </ul>
                 </div>
             </div>
-    </TwoColumnPage>
+    </AppShell>
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
@@ -101,12 +101,12 @@
     import SortableItems from "../Parts/SortableItems.vue";
     import {requestJson} from "../http";
     import {createUndo, sendBlockers, sendQuestion} from "../newsletter";
-    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
+    import AppShell from "../Parts/AppShell.vue";
 
     const SAVE_DELAY_MS = 800;
 
     export default {
-        components: {InlineConfirm, SortableItems, TwoColumnPage},
+        components: {InlineConfirm, SortableItems, AppShell},
         props: {
             // The current edition: number, subject, free_text, template_id (null for Default) and items
             edition: Object,

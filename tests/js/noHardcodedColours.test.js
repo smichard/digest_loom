@@ -51,7 +51,6 @@ const notMigrated = {
     'resources/js/Parts/StarButton.vue': true,
     'resources/js/Parts/TagSelect.vue': true,
     'resources/js/Parts/TagsHint.vue': true,
-    'resources/js/Parts/TwoColumnPage.vue': true,
     'resources/views/billing/pay.blade.php': true,
     'resources/views/errors/minimal.blade.php': true,
     'resources/views/newsletter/archive.blade.php': true,

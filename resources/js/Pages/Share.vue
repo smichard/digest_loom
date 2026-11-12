@@ -1,8 +1,8 @@
 <template>
-    <TwoColumnPage>
+    <AppShell current="share" title="Share List">
         <template #sidebar>
             <div class="md:max-w-xs w-full">
-                <div class="mb-6 md:mb-8">
+                <div class="mt-6 mb-6 md:mb-8">
                     <Link :href="backHref" class="font-bold text-black dark:text-gray-400">&laquo; Back</Link>
                 </div>
 
@@ -14,8 +14,6 @@
                 </div>
             </div>
         </template>
-
-        <h2 class="font-bold text-black dark:text-gray-400 mb-2">Share List</h2>
 
             <p v-if="plan_required" class="my-4 rounded-sm border border-gray-300 dark:border-dark-line px-3 py-2 text-sm text-gray-700 dark:text-gray-400">
                 {{ plan_required }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
@@ -82,7 +80,7 @@
                     </div>
                 </div>
             </div>
-    </TwoColumnPage>
+    </AppShell>
 </template>
 <script>
     import {reactive} from "vue";
@@ -91,7 +89,7 @@
     import {requestJson} from "../http";
     import {shareUrl} from "../shareTargets";
     import {newsletterButton} from "../newsletter";
-    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
+    import AppShell from "../Parts/AppShell.vue";
 
     const SAVE_DELAY_MS = 800;
     const POLL_INTERVAL_MS = 3000;
@@ -101,7 +99,7 @@
     }
 
     export default {
-        components: {Post, TwoColumnPage},
+        components: {Post, AppShell},
         props: {
             posts: Array,
             // The selected networks, in display order

@@ -1,26 +1,17 @@
 <template>
-    <TwoColumnPage content-relative>
+    <AppShell content-relative current="settings" :title="`Admin / ${currentLabel}`">
         <template #sidebar>
             <div class="md:max-w-xs w-full">
-                <div class="mb-6 md:mb-8">
+                <div class="mt-6 mb-6 md:mb-8">
                     <Link href="settings" class="font-bold text-black dark:text-gray-400">&laquo; Settings</Link>
                 </div>
 
-                <nav class="mb-3 md:mb-8" aria-label="Admin menu">
-                    <h2 class="font-bold mb-2 dark:text-gray-400">Admin</h2>
-                    <ul class="flex gap-4 md:block md:space-y-1">
-                        <li v-for="item in menu" :key="item.tab">
-                            <Link :href="item.href"
-                                  class="font-bold text-gray-600 dark:text-gray-500 hover:text-black dark:hover:text-gray-300"
-                                  :class="{'text-black! dark:text-gray-300!': item.tab === tab}"
-                                  :aria-current="item.tab === tab ? 'page' : null">{{ item.label }}</Link>
-                        </li>
-                    </ul>
-                </nav>
             </div>
         </template>
 
-        <h2 class="font-bold text-black dark:text-gray-400 mb-4">Admin / {{ currentLabel }}</h2>
+        <div class="md:flex md:gap-10">
+            <SubNav label="Admin menu" :items="menu.map(item => ({key: item.tab, label: item.label, href: item.href}))" :current="tab" class="mb-6" />
+            <div class="min-w-0 flex-1">
 
             <div v-if="tab === 'accounts' && accounts" class="pb-8 space-y-4">
                 <form class="flex gap-2 max-w-lg" role="search" @submit.prevent="runSearch">
@@ -260,7 +251,9 @@
                     </p>
                 </section>
             </div>
-    </TwoColumnPage>
+            </div>
+        </div>
+    </AppShell>
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
@@ -269,7 +262,8 @@
     import {requestJson} from "../http";
     import {pollUntil} from "../plan";
     import {accountAction, accountStatus, auditDetails, BACKUP_REQUESTED, consoleHref, dateText, durationText, limitText, LIMITS, loadStoredBackups, RESTORE_DRILL_URL, SIGN_IN_METHODS, sizeText} from "../admin";
-    import TwoColumnPage from "../Parts/TwoColumnPage.vue";
+    import AppShell from "../Parts/AppShell.vue";
+    import SubNav from "../Parts/SubNav.vue";
 
     const BUTTON = 'rounded-sm border-2 px-4 py-1 font-bold text-gray-700 border-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:border-dark-line dark:hover:bg-dark-raised disabled:opacity-50';
     const DANGER = 'rounded-sm border-2 px-4 py-1 font-bold text-red-700 border-red-300 hover:bg-red-50 dark:text-red-400 dark:border-red-900 dark:hover:bg-dark-raised disabled:opacity-50';
@@ -284,7 +278,7 @@
     }
 
     export default {
-        components: {InlineConfirm, Pager, TwoColumnPage},
+        components: {InlineConfirm, Pager, AppShell, SubNav},
         props: {
             tab: String,
             billing: Boolean,

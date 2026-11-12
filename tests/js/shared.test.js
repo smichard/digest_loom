@@ -69,3 +69,13 @@ describe('shared store', () => {
         }
     });
 });
+
+describe('shared store knowing its list', () => {
+    test('is unknown until a page has loaded the list', () => {
+        const store = createSharedStore({request: async () => true});
+        expect(store.known()).toBe(false);
+        store.load(['https://example.com/1']);
+        expect(store.known()).toBe(true);
+        expect(store.count()).toBe(1);
+    });
+});
