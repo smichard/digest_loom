@@ -44,11 +44,6 @@
 @theme {
     --font-sans: "Inter Variable", "Inter Fallback", Inter, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     --font-heading: "Source Serif 4 Variable", "Source Serif 4 Fallback", Georgia, ui-serif, serif;
-    /* Bridge: the screens not yet on the semantic tokens follow the Digest Loom light palette. */
-    --color-gray-50: var(--dl-light-bg);
-    --color-gray-100: var(--dl-light-hover);
-    --color-gray-900: var(--dl-light-text);
-    --color-blue-600: var(--dl-light-primary);
 }
 
 /* Tighten post titles without changing reusable utility classes. */

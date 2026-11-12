@@ -17,27 +17,6 @@
 }
 
 /*
-  Dark theme palette, used as dark:bg-dark-page, dark:bg-dark-surface etc. These legacy names are a
-  bridge to the Digest Loom dark tokens (digest-loom-tokens.css), which also derive the shades of a
-  configured dark background (data-dark-bg). Screens migrate to the semantic tokens phase by phase.
-*/
-@theme inline {
-  --color-dark-page: var(--app-dark-page);
-  --color-dark-surface: var(--app-dark-surface);
-  --color-dark-raised: var(--app-dark-raised);
-  --color-dark-line: var(--app-dark-line);
-  --color-dark-deep: var(--app-dark-deep);
-}
-
-:root {
-  --app-dark-page: var(--dl-dark-bg);
-  --app-dark-surface: var(--dl-dark-surface);
-  --app-dark-raised: var(--dl-dark-raised);
-  --app-dark-line: var(--dl-dark-border);
-  --app-dark-deep: var(--dl-dark-deep);
-}
-
-/*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
   looks the same as it did with Tailwind CSS v3.
@@ -51,7 +30,7 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: var(--dl-border);
   }
 
   /* Lucide icons (lucide-vue-next) render aria-hidden by default; a labelled control names itself. */
@@ -59,6 +38,22 @@
     width: var(--dl-icon-size);
     height: var(--dl-icon-size);
     stroke-width: var(--dl-icon-stroke);
+  }
+
+  /* Keyboard focus: a 2px ring in the accent on every control that has no ring of its own */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--dl-ring);
+    outline-offset: 2px;
+  }
+
+  /* Reduced motion: transitions and animations are instant, nothing moves */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   /* Touch: form fields are at least 16px so browsers do not zoom on focus, and controls reach 44px */

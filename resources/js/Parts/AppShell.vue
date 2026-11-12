@@ -29,7 +29,7 @@ const sheetOpen = ref(false);
 <template>
     <div class="md:flex h-full min-h-0 md:[contain:layout_paint] bg-page text-ink">
         <a href="#main-content"
-           class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-button focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-contrast">Skip to content</a>
+           class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-button focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-contrast focus:outline-2 focus:outline-offset-2 focus:outline-ring">Skip to content</a>
         <slot name="overlay" />
 
         <aside v-show="columnsVisible"

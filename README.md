@@ -1,22 +1,25 @@
-# rss-feed
+# Digest Loom
+
+*Curate what matters.*
 
 [![Container Build](https://github.com/smichard/rss-reader/actions/workflows/action.yml/badge.svg?branch=main "Status of the last build")](https://github.com/smichard/rss-reader/actions/workflows/action.yml)
 [![Container Registry on Quay](https://img.shields.io/badge/Quay-Container_Registry-46b9e5 "Container Registry on Quay")](https://quay.io/repository/michard/rss-feed)
 [![Container Registry on GHCR](https://img.shields.io/badge/GHCR-Container_Registry-2088ff "Container Registry on GitHub")](https://github.com/smichard/rss-feed/pkgs/container/rss-feed)
 
-A simple, opinionated, web application which aggregates and displays RSS feeds in a clean social-feed-like UI.
+Digest Loom is a simple, opinionated web application which aggregates and displays RSS and Atom feeds in a clean, social-feed-like UI.
 
 ## About this Fork
 
 This project is a fork of [danb/rss](https://codeberg.org/danb/rss). On top of the original, it adds:
 
 - **Menu selector pinned to the top right corner.** The menu stays in place at the top right instead of moving with the page.
+- **Digest Loom design.** A shared design system: a sidebar and toolbar on desktop, a compact header, bottom navigation and filter sheet on phones, serif headings and a light and a dark palette, all built from semantic tokens (see [Customizing the styling](#customizing-the-styling)). The default dark background changed from the earlier grey (`#101828`) to the Digest Loom dark `#101B20`; set `APP_DARK_BACKGROUND="#101828"` to keep the old one.
 - **Configurable theme.** Set the UI theme with the `APP_THEME` environment variable. It accepts `system`, `dark` or `light` (see [App Configuration](#app-configuration)).
 - **Configurable dark background.** Set the background colour of the dark theme to any hex colour with `APP_DARK_BACKGROUND`, for example pure black for an OLED screen. The sidebar, hovered posts, buttons and flip view use matching lighter or darker shades of it (see [App Configuration](#app-configuration)).
 - **Flip view.** An extra layout in the style of a digital newspaper that you can flip through page by page.
 - **Flip view auto-advance.** Flip view can turn its pages on its own, for a wall screen or kiosk PC (see [Kiosk / Information Display](#kiosk--information-display)).
 - **Feed favicons.** Each feed's website icon is shown on posts without a thumbnail in flip and grid view. The site can be set per feed as its picture origin (see [Feed Configuration](#feed-configuration)).
-- **Failing feed marker.** Feeds whose last fetch failed get a red dot in the feed list, with the reason on hover.
+- **Failing feed marker.** Feeds whose last fetch failed show a warning icon with the reason in the feed list.
 - **Cleaner aggregator titles.** For Google News and similar feeds, the publisher is removed from the title and shown as "via …" instead.
 - **Duplicate stories collapsed.** The same story from several feeds is shown once, listing all its feeds.
 - **Per-user data.** Every user who signs in has their own feeds, stars, share list and settings, including their own AI key.
@@ -164,7 +167,7 @@ services:
         image: quay.io/michard/rss-feed:latest
         container_name: rss
         environment:
-            - APP_NAME=RSS
+            - APP_NAME=Digest Loom
             - AUTH_USERNAME=barry
             - AUTH_PASSWORD_HASH=$$2y$$12$$...   # "$$" escapes "$" in compose files
         volumes:
@@ -388,7 +391,7 @@ These can be set via the `.env` file or, when using docker, via environment vari
 ```shell
 # The name of the application.
 # Only really shown in the title/browser-tab.
-APP_NAME=RSS
+APP_NAME="Digest Loom"
 
 # Enable or disable the loading of post thumbnails.
 # Does not control them within the UI, but controls the fetching
@@ -435,7 +438,7 @@ APP_THEME=system
 # Invalid values are ignored.
 # When using docker, restart the container after changing this.
 # A colour saved on the settings page takes precedence over this value.
-# Defaults to the current dark grey (about #101828).
+# Defaults to the Digest Loom dark (#101B20).
 APP_DARK_BACKGROUND="#101828"
 
 # The proxies whose X-Forwarded-* headers are trusted, as comma-separated
@@ -574,7 +577,7 @@ identity_providers:
   oidc:
     clients:
       - client_id: rss
-        client_name: RSS
+        client_name: Digest Loom
         client_secret: '$pbkdf2-sha512$...'   # authelia crypto hash generate pbkdf2
         redirect_uris:
           - https://rss.example.com/auth/oidc/callback
@@ -614,7 +617,7 @@ APP_URL=https://rss.example.com
 MAIL_MAILER=smtp
 MAIL_FROM_ADDRESS=rss@example.com
 # Optional, defaults to APP_NAME
-# MAIL_FROM_NAME="RSS"
+# MAIL_FROM_NAME="Digest Loom"
 # For smtp
 MAIL_HOST=smtp.example.com
 MAIL_PORT=587
@@ -714,7 +717,7 @@ How settings behave:
 
 - Settings belong to the signed-in user and apply on all of their devices and browsers from the next page load. Other users are not affected.
 - Settings and feeds are stored in the database within `/app/storage`, so they survive restarting or recreating the container.
-- A theme or dark background saved here takes precedence over `APP_THEME` and `APP_DARK_BACKGROUND`. Until you save the General menu, the environment variables apply as before. Choosing "Use default" for the dark background goes back to `APP_DARK_BACKGROUND`, or the built-in grey when that is unset.
+- A theme or dark background saved here takes precedence over `APP_THEME` and `APP_DARK_BACKGROUND`. Until you save the General menu, the environment variables apply as before. Choosing "Use default" for the dark background goes back to `APP_DARK_BACKGROUND`, or the built-in Digest Loom dark when that is unset.
 - Each user saves their own AI provider and API key, and the share list texts of a user are generated with that user's settings only. A user without AI settings gets "Set up an AI provider" instead of using someone else's key. The key cannot be read back through the site, and it is stored encrypted, so a copy of the database file alone doesn't reveal it (see [Secrets and Backups](#secrets-and-backups)).
 
 ## Admin Console
@@ -1377,19 +1380,22 @@ php artisan rss:test-feed https://danb.me/blog/index.xml
 
 Use [`resources/css/custom.css`](resources/css/custom.css) for local branding. It is imported at the end of `resources/css/app.css`, after Tailwind and the app's base styles, so its plain CSS rules take precedence. Keep your changes in this file rather than editing Tailwind or other vendor files; those files are generated or replaced when dependencies are updated.
 
-Change the shared design tokens in its `@theme` block to restyle utilities throughout the app:
+The design is built from semantic tokens defined once in [`resources/css/digest-loom-tokens.css`](resources/css/digest-loom-tokens.css): `page`, `surface`, `ink`, `muted`, `accent`, `accent-soft`, `accent-text`, `line` (dividers), `control` (borders of inputs), `hover`, `raised`, `danger`, `success` and `star`, each with a light and a dark value. They are CSS variables (`--dl-bg`, `--dl-surface`, `--dl-text`, `--dl-primary`, …) that Tailwind exposes as utilities such as `bg-page`, `text-ink`, `border-line` and `ring-accent`. The theme (`system`, `light`, `dark`) switches the variables, so components never write `dark:` pairs. To restyle, override the variables in `custom.css`, which is loaded after the token file and therefore wins:
 
 ```css
-@theme {
-    --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-    --color-gray-50: #fafaf9;
-    --color-gray-100: #f5f5f4;
-    --color-gray-900: #1c1917;
-    --color-blue-600: #0d9488;
+:root {
+    --dl-light-primary: #7c3aed;
+}
+:root[data-theme="dark"] {
+    --dl-dark-primary: #c4b5fd;
 }
 ```
 
-The gray 900 token also sets the default dark page background. `APP_DARK_BACKGROUND` continues to override that background.
+Keep text at 4.5:1 and controls at 3:1 against their background; `npx vitest run` checks every token pairing in both themes. The same `custom.css` also styles the public newsletter pages.
+
+`APP_DARK_BACKGROUND` (or the dark background saved in Settings) replaces the dark page colour and the dark surface, border and hover shades are derived from it. On such a background the muted and accent text colours are raised so they stay readable. Pick a dark colour: text stays light.
+
+Headings use Source Serif 4 and everything else Inter, both served from the application's own origin.
 
 Fonts should be shipped with the app, not loaded from a third-party host. Put the WOFF2 file under `resources/fonts/`, keep its license alongside it, and declare it in `custom.css` with a relative URL and a system fallback:
 

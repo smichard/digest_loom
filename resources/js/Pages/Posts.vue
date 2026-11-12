@@ -49,7 +49,7 @@
                         <StateMessage v-else>No posts.</StateMessage>
                     </div>
                     <template v-for="(post, index) in shownPosts" :key="post.url">
-                        <Post :post="post" :format="postFormat" :eager="index < 3" :class="{'flex-1 min-w-0 w-full sm:min-w-sm sm:w-md max-w-lg': postFormat === 'grid'}"/>
+                        <Post :post="post" :format="postFormat" :eager="index < 3" :class="{'flex-1 basis-full sm:basis-0 min-w-0 sm:min-w-sm sm:w-md max-w-lg': postFormat === 'grid'}"/>
                         <div v-if="postFormat !== 'grid'" class="px-4">
                             <hr>
                         </div>
