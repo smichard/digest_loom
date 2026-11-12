@@ -34,7 +34,7 @@ const filtered = () => props.search || props.since || props.tag || props.feed ||
 <template>
     <div :class="layout === 'drawer' ? 'space-y-6' : 'flex flex-wrap items-center gap-x-4 gap-y-2'">
         <div v-if="layout === 'drawer'">
-            <FormatSelector :format="format" @change="emit('change-format', $event)" />
+            <FormatSelector :format="format" block @change="emit('change-format', $event)" />
         </div>
 
         <Link v-if="filtered()" href="./" data-flip-keep-drawer class="touch font-semibold text-muted hover:text-ink">&laquo; Back</Link>
@@ -42,19 +42,19 @@ const filtered = () => props.search || props.since || props.tag || props.feed ||
         <form v-if="!starred" role="search" class="relative min-w-48 md:max-w-sm" :class="layout === 'drawer' ? 'w-full' : 'flex-1'" @submit.prevent="submitSearch">
             <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input type="text" v-model="query" aria-label="Search" placeholder="Post name or description"
-                   class="w-full rounded-button border border-control bg-surface py-1.5 pl-10 pr-3 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring">
+                   class="md:min-h-[2.375rem] w-full rounded-button border border-control bg-surface py-1.5 pl-10 pr-3 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring">
             <button type="submit" class="hidden"></button>
         </form>
 
         <div v-if="!starred" role="group" aria-label="Time filter"
-             class="flex divide-x divide-line overflow-hidden rounded-button border border-control text-sm text-muted"
+             class="flex md:min-h-[2.375rem] shrink-0 divide-x divide-line overflow-hidden rounded-button border border-control text-base text-muted"
              :class="{'w-full': layout === 'drawer'}">
             <Link v-for="option in SINCE_OPTIONS" :key="option.value"
                   :href="pagePath()"
                   :data="listingData({query: search, since: option.value})"
                   data-flip-keep-drawer
-                  class="flex-1 px-3 py-1.5 text-center hover:bg-hover hover:text-ink"
-                  :class="{'bg-accent-soft! font-semibold text-accent-text!': option.value === since}"
+                  class="flex-1 whitespace-nowrap py-1.5 text-center hover:bg-hover hover:text-ink"
+                  :class="[layout === 'drawer' ? 'px-1' : 'px-3', {'bg-accent-soft! font-semibold text-accent-text!': option.value === since}]"
                   :aria-current="option.value === since ? 'true' : null">{{ option.label }}</Link>
         </div>
 
