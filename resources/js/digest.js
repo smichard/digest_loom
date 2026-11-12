@@ -104,6 +104,29 @@ export function chosenTags(tags, available) {
 }
 
 /**
+ * Where the tag list floats: on the left edge of its button, just below it, flipped above the button when there is
+ * less room below than the list needs, and never taller than the viewport.
+ * @param {{left: number, top: number, bottom: number, width: number}} rect The button's bounding rect
+ * @param {number} height The height the list needs (its content height)
+ * @param {{width: number, height: number}} viewport The inner size of the window
+ * @param {number} [gap] The space between button and list and between list and viewport edge
+ * @return {{left: number, top: number, maxHeight: number, above: boolean}}
+ */
+export function dropdownPlacement(rect, height, viewport, gap = 8) {
+    const roomBelow = viewport.height - rect.bottom - gap;
+    const roomAbove = rect.top - gap;
+    const above = roomBelow < height && roomAbove > roomBelow;
+    const maxHeight = Math.max(0, above ? roomAbove : roomBelow);
+
+    return {
+        left: Math.max(gap, Math.min(rect.left, viewport.width - gap - rect.width)),
+        top: above ? Math.max(gap, rect.top - gap - Math.min(height, maxHeight)) : rect.bottom + gap,
+        maxHeight,
+        above,
+    };
+}
+
+/**
  * What a key does in the tag selector: Escape closes the open list (and the browser's Space on a focused checkbox
  * toggles it). Returns the action name or null for keys left to the browser.
  */

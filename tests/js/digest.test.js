@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'vitest';
 import {
-    browserTimeZone, canAddDigest, chosenTags, digestErrors, digestPayload, digestRowsFrom, hourLabel, newDigestRow, tagSelectKeyAction, toggleTag,
+    browserTimeZone, canAddDigest, chosenTags, digestErrors, digestPayload, digestRowsFrom, dropdownPlacement, hourLabel, newDigestRow,
+    tagSelectKeyAction, toggleTag,
 } from '../../resources/js/digest.js';
 
 function digest(overrides = {}) {
@@ -140,6 +141,41 @@ describe('tag selection', () => {
         expect(tagSelectKeyAction('Escape', false)).toBeNull();
         expect(tagSelectKeyAction(' ', true)).toBeNull();
         expect(tagSelectKeyAction('Tab', true)).toBeNull();
+    });
+});
+
+describe('dropdownPlacement', () => {
+    const viewport = {width: 800, height: 600};
+    const button = (overrides = {}) => ({left: 100, top: 40, bottom: 60, width: 120, ...overrides});
+
+    test('hangs below the button, on its left edge', () => {
+        expect(dropdownPlacement(button(), 200, viewport)).toEqual({left: 100, top: 68, maxHeight: 532, above: false});
+    });
+
+    test('flips above the button when the list does not fit below but does above', () => {
+        const placement = dropdownPlacement(button({top: 500, bottom: 520}), 300, viewport);
+
+        expect(placement).toEqual({left: 100, top: 192, maxHeight: 492, above: true});
+    });
+
+    test('caps the height at the room above when even that is too short', () => {
+        const placement = dropdownPlacement(button({top: 300, bottom: 320, left: 20}), 700, viewport);
+
+        expect(placement.above).toBe(true);
+        expect(placement.maxHeight).toBe(292);
+        expect(placement.top).toBe(8);
+    });
+
+    test('stays below when there is no more room above than below', () => {
+        const placement = dropdownPlacement(button({top: 8, bottom: 28}), 500, {width: 800, height: 40});
+
+        expect(placement.above).toBe(false);
+        expect(placement.top).toBe(36);
+    });
+
+    test('stays inside the left and right edges of the viewport', () => {
+        expect(dropdownPlacement(button({left: 2}), 100, viewport).left).toBe(8);
+        expect(dropdownPlacement(button({left: 760}), 100, viewport).left).toBe(672);
     });
 });
 

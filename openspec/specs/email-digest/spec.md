@@ -22,7 +22,7 @@ When digests are available, the settings page SHALL offer a `Digest` menu with a
 - a name
 - "daily" or "weekly", with a weekday for weekly
 - the delivery hour (00:00 to 23:00)
-- the tags whose feeds it lists, chosen from the tags of the user's feeds and shown as removable chips, or no tag for all feeds on the home page
+- the tags whose feeds it lists, chosen from the tags of the user's feeds and shown as removable chips, or no tag for all feeds on the home page; the choice SHALL be made in a dropdown that opens over the page without moving the table rows, lets the user tick several tags while it stays open, and closes on a click outside it or on `Escape`
 - "AI summary", which is off for a new row and can be switched on only when the user's AI provider is set up
 - "On", which is on for a new row
 - a delete action
@@ -52,6 +52,18 @@ All rows SHALL be edited in place and saved together with one Save. A hint near 
 #### Scenario: Keyboard
 - **WHEN** a user uses only the keyboard
 - **THEN** they can reach and change every field, the tag selection and both checkboxes of every row, and the row's delete action
+
+#### Scenario: Open the tag dropdown
+- **WHEN** the user presses `Choose tags` in a row that has another row below it
+- **THEN** the tag list appears over the page and the row below stays where it was
+
+#### Scenario: Several tags
+- **WHEN** the user ticks `news` and then `tech` in the open dropdown
+- **THEN** the dropdown stays open and the row shows the chips `#news` and `#tech`
+
+#### Scenario: Close
+- **WHEN** the dropdown is open and the user presses `Escape` or clicks outside it
+- **THEN** it closes, and after `Escape` the `Choose tags` button has the focus
 
 ### Requirement: Digests are delivered on schedule, once per period
 Each digest SHALL be due on its own schedule, in the account time zone, and SHALL be sent within 15 minutes after its due time. Each digest SHALL be sent at most once per period, even if the scheduler or queue runs twice or restarts.
