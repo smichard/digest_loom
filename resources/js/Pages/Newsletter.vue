@@ -2,11 +2,7 @@
     <AppShell current="newsletter" title="Newsletter">
         <template #sidebar>
             <div class="md:max-w-xs w-full">
-                <div class="mt-6 mb-6 md:mb-8">
-                    <Link href="share" class="touch font-bold text-ink ">&laquo; Share List</Link>
-                </div>
-
-                <div class="mb-3 md:mb-8">
+                <div class="mt-6 mb-3 md:mb-8">
                     <h2 class="font-bold mb-2 ">Newsletter</h2>
                     <p class="text-sm text-muted ">Add posts with <strong>Add to newsletter</strong> in the share list, write a few words and send the edition to your confirmed recipients.</p>
                     <p class="mt-2 text-sm text-muted ">Templates and recipients are in <Link href="settings/newsletter" class="underline hover:text-ink ">Settings → Newsletter</Link>.</p>
