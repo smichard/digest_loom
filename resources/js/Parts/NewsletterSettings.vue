@@ -20,7 +20,7 @@
                 </div>
                 <label class="block">
                     <span class="block font-bold mb-1 dark:text-gray-400">Description <span class="font-normal text-sm text-gray-600 dark:text-gray-500">(optional, shown on your public page and in link previews)</span></span>
-                    <textarea v-model="profileForm.introduction" rows="4" maxlength="280" aria-describedby="newsletter-description-count" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm"></textarea>
+                    <textarea v-model="profileForm.introduction" rows="4" maxlength="1000" aria-describedby="newsletter-description-count" class="w-full border border-gray-300 dark:border-dark-line rounded-sm px-2 py-1 bg-white dark:bg-dark-page text-sm"></textarea>
                     <span id="newsletter-description-count" class="block text-sm" :class="counter.over ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-500'">{{ counter.label }}</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">

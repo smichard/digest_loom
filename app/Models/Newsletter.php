@@ -29,7 +29,7 @@ class Newsletter extends Model
 {
     public const int MAX_NAME = 60;
     public const int MIN_NAME = 3;
-    public const int MAX_INTRODUCTION = 280;
+    public const int MAX_INTRODUCTION = 1000;
     public const int PUBLIC_ID_LENGTH = 12;
     private const string PUBLIC_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 

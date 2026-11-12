@@ -130,17 +130,17 @@ describe('settings', async () => {
 
 describe('description counter', () => {
     test('counts characters against the limit', () => {
-        expect(descriptionCounter('')).toEqual({label: '0 / 280', over: false});
-        expect(descriptionCounter('a'.repeat(280))).toEqual({label: '280 / 280', over: false});
-        expect(descriptionCounter('a'.repeat(281))).toEqual({label: '281 / 280', over: true});
+        expect(descriptionCounter('')).toEqual({label: '0 / 1000', over: false});
+        expect(descriptionCounter('a'.repeat(1000))).toEqual({label: '1000 / 1000', over: false});
+        expect(descriptionCounter('a'.repeat(1001))).toEqual({label: '1001 / 1000', over: true});
     });
 
     test('a letter outside the basic plane counts once, as the server counts it', () => {
-        expect(descriptionCounter('😀é').label).toBe('2 / 280');
+        expect(descriptionCounter('😀é').label).toBe('2 / 1000');
     });
 
     test('an earlier longer text shows as over', () => {
-        expect(descriptionCounter('a'.repeat(900))).toEqual({label: '900 / 280', over: true});
+        expect(descriptionCounter('a'.repeat(1500))).toEqual({label: '1500 / 1000', over: true});
     });
 });
 

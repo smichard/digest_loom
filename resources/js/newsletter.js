@@ -46,10 +46,10 @@ export function newsletterAddresses(name, publicId, {from_domain, from_address, 
     return {sender: `${name.trim()} <${address}>`, archiveUrl: `${archive_base}${publicId}/${newsletterUrlName(name)}`};
 }
 
-export const MAX_DESCRIPTION = 280;
+export const MAX_DESCRIPTION = 1000;
 
 /**
- * The description's live counter: "12 / 280", flagged when over the limit. Text saved before the limit was lowered
+ * The description's live counter: "12 / 1000", flagged when over the limit. Text saved before the limit was lowered
  * may be longer and still saves while unchanged.
  * @param {String} text
  * @return {{label: String, over: Boolean}}

@@ -70,14 +70,14 @@ final class NewsletterProfileTest extends TestCase
     {
         $this->save('ab')->assertJsonValidationErrors('name');
         $this->save(str_repeat('a', 61))->assertJsonValidationErrors('name');
-        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 281)])->assertJsonValidationErrors(['introduction' => 'The description can have at most 280 characters.']);
+        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 1001)])->assertJsonValidationErrors(['introduction' => 'The description can have at most 1000 characters.']);
         $this->assertNull($this->user->newsletter()->first());
     }
 
-    public function test_the_introduction_limit_is_280_characters(): void
+    public function test_the_introduction_limit_is_1000_characters(): void
     {
-        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 280)])->assertOk();
-        $this->assertSame(280, mb_strlen($this->user->newsletter()->sole()->introduction));
+        $this->save('Running On Clouds', ['introduction' => str_repeat('a', 1000)])->assertOk();
+        $this->assertSame(1000, mb_strlen($this->user->newsletter()->sole()->introduction));
         $this->save('Running On Clouds', ['introduction' => ''])->assertOk();
         $this->assertSame('', $this->user->newsletter()->sole()->introduction);
     }
@@ -85,7 +85,7 @@ final class NewsletterProfileTest extends TestCase
     public function test_an_unchanged_longer_introduction_survives_saves_but_cannot_grow(): void
     {
         $this->save('Running On Clouds')->assertOk();
-        $long = str_repeat('a', 900);
+        $long = str_repeat('a', 1500);
         $this->user->newsletter()->sole()->update(['introduction' => $long]);
         $this->user->unsetRelation('newsletter');
 
