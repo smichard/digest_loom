@@ -81,6 +81,17 @@ While the public page is on, the menu SHALL show its address with a `Copy` butto
 - **WHEN** the owner presses `Copy`
 - **THEN** the full address is on the clipboard and the button says it was copied
 
+### Requirement: The newsletter page links to the public page
+While the public page is on, the newsletter page SHALL show a link labelled `View Newsletter Online` above the list of past editions. It SHALL open the public page in a new tab and SHALL NOT print the address. While the public page is off, the link SHALL NOT be shown.
+
+#### Scenario: Public page on
+- **WHEN** the owner opens the newsletter page while the public page is on
+- **THEN** `View Newsletter Online` is shown above `Past editions` and opens the public page in a new tab
+
+#### Scenario: Public page off
+- **WHEN** the owner opens the newsletter page while the public page is off
+- **THEN** no `View Newsletter Online` link is shown
+
 ### Requirement: Public pages carry search and sharing metadata
 The overview page SHALL have the newsletter name as its title, the description (cut to 160 characters) as its meta description, its canonical address, and Open Graph and Twitter card tags with the header image, when set, as the image. An edition page SHALL have the edition's subject and an excerpt of its text as title and description, its canonical address, and the newsletter's header image as the fallback image. Metadata SHALL be escaped.
 
