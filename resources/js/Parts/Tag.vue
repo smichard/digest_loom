@@ -1,6 +1,6 @@
 <template>
     <Link :href="`t/${urlTag}`"
-          class="inline-block">{{ tag }}</Link>
+          class="touch md:inline-block">{{ tag }}</Link>
 </template>
 
 <script>

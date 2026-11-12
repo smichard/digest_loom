@@ -1,12 +1,16 @@
 <script setup>
 import {ref} from 'vue';
-import {Menu, X} from 'lucide-vue-next';
+import {SlidersHorizontal} from 'lucide-vue-next';
 import BrandLogo from './BrandLogo.vue';
 import AppNav from './AppNav.vue';
+import BottomNav from './BottomNav.vue';
+import FilterSheet from './FilterSheet.vue';
+import MobileHeader from './MobileHeader.vue';
 
-// The frame of every signed-in screen: sidebar (logo, navigation, page lists), a header row with the page's
-// toolbar or title, and the content region, which is the only scrolling part at desktop width.
-// Below md the sidebar sits above the content; `collapsible` hides its lists and the toolbar behind a button.
+// The frame of every signed-in screen. At desktop width: a sidebar (logo, navigation, page lists), a header row
+// with the page's toolbar or title, and the content region, which is the only scrolling part. At phone width: a
+// compact header, the content, and a bottom navigation bar; with `collapsible` the toolbar and the lists move
+// into a sheet opened from the header.
 defineProps({
     // The navigation destination to mark as current
     current: {type: String, default: null},
@@ -19,7 +23,7 @@ defineProps({
     collapsible: {type: Boolean, default: false},
 });
 
-const open = ref(false);
+const sheetOpen = ref(false);
 </script>
 
 <template>
@@ -29,34 +33,42 @@ const open = ref(false);
         <slot name="overlay" />
 
         <aside v-show="columnsVisible"
-               class="md:w-72 md:shrink-0 md:overflow-auto md:border-r border-line bg-surface px-6 py-4">
-            <div class="flex items-center justify-between">
-                <Link href="./" class="block h-9 rounded-button focus-visible:outline-2 focus-visible:outline-ring" aria-label="Digest Loom, posts">
-                    <BrandLogo class="h-full" />
-                </Link>
-                <button v-if="collapsible" type="button"
-                        class="md:hidden rounded-button p-2 text-muted hover:bg-hover hover:text-ink"
-                        :aria-expanded="open" aria-controls="shell-menu" @click="open = !open">
-                    <component :is="open ? X : Menu" />
-                    <span class="sr-only">Toggle filters &amp; options</span>
-                </button>
-            </div>
-            <div id="shell-menu" class="mt-4 md:block" :class="{hidden: collapsible && !open}">
+               class="hidden md:block md:w-72 md:shrink-0 md:overflow-auto md:border-r border-line bg-surface px-6 py-4">
+            <Link href="./" class="block h-9 rounded-button focus-visible:outline-2 focus-visible:outline-ring" aria-label="Digest Loom, posts">
+                <BrandLogo class="h-full" />
+            </Link>
+            <div class="mt-4">
                 <AppNav :current="current" :share-href="shareHref" />
                 <slot name="sidebar" />
             </div>
         </aside>
 
         <div v-show="columnsVisible" class="md:flex-1 min-w-0 md:flex md:flex-col md:h-full">
-            <header class="border-b border-line px-6 md:px-8 py-3 md:block" :class="{hidden: collapsible && !open && $slots.toolbar}">
+            <MobileHeader>
+                <button v-if="collapsible" type="button"
+                        class="flex min-h-11 items-center gap-2 rounded-button px-3 font-semibold text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                        aria-haspopup="dialog" :aria-expanded="sheetOpen" @click="sheetOpen = true">
+                    <SlidersHorizontal />
+                    Filters
+                </button>
+            </MobileHeader>
+            <header class="border-b border-line px-6 md:px-8 py-3" :class="{'hidden md:block': collapsible && $slots.toolbar}">
                 <slot name="toolbar">
                     <h1 class="font-heading text-xl font-semibold text-ink">{{ title }}</h1>
                 </slot>
             </header>
-            <main id="main-content" tabindex="-1" class="md:flex-1 md:overflow-auto px-6 md:px-8 py-4 focus:outline-none"
+            <main id="main-content" tabindex="-1" class="md:flex-1 md:overflow-auto px-6 md:px-8 py-4 pb-24 md:pb-4 focus:outline-none"
                   :class="{relative: contentRelative}">
+                <!-- The page's own notes and links, in the sidebar at desktop width and above the content on a phone -->
+                <div v-if="!collapsible" class="mb-4 md:hidden"><slot name="sidebar" /></div>
                 <slot />
             </main>
         </div>
+
+        <BottomNav v-if="columnsVisible" :current="current" :share-href="shareHref" />
+        <FilterSheet v-if="collapsible" :open="sheetOpen" @close="sheetOpen = false">
+            <slot name="toolbar" />
+            <slot name="sidebar" />
+        </FilterSheet>
     </div>
 </template>

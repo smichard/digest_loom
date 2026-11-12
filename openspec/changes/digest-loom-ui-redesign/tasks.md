@@ -49,12 +49,12 @@ Each phase ends with an acceptance task that names its checks. Run a phase's bro
 
 ## 6. Mobile responsiveness
 
-- [ ] 6.1 Build `MobileHeader` (compact logo, filter control) and `BottomNav` (up to five items from `AppNav`, count badges with accessible names, safe-area padding) shown below `md` only; verify with component tests of the items and badges and a browser check at 390 px that they appear and the desktop sidebar does not
-- [ ] 6.2 Build `FilterSheet` (search, time filter, view selector, tags, feeds as the same slots as desktop) with focus moved in on open, Escape to close and focus restored; verify with component tests of the focus behavior and a browser run where each choice applies and closes the sheet
-- [ ] 6.3 Make the share list, settings (tab row or select for the menus), newsletter editor and login work at 390 px and 360 px; verify in the browser that no screen scrolls horizontally and every workflow of phases 4 and 5 completes by touch emulation
-- [ ] 6.4 Audit touch targets: measure every interactive element's hit area at 390 px with the script and enlarge hit areas (padding, not visuals) below 44 × 44; verify that the audit reports none below the size
-- [ ] 6.5 Verify safe areas and landscape: header and bottom bar clear the notch and home indicator, the flip view is unchanged, and landscape at 844 × 390 stays usable; verify with browser emulation screenshots
-- [ ] 6.6 Phase 6 acceptance: verify the mobile browser run over every screen in both themes shows the compact header and bottom bar, zero touch targets below 44 px, no horizontal overflow and no console errors, and all suites pass
+- [x] 6.1 Build `MobileHeader` (compact logo, filter control) and `BottomNav` (up to five items from `AppNav`, count badges with accessible names, safe-area padding) shown below `md` only; verify with component tests of the items and badges and a browser check at 390 px that they appear and the desktop sidebar does not
+- [x] 6.2 Build `FilterSheet` (search, time filter, view selector, tags, feeds as the same slots as desktop) with focus moved in on open, Escape to close and focus restored; verify with component tests of the focus behavior and a browser run where each choice applies and closes the sheet
+- [x] 6.3 Make the share list, settings (tab row or select for the menus), newsletter editor and login work at 390 px and 360 px; verify in the browser that no screen scrolls horizontally and every workflow of phases 4 and 5 completes by touch emulation
+- [x] 6.4 Audit touch targets: measure every interactive element's hit area at 390 px with the script and enlarge hit areas (padding, not visuals) below 44 × 44; verify that the audit reports none below the size
+- [x] 6.5 Verify safe areas and landscape: header and bottom bar clear the notch and home indicator, the flip view is unchanged, and landscape at 844 × 390 stays usable; verify with browser emulation screenshots
+- [x] 6.6 Phase 6 acceptance: verify the mobile browser run over every screen in both themes shows the compact header and bottom bar, zero touch targets below 44 px, no horizontal overflow and no console errors, and all suites pass
 
 ## 7. Accessibility, testing and polish
 

@@ -37,7 +37,7 @@ const filtered = () => props.search || props.since || props.tag || props.feed ||
             <FormatSelector :format="format" @change="emit('change-format', $event)" />
         </div>
 
-        <Link v-if="filtered()" href="./" data-flip-keep-drawer class="font-semibold text-muted hover:text-ink">&laquo; Back</Link>
+        <Link v-if="filtered()" href="./" data-flip-keep-drawer class="touch font-semibold text-muted hover:text-ink">&laquo; Back</Link>
 
         <form v-if="!starred" role="search" class="relative min-w-48 md:max-w-sm" :class="layout === 'drawer' ? 'w-full' : 'flex-1'" @submit.prevent="submitSearch">
             <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />

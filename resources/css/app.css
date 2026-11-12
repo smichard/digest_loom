@@ -61,6 +61,31 @@
     stroke-width: var(--dl-icon-stroke);
   }
 
+  /* Touch: form fields are at least 16px so browsers do not zoom on focus, and controls reach 44px */
+  @media (max-width: 767.98px) {
+    input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea {
+      font-size: 1rem;
+    }
+    button, select, input:not([type=checkbox], [type=radio], [type=hidden]) {
+      min-height: 2.75rem;
+    }
+    button, input[type=color] {
+      min-width: 2.75rem;
+    }
+    label:has(> input[type=checkbox], > input[type=radio]) {
+      min-height: 2.75rem;
+      display: flex;
+      align-items: center;
+    }
+    /* A short link or chip in a row of controls: a 44px hit area around its text */
+    .touch {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+  }
+
   [data-theme=dark] {
     color-scheme: dark;
   }
@@ -83,7 +108,7 @@
 */
 @layer components {
   .ui-button, .ui-button-danger, .ui-button-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-button border px-4 py-1.5 font-semibold transition-colors;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-button border px-4 py-1.5 font-semibold transition-colors md:min-h-0;
     @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50;
   }
   .ui-button {

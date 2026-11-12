@@ -3,7 +3,7 @@
         <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mt-6 mb-6 md:mb-8">
-                    <Link href="share" class="font-bold text-ink ">&laquo; Share List</Link>
+                    <Link href="share" class="touch font-bold text-ink ">&laquo; Share List</Link>
                 </div>
 
                 <div class="mb-3 md:mb-8">

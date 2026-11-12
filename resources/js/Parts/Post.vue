@@ -5,7 +5,7 @@
  rounded-card hover:relative hover:z-20 -my-px">
 
         <div class="flex text-sm text-muted items-center flex-wrap">
-            <FeedNames :post="post" class="font-semibold text-xs block min-w-0" />
+            <FeedNames :post="post" class="font-semibold text-xs block min-w-0" link-class="touch" />
             <span v-if="post.source" class="ml-1.5 text-xs">via {{ post.source }}</span>
             <div class="px-2">&bull;</div>
             <div class="italic" :title="isoTime">About {{ relatedPublishedTime }} ago</div>
@@ -14,8 +14,8 @@
                 <Tag v-for="tag in post.feed.tags" :tag="tag"/>
             </div>
             <div v-if="actions" class="ml-auto flex -my-1">
-                <ShareButton v-if="$page.props.sharing" :post="post" class="size-7 text-muted hover:text-ink" />
-                <StarButton :post="post" class="size-7 text-muted hover:text-ink" />
+                <ShareButton v-if="$page.props.sharing" :post="post" class="size-11 md:size-7 text-muted hover:text-ink" />
+                <StarButton :post="post" class="size-11 md:size-7 text-muted hover:text-ink" />
             </div>
         </div>
 

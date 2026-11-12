@@ -3,7 +3,7 @@
         <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mt-6 mb-6 md:mb-8">
-                    <Link href="./" class="font-bold text-ink ">&laquo; Back</Link>
+                    <Link href="./" class="touch font-bold text-ink ">&laquo; Back</Link>
                 </div>
 
             </div>
@@ -130,7 +130,7 @@
                     <button type="button" class="font-bold text-muted hover:text-ink " @click="addRow">+ Add feed</button>
                     <button type="button" class="font-bold text-muted hover:text-ink " @click="$refs.opmlFile.click()">Import OPML</button>
                     <input ref="opmlFile" type="file" accept=".opml,.xml,text/x-opml,text/xml,application/xml" class="hidden" aria-label="OPML file to import" @change="importOpml">
-                    <a href="settings/feeds/opml" class="font-bold text-muted hover:text-ink ">Export OPML</a>
+                    <a href="settings/feeds/opml" class="touch font-bold text-muted hover:text-ink">Export OPML</a>
                 </div>
 
                 <div class="mt-3 flex items-center gap-4">

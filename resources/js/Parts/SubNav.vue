@@ -14,7 +14,7 @@ defineProps({
         <ul class="-mx-6 flex gap-1 overflow-x-auto px-6 pb-2 md:mx-0 md:block md:space-y-1 md:overflow-visible md:px-0 md:pb-0">
             <li v-for="item in items" :key="item.key" class="shrink-0">
                 <Link :href="item.href"
-                      class="block whitespace-nowrap rounded-button px-3 py-2 font-medium text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                      class="flex min-h-11 min-w-11 items-center justify-center md:justify-start whitespace-nowrap rounded-button px-3 py-2 font-medium text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
                       :class="{'bg-accent-soft! text-accent-text! font-semibold': item.key === current}"
                       :aria-current="item.key === current ? 'page' : null">{{ item.label }}</Link>
             </li>

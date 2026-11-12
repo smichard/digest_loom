@@ -59,6 +59,14 @@ describe('AppNav', () => {
         vi.restoreAllMocks();
     });
 
+    test('shows the count as a badge in the bottom bar and names the link with it', () => {
+        const wrapper = nav({current: 'starred', layout: 'bar'});
+        const starredLink = wrapper.findAll('a').find(a => a.attributes('aria-label') === 'Starred - 7');
+        expect(starredLink.text()).toContain('Starred');
+        expect(starredLink.text()).toContain('7');
+        expect(starredLink.attributes('aria-current')).toBe('page');
+    });
+
     test('is a labelled navigation landmark and its icons are hidden from assistive technology', () => {
         const wrapper = nav({});
         expect(wrapper.find('nav').attributes('aria-label')).toBe('Main');
@@ -113,14 +121,69 @@ describe('AppShell', () => {
         expect(wrapper.find('main').isVisible()).toBe(false);
     });
 
-    test('collapses the lists behind a button below md', async () => {
-        const wrapper = shell({collapsible: true});
-        const button = wrapper.find('button[aria-controls="shell-menu"]');
-        expect(button.attributes('aria-expanded')).toBe('false');
-        expect(wrapper.find('#shell-menu').classes()).toContain('hidden');
+    test('shows a compact header and a bottom bar below md, hidden at md and above', () => {
+        const wrapper = shell();
+        const bar = wrapper.find('.fixed.bottom-0');
+        expect(bar.classes()).toContain('md:hidden');
+        expect(bar.findAll('a').map(a => a.attributes('aria-label'))).toEqual(['Posts', 'Starred - 7', 'Share List - 4', 'Newsletter', 'Settings']);
+        // jsdom drops env() values from style attributes, so the safe-area padding is checked in the source
+        expect(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../resources/js/Parts/BottomNav.vue'), 'utf8')).toContain('env(safe-area-inset-bottom)');
+        expect(wrapper.find('.sticky.top-0').classes()).toContain('md:hidden');
+        expect(wrapper.find('aside').classes()).toEqual(expect.arrayContaining(['hidden', 'md:block']));
+    });
+
+    test('has no bottom bar while the flip view is shown', () => {
+        expect(shell({columnsVisible: false}).find('.fixed.bottom-0').exists()).toBe(false);
+    });
+
+    test('offers the filter sheet only on pages that ask for it', () => {
+        expect(shell().find('button[aria-haspopup="dialog"]').exists()).toBe(false);
+        expect(shell({collapsible: true}).find('button[aria-haspopup="dialog"]').exists()).toBe(true);
+    });
+
+    test('shows the page notes above the content on a phone when there is no sheet', () => {
+        const wrapper = shell({}, {sidebar: '<p id="notes">notes</p>'});
+        expect(wrapper.find('main .md\\:hidden #notes').exists()).toBe(true);
+    });
+});
+
+describe('filter sheet', () => {
+    const open = async () => {
+        const wrapper = mount(AppShell, {
+            props: {collapsible: true},
+            slots: {toolbar: '<a href="./x" id="chip">chip</a><input id="q" aria-label="Search">', sidebar: '<a href="t/a" id="tag">tag</a>'},
+            global: {...global, stubs: {BrandLogo: true}},
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        const button = wrapper.find('button[aria-haspopup="dialog"]');
+        button.element.focus();
         await button.trigger('click');
-        expect(button.attributes('aria-expanded')).toBe('true');
-        expect(wrapper.find('#shell-menu').classes()).not.toContain('hidden');
+        return {wrapper, button};
+    };
+
+    test('opens a dialog with the search, filters, tags and feeds and moves focus into it', async () => {
+        const {wrapper} = await open();
+        const dialog = wrapper.find('[role="dialog"]');
+        expect(dialog.attributes('aria-modal')).toBe('true');
+        expect(dialog.find('#q').exists()).toBe(true);
+        expect(dialog.find('#tag').exists()).toBe(true);
+        expect(document.activeElement).toBe(dialog.find('button[aria-label="Close"]').element);
+    });
+
+    test('closes on Escape and returns focus to the control that opened it', async () => {
+        const {wrapper, button} = await open();
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+        await wrapper.vm.$nextTick();
+        await wrapper.vm.$nextTick();
+        expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+        expect(document.activeElement).toBe(button.element);
+    });
+
+    test('closes when a filter or tag is chosen', async () => {
+        const {wrapper} = await open();
+        await wrapper.find('[role="dialog"] #tag').trigger('click');
+        expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     });
 });
 

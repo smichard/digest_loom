@@ -26,7 +26,7 @@
         </template>
         <div class="mb-2">
                 <h1 class="font-heading text-xl font-semibold text-ink">
-                    <Link href="./">Posts</Link>
+                    <Link href="./" class="touch">Posts</Link>
                     <span v-if="tag"> / #{{ tag }}</span>
                     <span v-if="feed && feeds.length === 1"> / <span :style="{ color: feeds[0].color}">{{ feeds[0].name }}</span></span>
                     <span v-if="starred"> / Starred</span>
