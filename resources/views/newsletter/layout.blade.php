@@ -42,7 +42,7 @@
     <img src="{{ $image['src'] }}" srcset="{{ $image['srcset'] }}" sizes="100vw" width="{{ $image['width'] }}" height="{{ $image['height'] }}" alt="{{ $name }}" loading="lazy" class="block w-full max-h-72 object-cover">
 @else
     <div class="px-4 py-10 text-center {{ $luminance > 0.6 ? 'text-scrim' : 'text-on-scrim' }}" style="background-color: {{ $accent }}">
-        <p aria-hidden="true" class="mx-auto max-w-3xl text-3xl font-bold break-words">{{ $name }}</p>
+        <p aria-hidden="true" class="mx-auto max-w-3xl font-heading text-3xl font-semibold break-words">{{ $name }}</p>
     </div>
 @endif
 </header>

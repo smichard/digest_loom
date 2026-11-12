@@ -57,7 +57,7 @@
                     <label class="flex items-center justify-between gap-3 max-w-xs text-ink ">
                         <span>Interval</span>
                         <select v-model.number="form.autoplaySeconds"
-                                class="border border-control rounded-sm px-2 py-1 bg-surface ">
+                                class="ui-input">
                             <option v-for="seconds in autoplayIntervals" :key="seconds" :value="seconds">{{ intervalLabel(seconds) }}</option>
                         </select>
                     </label>
@@ -66,7 +66,7 @@
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
+                            class="ui-button-primary">
                         Save
                     </button>
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
@@ -135,7 +135,7 @@
 
                 <div class="mt-3 flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
+                            class="ui-button-primary">
                         Save
                     </button>
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
@@ -184,14 +184,14 @@
                                     @click="socialForm.systemPrompts[network.value] = social.default_system_prompts[network.value]">Use default</button>
                         </div>
                         <textarea :id="`ai-system-prompt-${network.value}`" v-model="socialForm.systemPrompts[network.value]" rows="20" spellcheck="false"
-                                  class="w-full border border-control rounded-sm px-2 py-1 bg-surface font-mono text-xs leading-relaxed"></textarea>
+                                  class="ui-input w-full font-mono text-xs leading-relaxed"></textarea>
                         <p v-if="errors[`system_prompts.${network.value}`]" class="mt-1 text-sm text-danger ">{{ errors[`system_prompts.${network.value}`] }}</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
+                            class="ui-button-primary">
                         Save
                     </button>
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
@@ -208,7 +208,7 @@
                     <label class="block">
                         <span class="block font-bold mb-1 ">Provider</span>
                         <select v-model="aiForm.provider" @change="providerChanged"
-                                class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
+                                class="ui-input w-full">
                             <option v-for="option in providerOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
                         </select>
                         <span v-if="errors.provider" class="mt-1 block text-sm text-danger ">{{ errors.provider }}</span>
@@ -237,7 +237,7 @@
                     <label for="ai-api-key" class="block font-bold mb-1 ">API key</label>
                     <input id="ai-api-key" type="password" v-model="aiForm.apiKey" autocomplete="off" :disabled="aiForm.forgetApiKey"
                            :placeholder="ai.has_api_key ? 'A key is saved. Enter a new one to replace it.' : 'No key saved'"
-                           class="w-full border border-control rounded-sm px-2 py-1 bg-surface disabled:opacity-50">
+                           class="ui-input w-full disabled:opacity-50">
                     <p v-if="ai.api_key_unreadable" class="mt-1 text-sm text-danger " role="alert">Your saved API key can't be read any more. Enter it again.</p>
                     <p v-if="keyWillBeRemoved" class="mt-1 text-sm text-muted ">Changing the provider or endpoint removes the saved key. Enter the key again to keep using one.</p>
                     <p class="mt-1 text-sm text-muted ">
@@ -251,7 +251,7 @@
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
+                            class="ui-button-primary">
                         Save
                     </button>
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
@@ -290,14 +290,14 @@
                                 </td>
                                 <td class="py-2 pr-2">
                                     <div class="flex flex-wrap gap-2">
-                                        <select v-model="row.frequency" aria-label="Frequency" class="border border-control rounded-sm px-2 py-1 bg-surface ">
+                                        <select v-model="row.frequency" aria-label="Frequency" class="ui-input">
                                             <option value="daily">Daily</option>
                                             <option value="weekly">Weekly</option>
                                         </select>
-                                        <select v-if="row.frequency === 'weekly'" v-model.number="row.weekday" aria-label="Weekday" class="border border-control rounded-sm px-2 py-1 bg-surface ">
+                                        <select v-if="row.frequency === 'weekly'" v-model.number="row.weekday" aria-label="Weekday" class="ui-input">
                                             <option v-for="day in weekdays" :key="day.value" :value="day.value">{{ day.label }}</option>
                                         </select>
-                                        <select v-model.number="row.hour" aria-label="Hour" class="border border-control rounded-sm px-2 py-1 bg-surface ">
+                                        <select v-model.number="row.hour" aria-label="Hour" class="ui-input">
                                             <option v-for="hour in 24" :key="hour - 1" :value="hour - 1">{{ hourLabel(hour - 1) }}</option>
                                         </select>
                                     </div>
@@ -331,7 +331,7 @@
 
                 <div class="flex flex-wrap items-center gap-4">
                     <button type="button" :disabled="!canAddDigestRow"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
+                            class="ui-button"
                             @click="addDigest">Add digest</button>
                     <p v-if="!canAddDigestRow" class="text-sm text-muted ">You can have at most {{ digest.max }} digests.</p>
                 </div>
@@ -345,7 +345,7 @@
 
                 <div class="flex items-center gap-4">
                     <button type="submit" :disabled="saving"
-                            class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
+                            class="ui-button-primary">
                         Save
                     </button>
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
@@ -379,11 +379,11 @@
                         <div v-else-if="option.prices && !plan.paid && plan.email_verified" class="mt-3 space-y-2">
                             <!-- Plain links: the browser goes to Paddle's checkout -->
                             <a v-for="interval in planIntervals" :key="interval" :href="`billing/checkout?plan=${option.key}&interval=${interval}`"
-                               class="block text-center rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"><span class="block">Upgrade</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></a>
+                               class="ui-button block text-center"><span class="block">Upgrade</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></a>
                         </div>
                         <div v-else-if="option.prices && plan.paid" class="mt-3 space-y-2">
                             <button v-for="interval in planIntervals" :key="interval" type="button" :disabled="planChange.busy"
-                                    class="block w-full rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="changePlan(option, interval)"><span class="block">Switch</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></button>
+                                    class="ui-button block w-full" @click="changePlan(option, interval)"><span class="block">Switch</span><span class="block">{{ priceText(option.prices[interval], interval) }}</span></button>
                         </div>
                     </section>
                 </div>
@@ -394,7 +394,7 @@
                 <p v-if="planChange.message" class="text-sm" :class="planChange.error ? 'text-danger ' : 'text-muted '" role="status">{{ planChange.message }}</p>
 
                 <div v-if="plan.can_manage">
-                    <a href="billing/portal" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Manage subscription</a>
+                    <a href="billing/portal" class="ui-button inline-block">Manage subscription</a>
                     <p class="mt-2 text-sm text-muted ">Cancel, change your payment details or download invoices at Paddle. Payments, taxes and invoices are handled by Paddle, our reseller.</p>
                 </div>
             </div>
@@ -419,7 +419,7 @@
                         <input id="contact-email" type="email" v-model="emailForm.email" autocomplete="email" :aria-invalid="emailForm.error ? 'true' : null"
                                class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-surface "
                                :class="emailForm.error ? 'border-danger ' : 'border-control '">
-                        <button type="submit" :disabled="emailForm.busy" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Send confirmation link</button>
+                        <button type="submit" :disabled="emailForm.busy" class="ui-button-primary">Send confirmation link</button>
                     </div>
                     <p v-if="emailForm.error || emailForm.message" class="mt-1 text-sm" :class="emailForm.error ? 'text-danger ' : 'text-muted '" role="status">{{ emailForm.error || emailForm.message }}</p>
                 </form>
@@ -433,7 +433,7 @@
                                 :class="timezoneForm.error ? 'border-danger ' : 'border-control '">
                             <option v-for="zone in account.timezones" :key="zone" :value="zone">{{ zone }}</option>
                         </select>
-                        <button type="submit" :disabled="timezoneForm.busy" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Save</button>
+                        <button type="submit" :disabled="timezoneForm.busy" class="ui-button-primary">Save</button>
                     </div>
                     <p v-if="timezoneForm.error || timezoneForm.message" class="mt-1 text-sm" :class="timezoneForm.error ? 'text-danger ' : 'text-muted '" role="status">{{ timezoneForm.error || timezoneForm.message }}</p>
                 </form>
@@ -445,10 +445,10 @@
                         <input id="feed-url" type="text" :value="feedUrl" readonly
                                class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
                                @focus="$event.target.select()">
-                        <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="copyFeedUrl">Copy</button>
+                        <button type="button" class="ui-button" @click="copyFeedUrl">Copy</button>
                     </div>
                     <div class="mt-3 flex items-center gap-4">
-                        <button type="button" :disabled="saving" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="regenerateFeedUrl">Regenerate feed URL</button>
+                        <button type="button" :disabled="saving" class="ui-button" @click="regenerateFeedUrl">Regenerate feed URL</button>
                         <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                     </div>
                 </div>
@@ -457,10 +457,10 @@
                     <h3 class="font-bold mb-1 ">Your data</h3>
                     <p class="text-sm text-muted mb-2">A JSON file with your account, feeds, starred posts, share list and settings. Your AI API key and other secrets are left out.</p>
                     <!-- A plain link, so the browser downloads the file -->
-                    <a href="settings/account/export" class="inline-block rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover ">Download my data</a>
+                    <a href="settings/account/export" class="ui-button inline-block">Download my data</a>
                 </div>
 
-                <button type="button" class="rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50" @click="signOut">Sign out</button>
+                <button type="button" class="ui-button" @click="signOut">Sign out</button>
 
                 <!-- Confirmed by typing the name in the form itself, not with a browser dialog -->
                 <form class="border-t border-line pt-8" novalidate @submit.prevent="removeAccount">
@@ -472,7 +472,7 @@
                                class="min-w-0 flex-1 border rounded-sm px-2 py-1 bg-surface "
                                :class="deleteForm.error ? 'border-danger ' : 'border-control '">
                         <button type="submit" :disabled="deleteForm.busy || deleteForm.confirm === ''"
-                                class="rounded-sm border-2 px-4 py-1 font-bold text-danger border-danger-line hover:bg-danger-soft disabled:opacity-50">Delete account</button>
+                                class="ui-button-danger">Delete account</button>
                     </div>
                     <p v-if="deleteForm.error" class="mt-1 text-sm text-danger " role="alert">{{ deleteForm.error }}</p>
                 </form>

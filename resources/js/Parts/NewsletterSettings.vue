@@ -9,7 +9,7 @@
                 <div>
                     <label for="newsletter-name" class="block font-bold mb-1 ">Name</label>
                     <input id="newsletter-name" type="text" v-model="profileForm.name" maxlength="60" placeholder="Running On Clouds" aria-describedby="newsletter-name-addresses"
-                           class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
+                           class="ui-input w-full">
                     <div id="newsletter-name-addresses" class="mt-1 text-sm text-muted ">
                         <dl v-if="preview.archiveUrl">
                             <div><dt class="inline">Sender:</dt> <dd class="inline break-all">{{ preview.sender }}</dd></div>
@@ -20,7 +20,7 @@
                 </div>
                 <label class="block">
                     <span class="block font-bold mb-1 ">Description <span class="font-normal text-sm text-muted ">(optional, shown on your public page and in link previews)</span></span>
-                    <textarea v-model="profileForm.introduction" rows="4" maxlength="1000" aria-describedby="newsletter-description-count" class="w-full border border-control rounded-sm px-2 py-1 bg-surface text-sm"></textarea>
+                    <textarea v-model="profileForm.introduction" rows="4" maxlength="1000" aria-describedby="newsletter-description-count" class="ui-input w-full text-sm"></textarea>
                     <span id="newsletter-description-count" class="block text-sm" :class="counter.over ? 'text-danger ' : 'text-muted '">{{ counter.label }}</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">
@@ -38,7 +38,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-4">
                     <button type="submit" :disabled="busy || !profileForm.name.trim()"
-                            class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-ink hover:bg-hover disabled:opacity-50">Save</button>
+                            class="ui-button-primary border-ink">Save</button>
                     <p class="text-sm" :class="profileError ? 'text-danger ' : 'text-muted '" role="status">{{ profileError || profileStatus }}</p>
                 </div>
             </form>
@@ -50,12 +50,12 @@
                 <template v-else>
                     <img v-if="menu.profile.header_image" :src="menu.profile.header_image" :alt="'Header image of ' + menu.profile.name" class="mb-3 max-h-48 w-auto max-w-full rounded-sm border border-control ">
                     <div class="flex flex-wrap items-center gap-3">
-                        <label class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-ink hover:bg-hover cursor-pointer focus-within:outline focus-within:outline-2" :class="{'opacity-50 pointer-events-none': busy}">
+                        <label class="ui-button border-ink cursor-pointer focus-within:outline focus-within:outline-2" :class="{'opacity-50 pointer-events-none': busy}">
                             {{ menu.profile.header_image ? 'Replace' : 'Upload image' }}
                             <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="busy" @change="uploadImage">
                         </label>
                         <button v-if="menu.profile.header_image" type="button" :disabled="busy" @click="removeImage"
-                                class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Remove</button>
+                                class="ui-button">Remove</button>
                         <p class="text-sm" :class="imageError ? 'text-danger ' : 'text-muted '" role="status">{{ imageError || imageStatus }}</p>
                     </div>
                 </template>
@@ -78,21 +78,21 @@
             </ul>
 
             <button v-if="!templateForm" type="button" :disabled="menu.templates.length >= menu.max_templates"
-                    class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
+                    class="ui-button"
                     @click="editTemplate(null)">New template</button>
 
             <form v-if="templateForm" class="space-y-4 rounded-sm border border-control p-4" novalidate @submit.prevent="saveTemplate">
                 <label class="block">
                     <span class="block font-bold mb-1 ">Template name <span class="font-normal text-sm text-muted ">(only for you, to pick it on the newsletter page)</span></span>
-                    <input type="text" v-model="templateForm.name" maxlength="100" class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
+                    <input type="text" v-model="templateForm.name" maxlength="100" class="ui-input w-full">
                 </label>
                 <label class="block">
                     <span class="block font-bold mb-1 ">Header text</span>
-                    <textarea v-model="templateForm.header" rows="3" maxlength="2000" placeholder="A greeting above the text and links" class="w-full border border-control rounded-sm px-2 py-1 bg-surface text-sm"></textarea>
+                    <textarea v-model="templateForm.header" rows="3" maxlength="2000" placeholder="A greeting above the text and links" class="ui-input w-full text-sm"></textarea>
                 </label>
                 <label class="block">
                     <span class="block font-bold mb-1 ">Footer text</span>
-                    <textarea v-model="templateForm.footer" rows="3" maxlength="2000" placeholder="A sign-off and your imprint" class="w-full border border-control rounded-sm px-2 py-1 bg-surface text-sm"></textarea>
+                    <textarea v-model="templateForm.footer" rows="3" maxlength="2000" placeholder="A sign-off and your imprint" class="ui-input w-full text-sm"></textarea>
                 </label>
                 <div class="flex flex-wrap gap-6">
                     <label class="flex items-center gap-2">
@@ -108,7 +108,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-4">
                     <button type="submit" :disabled="busy"
-                            class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-ink hover:bg-hover disabled:opacity-50">Save template</button>
+                            class="ui-button-primary border-ink">Save template</button>
                     <button type="button" class="font-bold text-muted hover:text-ink " @click="templateForm = null; templateError = ''">Cancel</button>
                 </div>
             </form>
@@ -121,9 +121,9 @@
 
             <form class="space-y-2" novalidate @submit.prevent="addRecipients">
                 <label for="newsletter-addresses" class="block font-bold ">Add addresses <span class="font-normal text-sm text-muted ">(one per line, or separated by commas)</span></label>
-                <textarea id="newsletter-addresses" v-model="addresses" rows="3" class="w-full border border-control rounded-sm px-2 py-1 bg-surface text-sm"></textarea>
+                <textarea id="newsletter-addresses" v-model="addresses" rows="3" class="ui-input w-full text-sm"></textarea>
                 <button type="submit" :disabled="busy || !addresses.trim()"
-                        class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">Add and invite</button>
+                        class="ui-button-primary">Add and invite</button>
             </form>
             <ul v-if="results.length" class="mt-3 text-sm space-y-0.5" role="status">
                 <li v-for="result in results" :key="result.email" :class="result.result === 'invited' ? 'text-ink ' : 'text-danger '">

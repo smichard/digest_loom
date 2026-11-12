@@ -17,7 +17,7 @@
                 <form class="flex gap-2 max-w-lg" role="search" @submit.prevent="runSearch">
                     <label for="account-search" class="sr-only">Search by name or email</label>
                     <input id="account-search" type="search" v-model="searchInput" placeholder="Name or email"
-                           class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-surface ">
+                           class="ui-input min-w-0 flex-1">
                     <button type="submit" :class="buttonClass">Search</button>
                 </form>
                 <p class="text-sm text-muted ">{{ accounts.total }} {{ accounts.total === 1 ? 'account' : 'accounts' }}<template v-if="search"> matching “{{ search }}”</template></p>
@@ -90,7 +90,7 @@
                             <p class="text-sm text-muted mb-2">Signs the account out everywhere and refuses every sign-in. Its data is kept.</p>
                             <div class="flex gap-2">
                                 <input id="suspend-reason" type="text" v-model="forms.reason" maxlength="500" placeholder="Reason"
-                                       class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-surface ">
+                                       class="ui-input min-w-0 flex-1">
                                 <button type="submit" :disabled="action.busy || forms.reason.trim() === ''" :class="dangerClass">Suspend</button>
                             </div>
                             <InlineConfirm v-if="action.confirming === 'suspend'" :busy="action.busy" :text="`Suspend ${selected.name}?`" @confirm="suspend" @cancel="ask('')" />
@@ -109,7 +109,7 @@
                             </p>
                             <div class="flex flex-wrap gap-2">
                                 <label for="comp-plan" class="sr-only">Plan</label>
-                                <select id="comp-plan" v-model="forms.compPlan" class="border border-control rounded-sm px-2 py-1 bg-surface ">
+                                <select id="comp-plan" v-model="forms.compPlan" class="ui-input">
                                     <option value="pro">Pro</option>
                                     <option value="premium">Publisher</option>
                                 </select>
@@ -127,7 +127,7 @@
                             <div v-for="limit in limits" :key="limit.key" class="flex flex-wrap items-center gap-2 py-1">
                                 <label :for="`limit-${limit.key}`" class="w-48 text-sm text-ink ">{{ limit.label }} <span class="text-muted ">({{ limitText(selected.limits[limit.key]) }})</span></label>
                                 <input :id="`limit-${limit.key}`" type="number" min="0" v-model="forms.limits[limit.key]"
-                                       class="w-28 border border-control rounded-sm px-2 py-1 bg-surface ">
+                                       class="ui-input w-28">
                                 <button type="button" :disabled="action.busy || forms.limits[limit.key] === ''" :class="buttonClass" @click="ask(`limit:${limit.key}`)">Set</button>
                                 <button v-if="selected.limits[limit.key] !== null" type="button" :disabled="action.busy" :class="buttonClass" @click="ask(`clear:${limit.key}`)">Clear</button>
                                 <InlineConfirm v-if="action.confirming === `limit:${limit.key}`" class="basis-full" :busy="action.busy"
@@ -144,7 +144,7 @@
                             <label for="admin-delete-confirm" class="block text-sm text-ink mb-1">Type the account name <strong class="break-all">{{ selected.name }}</strong> to confirm</label>
                             <div class="flex gap-2">
                                 <input id="admin-delete-confirm" type="text" v-model="forms.confirm" autocomplete="off" spellcheck="false"
-                                       class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-surface ">
+                                       class="ui-input min-w-0 flex-1">
                                 <button type="submit" :disabled="action.busy || forms.confirm === ''" :class="dangerClass">Delete account</button>
                             </div>
                         </form>

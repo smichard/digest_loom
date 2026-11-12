@@ -28,7 +28,7 @@
         </div>
 
         <button type="button" :disabled="removing" data-remove
-                class="self-start rounded-sm border-2 px-3 py-1 text-sm font-bold text-ink border-control hover:bg-hover disabled:opacity-50 "
+                class="ui-button self-start"
                 @click="$emit('remove', item)">Remove</button>
     </li>
 </template>

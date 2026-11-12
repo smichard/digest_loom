@@ -2,18 +2,18 @@
      published editions, newest first --}}
 @extends('newsletter.layout')
 @section('content')
-    <h1 class="text-3xl font-bold break-words">{{ $name }}</h1>
+    <h1 class="font-heading text-3xl font-semibold break-words">{{ $name }}</h1>
 @foreach ($introduction as $paragraph)
     <p class="mt-3">{!! nl2br(e($paragraph)) !!}</p>
 @endforeach
 
     <section id="subscribe" class="mt-8" aria-labelledby="subscribe-heading">
-        <h2 id="subscribe-heading" class="text-xl font-bold">Subscribe</h2>
+        <h2 id="subscribe-heading" class="font-heading text-xl font-semibold">Subscribe</h2>
 @include('newsletter.signup')
     </section>
 
     <section class="mt-10" aria-labelledby="editions-heading">
-        <h2 id="editions-heading" class="text-xl font-bold">Editions</h2>
+        <h2 id="editions-heading" class="font-heading text-xl font-semibold">Editions</h2>
 @if ($editions->isEmpty())
         <p class="mt-3 text-muted ">No issues published yet — be there for the first one!</p>
 @else

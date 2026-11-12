@@ -25,7 +25,7 @@
                             </Link>
                             <button v-if="archive_public" type="button" :disabled="publishing === edition.number"
                                     :aria-label="`${edition.published ? 'Hide' : 'Publish'} edition ${edition.number} in the online archive`"
-                                    class="rounded-sm border-2 px-2 text-sm font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
+                                    class="ui-button"
                                     @click="togglePublished(edition)">{{ edition.published ? 'Hide' : 'Publish' }}</button>
                         </li>
                     </ul>
@@ -41,12 +41,12 @@
                     <label class="block sm:col-span-2">
                         <span class="block font-bold mb-1 ">Subject</span>
                         <input type="text" v-model="form.subject" maxlength="200" @input="changed" @blur="saveNow"
-                               class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
+                               class="ui-input w-full">
                     </label>
                     <label class="block">
                         <span class="block font-bold mb-1 ">Template</span>
                         <select v-model="form.template_id" @change="changed(); saveNow()"
-                                class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
+                                class="ui-input w-full">
                             <option v-if="templates.length === 0" :value="null">Default</option>
                             <option v-for="template in templates" :key="template.id" :value="template.id">{{ template.name }}</option>
                         </select>
@@ -56,11 +56,11 @@
                 <div>
                     <label for="newsletter-free-text" class="block font-bold mb-1 ">Your text <span class="font-normal text-sm text-muted ">(optional, shown above the links)</span></label>
                     <textarea id="newsletter-free-text" v-model="form.free_text" rows="7" maxlength="5000" :disabled="enhancing"
-                              class="w-full border border-control rounded-sm px-2 py-1 bg-surface text-sm disabled:opacity-60"
+                              class="ui-input w-full text-sm disabled:opacity-60"
                               @input="undo.edited(); undoAvailable = false; changed()" @blur="saveNow"></textarea>
                     <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <button type="button" :disabled="enhancing || !form.free_text.trim()"
-                                class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
+                                class="ui-button"
                                 @click="enhance">{{ enhancing ? 'Enhancing…' : 'Enhance with AI' }}</button>
                         <button v-if="undoAvailable" type="button" :disabled="enhancing"
                                 class="font-bold underline hover:no-underline disabled:opacity-50" @click="undoEnhance">Undo</button>
@@ -79,10 +79,10 @@
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <a href="newsletter/preview" target="_blank" rel="noopener"
-                           class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover "
+                           class="ui-button"
                            @click="saveNow">Preview</a>
                         <button type="button" :disabled="blockers.length > 0 || sending || confirmingSend"
-                                class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-ink hover:bg-hover disabled:opacity-50"
+                                class="ui-button border-ink"
                                 @click="confirmingSend = true">Send</button>
                         <p class="text-sm" :class="error ? 'text-danger ' : 'text-muted '" role="status">{{ status }}</p>
                     </div>

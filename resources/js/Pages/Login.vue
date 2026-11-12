@@ -1,7 +1,9 @@
 <template>
     <div class="min-h-full flex items-center justify-center px-6 py-12 bg-page ">
         <div class="w-full max-w-sm">
-            <h1 class="text-xl font-bold text-ink mb-6">Sign in</h1>
+            <BrandLogo class="h-12 mb-2" />
+            <p class="mb-8 text-muted">Curate what matters.</p>
+            <h1 class="font-heading text-xl font-semibold text-ink mb-6">Sign in</h1>
 
             <div v-if="!local && !oidc" class="rounded-sm border border-control bg-surface p-4 text-sm text-ink space-y-2" role="alert">
                 <p class="font-bold text-ink ">No sign-in method is configured.</p>
@@ -15,19 +17,19 @@
                 <label class="block">
                     <span class="block font-bold mb-1 ">Username</span>
                     <input type="text" v-model="form.username" autocomplete="username" autofocus required
-                           class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
+                           class="ui-input w-full">
                 </label>
                 <label class="block">
                     <span class="block font-bold mb-1 ">Password</span>
                     <input type="password" v-model="form.password" autocomplete="current-password" required
-                           class="w-full border border-control rounded-sm px-2 py-1 bg-surface ">
+                           class="ui-input w-full">
                 </label>
                 <!-- Applies to the local form and the OIDC button -->
                 <label class="flex items-center gap-2 text-ink cursor-pointer">
                     <input type="checkbox" v-model="form.remember"> Stay signed in
                 </label>
                 <button type="submit" :disabled="busy"
-                        class="w-full rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
+                        class="ui-button-primary w-full">
                     Sign in
                 </button>
             </form>
@@ -43,16 +45,18 @@
 
             <!-- A link, not a form: the provider redirect must work with the CSP form-action 'self' -->
             <a v-if="oidc" :href="form.remember ? 'auth/oidc/redirect?remember=1' : 'auth/oidc/redirect'"
-               class="block w-full text-center rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover ">
+               class="ui-button block w-full text-center">
                 {{ oidc.label }}
             </a>
         </div>
     </div>
 </template>
 <script>
+    import BrandLogo from "../Parts/BrandLogo.vue";
     import {requestJson} from "../http";
 
     export default {
+        components: {BrandLogo},
         props: {
             local: Boolean,
             oidc: {

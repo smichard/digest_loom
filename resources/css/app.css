@@ -77,6 +77,30 @@
   }
 }
 
+/*
+  Shared controls, defined once: ui-button (secondary), ui-button-danger, ui-button-primary and ui-input.
+  Layout classes (width, margin, flex) stay on the element.
+*/
+@layer components {
+  .ui-button, .ui-button-danger, .ui-button-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-button border px-4 py-1.5 font-semibold transition-colors;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50;
+  }
+  .ui-button {
+    @apply border-control bg-surface text-ink hover:bg-hover;
+  }
+  .ui-button-primary {
+    @apply border-accent bg-accent text-accent-contrast hover:opacity-90;
+  }
+  .ui-button-danger {
+    @apply border-danger-line bg-surface text-danger hover:bg-danger-soft;
+  }
+  .ui-input {
+    @apply rounded-button border border-control bg-surface px-3 py-1.5 text-ink placeholder:text-muted;
+    @apply focus-visible:outline-2 focus-visible:outline-ring;
+  }
+}
+
 #app {
     @apply h-full;
 }

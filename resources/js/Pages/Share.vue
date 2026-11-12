@@ -57,7 +57,7 @@
                                   :value="textStatus(post, network) === 'ready' ? text(post, network).text : ''"
                                   :disabled="textStatus(post, network) !== 'ready'"
                                   :placeholder="textStatus(post, network) === 'ready' ? '' : 'Generating…'"
-                                  class="w-full border border-control rounded-sm px-2 py-1 bg-surface text-sm disabled:opacity-60"
+                                  class="ui-input w-full text-sm disabled:opacity-60"
                                   @input="edit(post, network, $event.target.value)"
                                   @blur="saveNow(post, network)"></textarea>
                     </div>
@@ -65,13 +65,13 @@
                     <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <button v-for="network in networks" :key="network.value" type="button"
                                 :disabled="textStatus(post, network) !== 'ready' || !text(post, network).text.trim()"
-                                class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
+                                class="ui-button"
                                 @click="shareOn(post, network)">Share on {{ network.label }}</button>
                         <button v-if="newsletterButton(post)" type="button" :disabled="entry(post).busy || newsletterButton(post).disabled"
-                                class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
+                                class="ui-button"
                                 @click="addToNewsletter(post)">{{ newsletterButton(post).label }}</button>
                         <button type="button" :disabled="entry(post).busy"
-                                class="flex items-center gap-1.5 rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50"
+                                class="ui-button flex items-center gap-1.5"
                                 @click="remove(post)">
                             <Trash2 class="size-4" />
                             Remove

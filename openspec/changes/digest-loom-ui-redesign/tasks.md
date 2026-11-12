@@ -33,19 +33,19 @@ Each phase ends with an acceptance task that names its checks. Run a phase's bro
 
 ## 4. Share list and AI editing interface
 
-- [ ] 4.1 Restyle the share list entries, counts, back link, and the starred and shared states on the tokens and Lucide icons; verify with the share tests unchanged and a browser run of adding, removing and editing entries
-- [ ] 4.2 Restyle the AI share text panels (per network text, edit, regenerate, status and error messages, the enhance control) with the shared panel, form and button components; verify that the existing shared-state and share-target tests pass unchanged and a browser run of editing a draft and seeing a failed generation
-- [ ] 4.3 Restyle dialogs, menus and inline confirmations (`InlineConfirm` and its uses) with focus handling intact; verify that Escape and focus return work in the browser and with component tests
-- [ ] 4.4 Restyle the newsletter editor page and the sortable posts (`Newsletter.vue`, `SortableItems.vue`, `SortableItem.vue`) keeping the drag, keyboard, undo and save behavior; verify that `sortable` and `sortableItems` tests pass unchanged and a browser drag, a keyboard move and an undo work in both themes
-- [ ] 4.5 Phase 4 acceptance: verify the share list and the newsletter editor browser runs at 1280 and 390 px in both themes show no unmigrated colours (the allow-list no longer lists these screens), and `npx vitest run` and `php artisan test` pass
+- [x] 4.1 Restyle the share list entries, counts, back link, and the starred and shared states on the tokens and Lucide icons; verify with the share tests unchanged and a browser run of adding, removing and editing entries
+- [x] 4.2 Restyle the AI share text panels (per network text, edit, regenerate, status and error messages, the enhance control) with the shared panel, form and button components; verify that the existing shared-state and share-target tests pass unchanged and a browser run of editing a draft and seeing a failed generation
+- [x] 4.3 Restyle dialogs, menus and inline confirmations (`InlineConfirm` and its uses) with focus handling intact; verify that Escape and focus return work in the browser and with component tests
+- [x] 4.4 Restyle the newsletter editor page and the sortable posts (`Newsletter.vue`, `SortableItems.vue`, `SortableItem.vue`) keeping the drag, keyboard, undo and save behavior; verify that `sortable` and `sortableItems` tests pass unchanged and a browser drag, a keyboard move and an undo work in both themes
+- [x] 4.5 Phase 4 acceptance: verify the share list and the newsletter editor browser runs at 1280 and 390 px in both themes show no unmigrated colours (the allow-list no longer lists these screens), and `npx vitest run` and `php artisan test` pass
 
 ## 5. Settings and secondary screens
 
-- [ ] 5.1 Restyle every settings menu (General, Feeds, Social Media, AI with the MCP block, Digest, Newsletter, Plan, Account) on shared form components with the secondary navigation inside the content; verify that the settings, account, billing, digest, mcp and newsletter-settings tests pass unchanged and a browser run saves a setting in each menu
-- [ ] 5.2 Restyle the admin page (`Admin.vue`) and the plan, error and email-link pages (`PlanRequired.vue`, `Error.vue`, `EmailLink.vue`); verify with the admin and billing tests unchanged and a browser run in both themes
-- [ ] 5.3 Restyle the login page with the logo, name and tagline, and keep the OIDC and local sign-in behavior; verify with the authentication tests unchanged and a browser run of sign-in and sign-out in both themes
-- [ ] 5.4 Apply the tokens and fonts to the public newsletter layout and pages without adding any script; verify with the public page tests (no `<script>`, escaping, metadata) passing and a browser check of a public overview and edition in both themes
-- [ ] 5.5 Phase 5 acceptance: verify the browser run over every screen at both widths in both themes, the no-hardcoded-colour allow-list has no screen entries except the posts-mobile parts still to do, and all suites pass
+- [x] 5.1 Restyle every settings menu (General, Feeds, Social Media, AI with the MCP block, Digest, Newsletter, Plan, Account) on shared form components with the secondary navigation inside the content; verify that the settings, account, billing, digest, mcp and newsletter-settings tests pass unchanged and a browser run saves a setting in each menu
+- [x] 5.2 Restyle the admin page (`Admin.vue`) and the plan, error and email-link pages (`PlanRequired.vue`, `Error.vue`, `EmailLink.vue`); verify with the admin and billing tests unchanged and a browser run in both themes
+- [x] 5.3 Restyle the login page with the logo, name and tagline, and keep the OIDC and local sign-in behavior; verify with the authentication tests unchanged and a browser run of sign-in and sign-out in both themes
+- [x] 5.4 Apply the tokens and fonts to the public newsletter layout and pages without adding any script; verify with the public page tests (no `<script>`, escaping, metadata) passing and a browser check of a public overview and edition in both themes
+- [x] 5.5 Phase 5 acceptance: verify the browser run over every screen at both widths in both themes, the no-hardcoded-colour allow-list has no screen entries except the posts-mobile parts still to do, and all suites pass
 
 ## 6. Mobile responsiveness
 

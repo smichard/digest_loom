@@ -32,7 +32,7 @@
                 </ol>
                 <div class="flex flex-wrap items-center gap-4">
                     <a :href="`newsletter/editions/${edition.number}/view`" target="_blank" rel="noopener"
-                       class="rounded-sm border-2 px-3 py-1 font-bold text-ink border-control hover:bg-hover ">View Online</a>
+                       class="ui-button">View Online</a>
                 </div>
             </div>
         </div>

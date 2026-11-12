@@ -1,7 +1,7 @@
 <template>
     <div class="min-h-full flex items-center justify-center px-6 py-12 bg-page ">
         <div class="w-full max-w-sm">
-            <h1 class="text-xl font-bold text-ink mb-6">{{ text.title }}</h1>
+            <h1 class="font-heading text-xl font-semibold text-ink mb-6">{{ text.title }}</h1>
 
             <!-- Done: a digest unsubscribe, a newsletter confirmation or a newsletter unsubscribe ends on this page -->
             <template v-if="done">
@@ -21,7 +21,7 @@
                     {{ text.question }} <strong v-if="email || subject" class="break-all text-ink ">{{ email || subject }}</strong>
                 </p>
                 <button type="submit" :disabled="busy"
-                        class="w-full rounded-sm border-2 px-4 py-1 font-bold text-ink border-control hover:bg-hover disabled:opacity-50">
+                        class="ui-button-primary w-full">
                     {{ text.button }}
                 </button>
             </form>
