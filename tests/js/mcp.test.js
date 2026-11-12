@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vitest';
-import {claudeDesktopSnippet, cursorSnippet, maskedToken, planNote} from '../../resources/js/mcp.js';
+import {claudeDesktopSnippet, maskedToken, planNote} from '../../resources/js/mcp.js';
 
 describe('maskedToken', () => {
     test('keeps the prefix and the last four characters', () => {
@@ -22,18 +22,6 @@ describe('claudeDesktopSnippet', () => {
 
         expect(server.env.AUTH_HEADER).toBe('Bearer <your token>');
         expect(server.args).toContain('--allow-http');
-    });
-});
-
-describe('cursorSnippet', () => {
-    test('puts the URL and the bearer header in one entry', () => {
-        expect(JSON.parse(cursorSnippet('https://rss.example/mcp', 'mcp_dl_secret'))).toEqual({
-            mcpServers: {'rss-reader': {url: 'https://rss.example/mcp', headers: {Authorization: 'Bearer mcp_dl_secret'}}},
-        });
-    });
-
-    test('shows a placeholder without a token', () => {
-        expect(cursorSnippet('https://rss.example/mcp', '')).toContain('Bearer <your token>');
     });
 });
 

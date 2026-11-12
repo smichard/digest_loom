@@ -19,12 +19,6 @@ export function claudeDesktopSnippet(url, token) {
     }, null, 2);
 }
 
-export function cursorSnippet(url, token) {
-    return JSON.stringify({
-        mcpServers: {[SERVER_NAME]: {url, headers: {Authorization: `Bearer ${token || PLACEHOLDER}`}}},
-    }, null, 2);
-}
-
 export const EXAMPLE_PROMPTS = [
     'What is new in my feeds today?',
     'Show me what I missed on Friday, only the posts about AI.',

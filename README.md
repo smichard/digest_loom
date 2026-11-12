@@ -57,7 +57,7 @@ The following features are built into the application:
 - Starred / read-later posts, stored on the server per user and shared by all of that user's devices. They survive old posts being pruned.
 - RSS feed of each user's starred posts at a personal `/favorites?token=…` URL (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
 - Share list for starred posts with AI-drafted, editable posts for Bluesky, LinkedIn, Mastodon and Threads (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
-- MCP server: ask Claude, Cursor or another MCP client about your feeds, search, star posts and manage the share list and digests with a personal token (see [MCP Server](#mcp-server)).
+- MCP server: ask Claude or any other MCP client about your feeds, search, star posts and manage the share list and digests with a personal token (see [MCP Server](#mcp-server)).
 - Optional newsletter: bundle share list posts into numbered editions with your own text and template, and send them to recipients who confirmed by email (see [Newsletter](#newsletter)).
 - Ready-to-use docker image.
 - Mobile screen compatible.
@@ -694,7 +694,7 @@ The left pane lists the menus and the right side shows the selected one.
   - Mastodon instance: shown while `Mastodon` is ticked. Enter only the address of your instance, such as `https://mastodon.social`; the app adds the share path itself. Only `https://` addresses without a path are accepted.
   - Instructions: one tab per ticked network with the instructions (system prompt) for that network's posts. The LinkedIn default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The Bluesky, Mastodon and Threads defaults follow the same rules with that network's length limit, link included: 300 characters for Bluesky, 500 for Mastodon and Threads. The post details are sent with the labels of the "Input" section. "Use default" goes back to the tab's default. Instructions saved before there were several networks are the LinkedIn instructions, and the instructions of an unticked network are kept.
 - **AI** (`/settings/ai`), below Social Media and on every plan: the [MCP connection](#mcp-server) first, then the AI provider that drafts the posts in the [share list](#share-list) and the summary of a [digest](#email-digest).
-  - MCP: the server URL, your personal token, a switch for your own MCP access, Regenerate token, snippets for Claude Desktop and Cursor with the real URL, and example prompts. It is not shown when the operator turned MCP off with `MCP_ENABLED=false`. See [MCP Server](#mcp-server).
+  - MCP: the server URL, your personal token, a switch for your own MCP access, Regenerate token, a Claude Desktop snippet with the real URL, and example prompts. It is not shown when the operator turned MCP off with `MCP_ENABLED=false`. See [MCP Server](#mcp-server).
   - Provider: `OpenAI`, `Anthropic`, `OpenRouter` or `OpenAI compatible`. The first three use their official API endpoint (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://openrouter.ai/api/v1`). For `OpenAI compatible`, enter the base URL of any API that speaks the OpenAI chat completions format, for example `http://ollama:11434/v1`. Such an endpoint may run without a key. An endpoint on a private address, such as a local Ollama, must be listed in `FETCH_ALLOWED_HOSTS` (for example `FETCH_ALLOWED_HOSTS=ollama:11434`, see [Outbound Requests](#outbound-requests)).
   - Model: the model name sent to the provider, for example `gpt-5-mini` or `claude-sonnet-5-5`.
   - API key: stored encrypted in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key". The key is bound to the endpoint it was saved for: changing the provider or endpoint removes the saved key unless a new one is entered in the same save, and the menu warns about this before saving. Requests to the provider don't follow redirects, so an endpoint can't pass the key on to another host; a redirect shows up as a provider error.
@@ -797,7 +797,7 @@ Generation runs in the queue worker, which the Docker image starts automatically
 
 ## MCP Server
 
-An MCP server lets an AI assistant such as Claude or Cursor work with your feeds: ask "what is new today?", search, star posts, fill the [share list](#share-list) or set up a [digest](#email-digest), without opening the app. It is included on every plan and follows the same rules and limits as the web interface, so a user on a plan without the share list or digests meets the same upgrade message there.
+An MCP server lets an AI assistant such as Claude or any other MCP client work with your feeds: ask "what is new today?", search, star posts, fill the [share list](#share-list) or set up a [digest](#email-digest), without opening the app. It is included on every plan and follows the same rules and limits as the web interface, so a user on a plan without the share list or digests meets the same upgrade message there.
 
 - **Endpoint:** `<APP_URL>/mcp`, the MCP Streamable HTTP transport (POST only). It does not use sessions or cookies: every request carries the personal token as `Authorization: Bearer <token>`.
 - **Token:** every user has one token, created the first time they open Settings → AI. It looks like `mcp_dl_` and 43 random characters, is shown in full once and afterwards only as `mcp_dl_••••` and its last four characters. Only a SHA-256 hash is stored, so a lost token can't be shown again: "Regenerate token" (with a confirmation) replaces it and the old one stops working at once. The menu shows when the token was created and last used. Treat it like a password; it gives access to your feeds, stars, share list and digests, and nothing of other users.
@@ -819,18 +819,7 @@ An MCP server lets an AI assistant such as Claude or Cursor work with your feeds
   }
   ```
 
-  and Cursor takes the URL and header directly in `mcp.json`:
-
-  ```json
-  {
-    "mcpServers": {
-      "rss-reader": {
-        "url": "https://rss.example.com/mcp",
-        "headers": {"Authorization": "Bearer <your token>"}
-      }
-    }
-  }
-  ```
+  Other MCP clients take the URL and the `Authorization` header directly.
 
   Over plain `http://` (a local test) `mcp-remote` needs `--allow-http`, which the menu adds.
 - **Tools:** thirteen, all listed for every plan. Posts are identified by the IDs the tools return; days such as "yesterday" or "last friday" are read in the account's time zone (Settings → Account).

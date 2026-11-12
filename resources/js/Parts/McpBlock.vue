@@ -1,9 +1,9 @@
 <template>
     <section class="max-w-2xl space-y-4 pb-8" aria-labelledby="mcp-heading">
         <div>
-            <h2 id="mcp-heading" class="font-bold ">Connect an AI assistant (MCP)</h2>
+            <h2 id="mcp-heading" class="text-lg font-bold ">Connect an AI assistant - MCP</h2>
             <p class="text-sm text-muted ">
-                Ask Claude, Cursor or another MCP client about your feeds: what is new, search, star posts, fill the share list.
+                Ask Claude or any other MCP client about your feeds: what is new, search, star posts, fill the share list.
                 The assistant sees only your own feeds and uses your plan's limits.
             </p>
         </div>
@@ -65,7 +65,7 @@
 <script>
     import {Link, router} from '@inertiajs/vue3';
     import {NOT_SAVED, requestJson} from '../http.js';
-    import {claudeDesktopSnippet, cursorSnippet, EXAMPLE_PROMPTS, maskedToken, planNote} from '../mcp.js';
+    import {claudeDesktopSnippet, EXAMPLE_PROMPTS, maskedToken, planNote} from '../mcp.js';
     import InlineConfirm from './InlineConfirm.vue';
 
     export default {
@@ -95,7 +95,6 @@
             snippets() {
                 return [
                     {label: 'Claude Desktop', text: claudeDesktopSnippet(this.mcp.url, this.revealed)},
-                    {label: 'Cursor', text: cursorSnippet(this.mcp.url, this.revealed)},
                 ];
             },
         },

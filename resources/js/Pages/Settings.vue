@@ -198,8 +198,11 @@
                 </div>
             </form>
             <McpBlock v-if="section === 'ai' && mcp" :mcp="mcp"/>
-            <form v-if="section === 'ai'" class="max-w-2xl space-y-8 pb-8" novalidate @submit.prevent="saveAi">
-                <p class="text-sm text-muted ">The provider, model and API key that write the share list texts and the digest summary.</p>
+            <form v-if="section === 'ai'" class="max-w-2xl space-y-8 pb-8" :class="{'border-t border-line pt-8': mcp}" aria-labelledby="ai-provider-heading" novalidate @submit.prevent="saveAi">
+                <div>
+                    <h2 id="ai-provider-heading" class="text-lg font-bold mb-1 ">Set up AI provider</h2>
+                    <p class="text-sm text-muted ">The provider, model and API key that write the share list texts and the digest summary.</p>
+                </div>
                 <p v-if="ai.upgrade" class="rounded-sm border border-control px-3 py-2 text-sm text-ink ">
                     {{ ai.upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
                 </p>
