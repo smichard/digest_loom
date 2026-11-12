@@ -18,7 +18,11 @@ variables:
   IMAGE: europe-west3-docker.pkg.dev/digest-loom/rss/rss-feed:$CI_COMMIT_SHORT_SHA
 
 # A pipeline for every merge request and every branch push, without a second one for a branch that has a merge request
+# A new push cancels the older pipeline of the same ref while it only runs interruptible jobs. The deploy jobs are not
+# interruptible, so a pipeline that has reached the deploy stage is never cancelled half way.
 workflow:
+  auto_cancel:
+    on_new_commit: interruptible
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
@@ -34,6 +38,7 @@ workflow:
 # GD, which the newsletter header image code needs). Composer and npm downloads are cached between pipelines.
 .php:
   stage: test
+  interruptible: true
   image: alpine:3.24
   variables:
     COMPOSER_CACHE_DIR: $CI_PROJECT_DIR/.cache/composer
@@ -55,6 +60,7 @@ workflow:
 
 vitest:
   stage: test
+  interruptible: true
   image: node:24
   cache:
     key: npm-$CI_COMMIT_REF_SLUG
@@ -100,6 +106,7 @@ phpstan:
 
 build:
   stage: build
+  interruptible: true
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
   image: docker:27
