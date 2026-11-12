@@ -14,7 +14,7 @@ final class DarkBackgroundConfigTest extends TestCase
     use RefreshDatabase;
     use GeneratesTestData;
 
-    private const DARK_BG_CLASS = 'class="h-full dark:bg-dark-page"';
+    private const DARK_BG_CLASS = 'class="h-full bg-page"';
 
     protected function setUp(): void
     {
