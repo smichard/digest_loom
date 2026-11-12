@@ -6,7 +6,9 @@
 
     <title>Checkout – {{ config('app.name') }}</title>
     <base href="{{ asset('') }}">
-    <link rel="icon" type="image/png" sizes="32x32" href="icons/rss-32.png">
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+    <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     {{-- Only this page loads Paddle.js; Caddy sets a Content Security Policy that allows it for this path only --}}
     <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>

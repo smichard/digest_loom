@@ -1,0 +1,150 @@
+/*
+  Digest Loom design tokens. The palette values come from the brand asset kit
+  (styles/digest-loom-tokens.css); the structure is adapted for this application:
+
+  1. --dl-light-* and --dl-dark-* hold the two palettes, each value once.
+  2. --dl-* are the semantic tokens the components use. They point at the light palette on :root and at
+     the dark palette under data-theme=dark, and under data-theme=system with a dark browser preference.
+  3. @theme inline exposes them to Tailwind (bg-page, text-ink, border-line, ring-accent, ...).
+
+  A configured dark background (APP_DARK_BACKGROUND, or the settings page) arrives as data-dark-bg and
+  --app-dark-bg on <html>; the dark page token becomes that colour and the other dark shades are mixed
+  from it. The custom stylesheet is loaded after this file, so an operator can still override any token.
+*/
+:root {
+  --dl-light-bg: #F7F7F2;
+  --dl-light-surface: #FFFFFF;
+  --dl-light-text: #192B30;
+  /* The kit's #667578 reaches only 4.46:1 on the page and 4.32:1 on hover surfaces; this keeps AA. */
+  --dl-light-muted: #627175;
+  --dl-light-primary: #167D80;
+  --dl-light-primary-contrast: #FFFFFF;
+  /* Accent for text on the accent background; the kit accent reaches only 4.23:1 there. */
+  --dl-light-accent-text: #12706F;
+  --dl-light-accent-soft: #E0F2EF;
+  --dl-light-border: #DDE5E2;
+  /* Boundary of an input or other control (3:1); --dl-*-border is for dividers only. */
+  --dl-light-control: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 50%);
+  --dl-light-hover: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 5%);
+  --dl-light-raised: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 9%);
+  --dl-light-deep: color-mix(in oklab, var(--dl-light-surface), var(--dl-light-text) 14%);
+
+  --dl-dark-bg: #101B20;
+  --dl-dark-surface: #1C2B31;
+  --dl-dark-text: #EDF4F1;
+  --dl-dark-muted: #A2B4B6;
+  --dl-dark-primary: #71D2C7;
+  --dl-dark-primary-contrast: #101B20;
+  --dl-dark-accent-text: var(--dl-dark-primary);
+  --dl-dark-accent-soft: #244B4B;
+  --dl-dark-border: #34474C;
+  --dl-dark-control: color-mix(in oklab, var(--dl-dark-surface), white 50%);
+  --dl-dark-hover: color-mix(in oklab, var(--dl-dark-bg), white 14%);
+  --dl-dark-raised: color-mix(in oklab, var(--dl-dark-bg), white 21%);
+  --dl-dark-deep: color-mix(in oklab, var(--dl-dark-bg), black 38%);
+
+  /* Lucide icons: one size and stroke unless a component sets its own (see svg.lucide in app.css). */
+  --dl-icon-size: 1.25rem;
+  --dl-icon-stroke: 1.75;
+
+  --dl-radius-card: 12px;
+  --dl-radius-button: 8px;
+}
+
+/*
+  The configured dark background replaces the dark page and derives the other dark shades from it.
+  A mid-tone colour such as #006b6b leaves the palette's muted text and accent too dim, so here they are
+  raised to the primary text colour and a lighter accent, so they keep AA on the page and the derived shades.
+*/
+:root[data-dark-bg] {
+  --dl-dark-bg: var(--app-dark-bg);
+  --dl-dark-surface: color-mix(in oklab, var(--app-dark-bg), white 9%);
+  --dl-dark-border: color-mix(in oklab, var(--app-dark-bg), white 30%);
+  --dl-dark-control: color-mix(in oklab, var(--dl-dark-surface), white 85%);
+  --dl-dark-hover: color-mix(in oklab, var(--app-dark-bg), white 8%);
+  --dl-dark-muted: var(--dl-dark-text);
+  --dl-dark-accent-text: color-mix(in oklab, var(--dl-dark-primary), white 75%);
+}
+
+:root, :root[data-theme="light"] {
+  --dl-bg: var(--dl-light-bg);
+  --dl-surface: var(--dl-light-surface);
+  --dl-text: var(--dl-light-text);
+  --dl-muted: var(--dl-light-muted);
+  --dl-primary: var(--dl-light-primary);
+  --dl-primary-contrast: var(--dl-light-primary-contrast);
+  --dl-accent-soft: var(--dl-light-accent-soft);
+  --dl-border: var(--dl-light-border);
+  --dl-control: var(--dl-light-control);
+  --dl-accent-text: var(--dl-light-accent-text);
+  --dl-hover: var(--dl-light-hover);
+  --dl-raised: var(--dl-light-raised);
+  --dl-deep: var(--dl-light-deep);
+  --dl-ring: var(--dl-light-accent-text);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --dl-bg: var(--dl-dark-bg);
+  --dl-surface: var(--dl-dark-surface);
+  --dl-text: var(--dl-dark-text);
+  --dl-muted: var(--dl-dark-muted);
+  --dl-primary: var(--dl-dark-primary);
+  --dl-primary-contrast: var(--dl-dark-primary-contrast);
+  --dl-accent-soft: var(--dl-dark-accent-soft);
+  --dl-border: var(--dl-dark-border);
+  --dl-control: var(--dl-dark-control);
+  --dl-accent-text: var(--dl-dark-accent-text);
+  --dl-hover: var(--dl-dark-hover);
+  --dl-raised: var(--dl-dark-raised);
+  --dl-deep: var(--dl-dark-deep);
+  --dl-ring: var(--dl-dark-accent-text);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --dl-bg: var(--dl-dark-bg);
+    --dl-surface: var(--dl-dark-surface);
+    --dl-text: var(--dl-dark-text);
+    --dl-muted: var(--dl-dark-muted);
+    --dl-primary: var(--dl-dark-primary);
+    --dl-primary-contrast: var(--dl-dark-primary-contrast);
+    --dl-accent-soft: var(--dl-dark-accent-soft);
+    --dl-border: var(--dl-dark-border);
+    --dl-control: var(--dl-dark-control);
+    --dl-accent-text: var(--dl-dark-accent-text);
+    --dl-hover: var(--dl-dark-hover);
+    --dl-raised: var(--dl-dark-raised);
+    --dl-deep: var(--dl-dark-deep);
+    --dl-ring: var(--dl-dark-accent-text);
+    color-scheme: dark;
+  }
+}
+
+/* Kit names (bg-dl-bg, text-dl-muted, ...) and the semantic names the application uses. */
+@theme inline {
+  --color-dl-bg: var(--dl-bg);
+  --color-dl-surface: var(--dl-surface);
+  --color-dl-text: var(--dl-text);
+  --color-dl-muted: var(--dl-muted);
+  --color-dl-primary: var(--dl-primary);
+  --color-dl-accent-soft: var(--dl-accent-soft);
+  --color-dl-border: var(--dl-border);
+
+  --color-page: var(--dl-bg);
+  --color-surface: var(--dl-surface);
+  --color-ink: var(--dl-text);
+  --color-muted: var(--dl-muted);
+  --color-accent: var(--dl-primary);
+  --color-accent-contrast: var(--dl-primary-contrast);
+  --color-accent-soft: var(--dl-accent-soft);
+  --color-accent-text: var(--dl-accent-text);
+  --color-line: var(--dl-border);
+  --color-control: var(--dl-control);
+  --color-hover: var(--dl-hover);
+  --color-raised: var(--dl-raised);
+  --color-deep: var(--dl-deep);
+  --color-ring: var(--dl-ring);
+
+  --radius-card: var(--dl-radius-card);
+  --radius-button: var(--dl-radius-button);
+}

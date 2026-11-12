@@ -17,11 +17,9 @@
 }
 
 /*
-  Dark theme palette, used as dark:bg-dark-page, dark:bg-dark-surface etc.
-  By default these are the Tailwind grays the UI always used. When
-  APP_DARK_BACKGROUND is set, <html> carries data-dark-bg and --app-dark-bg,
-  and the other shades are mixed from that colour with the same lightness
-  steps as gray 950/900/800/700/600.
+  Dark theme palette, used as dark:bg-dark-page, dark:bg-dark-surface etc. These legacy names are a
+  bridge to the Digest Loom dark tokens (digest-loom-tokens.css), which also derive the shades of a
+  configured dark background (data-dark-bg). Screens migrate to the semantic tokens phase by phase.
 */
 @theme inline {
   --color-dark-page: var(--app-dark-page);
@@ -32,19 +30,11 @@
 }
 
 :root {
-  --app-dark-page: var(--color-gray-900);
-  --app-dark-surface: var(--color-gray-800);
-  --app-dark-raised: var(--color-gray-700);
-  --app-dark-line: var(--color-gray-600);
-  --app-dark-deep: var(--color-gray-950);
-}
-
-:root[data-dark-bg] {
-  --app-dark-page: var(--app-dark-bg);
-  --app-dark-surface: color-mix(in oklab, var(--app-dark-bg), white 9%);
-  --app-dark-raised: color-mix(in oklab, var(--app-dark-bg), white 21%);
-  --app-dark-line: color-mix(in oklab, var(--app-dark-bg), white 30%);
-  --app-dark-deep: color-mix(in oklab, var(--app-dark-bg), black 38%);
+  --app-dark-page: var(--dl-dark-bg);
+  --app-dark-surface: var(--dl-dark-surface);
+  --app-dark-raised: var(--dl-dark-raised);
+  --app-dark-line: var(--dl-dark-border);
+  --app-dark-deep: var(--dl-dark-deep);
 }
 
 /*
@@ -62,6 +52,13 @@
   ::backdrop,
   ::file-selector-button {
     border-color: var(--color-gray-200, currentColor);
+  }
+
+  /* Lucide icons (lucide-vue-next) render aria-hidden by default; a labelled control names itself. */
+  svg.lucide {
+    width: var(--dl-icon-size);
+    height: var(--dl-icon-size);
+    stroke-width: var(--dl-icon-stroke);
   }
 
   [data-theme=dark] {
@@ -89,7 +86,7 @@
 }
 
 /*
-  Inertia's progress bar (copied from @inertiajs/core, default colour #29d, no spinner).
+  Inertia's progress bar (copied from @inertiajs/core, coloured with the accent token, no spinner).
   Inertia's own <style> element is switched off in app.js because the CSP blocks it.
 */
 #nprogress {
@@ -110,7 +107,7 @@
     display: none;
 }
 #nprogress .bar {
-    background: #29d;
+    background: var(--dl-primary);
     position: fixed;
     z-index: 1031;
     top: 0;
@@ -124,9 +121,10 @@
     right: 0;
     width: 100px;
     height: 100%;
-    box-shadow: 0 0 10px #29d, 0 0 5px #29d;
+    box-shadow: 0 0 10px var(--dl-primary), 0 0 5px var(--dl-primary);
     opacity: 1;
     transform: rotate(3deg) translate(0px, -4px);
 }
 
+@import './digest-loom-tokens.css';
 @import './custom.css';

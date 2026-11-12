@@ -1,0 +1,28 @@
+{
+  "light": {
+    "bg": "#F7F7F2",
+    "surface": "#FFFFFF",
+    "text": "#192B30",
+    "muted": "#667578",
+    "accent": "#167D80",
+    "accent_soft": "#E0F2EF",
+    "border": "#DDE5E2"
+  },
+  "dark": {
+    "bg": "#101B20",
+    "surface": "#1C2B31",
+    "text": "#EDF4F1",
+    "muted": "#A2B4B6",
+    "accent": "#71D2C7",
+    "accent_soft": "#244B4B",
+    "border": "#34474C"
+  },
+  "typography": {
+    "ui": "Inter, Arial, sans-serif",
+    "editorial": "Georgia, serif"
+  },
+  "radius": {
+    "card": "12px",
+    "button": "8px"
+  }
+}

@@ -18,8 +18,21 @@
 
     <title>{{ config('app.name') }}</title>
     <base href="{{ asset('') }}">
-    <link rel="icon" type="image/png" sizes="32x32"  href="icons/rss-32.png">
-    <link rel="icon" type="image/png" sizes="128x128"  href="icons/rss-128.png">
+    <meta name="description" content="Curate what matters.">
+    <meta name="theme-color" content="#167D80">
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+    <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="icons/site.webmanifest">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:title" content="{{ config('app.name') }}">
+    <meta property="og:description" content="Curate what matters.">
+    <meta property="og:image" content="{{ asset('icons/digest-loom-og-light.png') }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ config('app.name') }}">
+    <meta name="twitter:description" content="Curate what matters.">
+    <meta name="twitter:image" content="{{ asset('icons/digest-loom-og-light.png') }}">
     @auth
         <link rel="alternate" type="application/rss+xml" title="{{ config('app.name') }} – Starred" href="{{ url('favorites') . '?' . http_build_query(['token' => auth()->user()->feed_token]) }}">
     @endauth

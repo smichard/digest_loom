@@ -1,0 +1,51 @@
+/* Digest Loom design tokens. Use on <html data-theme="light|dark|system"> */
+:root, :root[data-theme="light"] {
+  --dl-bg: #F7F7F2;
+  --dl-surface: #FFFFFF;
+  --dl-text: #192B30;
+  --dl-muted: #667578;
+  --dl-primary: #167D80;
+  --dl-primary-contrast: #FFFFFF;
+  --dl-accent-soft: #E0F2EF;
+  --dl-border: #DDE5E2;
+  --dl-radius-card: 12px;
+  --dl-radius-button: 8px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --dl-bg: #101B20;
+  --dl-surface: #1C2B31;
+  --dl-text: #EDF4F1;
+  --dl-muted: #A2B4B6;
+  --dl-primary: #71D2C7;
+  --dl-primary-contrast: #101B20;
+  --dl-accent-soft: #244B4B;
+  --dl-border: #34474C;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --dl-bg: #101B20;
+    --dl-surface: #1C2B31;
+    --dl-text: #EDF4F1;
+    --dl-muted: #A2B4B6;
+    --dl-primary: #71D2C7;
+    --dl-primary-contrast: #101B20;
+    --dl-accent-soft: #244B4B;
+    --dl-border: #34474C;
+    color-scheme: dark;
+  }
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] { color-scheme: light; }
+}
+/* Tailwind CSS v4: import this file after @import "tailwindcss". */
+@theme inline {
+  --color-dl-bg: var(--dl-bg);
+  --color-dl-surface: var(--dl-surface);
+  --color-dl-text: var(--dl-text);
+  --color-dl-muted: var(--dl-muted);
+  --color-dl-primary: var(--dl-primary);
+  --color-dl-accent-soft: var(--dl-accent-soft);
+  --color-dl-border: var(--dl-border);
+}
