@@ -1,14 +1,5 @@
 <template>
     <AppShell content-relative current="settings" :title="`Admin / ${currentLabel}`">
-        <template #sidebar>
-            <div class="md:max-w-xs w-full">
-                <div class="mt-6 mb-6 md:mb-8">
-                    <Link href="settings" class="touch font-bold text-ink ">&laquo; Settings</Link>
-                </div>
-
-            </div>
-        </template>
-
         <div class="md:flex md:gap-10">
             <SubNav label="Admin menu" :items="menu.map(item => ({key: item.tab, label: item.label, href: item.href}))" :current="tab" class="mb-6" />
             <div class="min-w-0 flex-1">

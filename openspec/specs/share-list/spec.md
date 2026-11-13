@@ -36,7 +36,7 @@ A share list entry SHALL keep its own copy of the post's title, description, fee
 - **THEN** it is still listed in the share view with its thumbnail and text
 
 ### Requirement: Share view at /share
-The application SHALL serve the share view at `/share` in the posts views' two-pane layout, also under a proxy sub-path. Each entry SHALL be shown as the list view shows a post, most recently added first. Next to it (below it on narrow screens) SHALL be one tab per selected network, in alphabetical order, each holding that network's text in an editable text box. A `« Back` link in the left pane SHALL return to the starred view when the view was opened from there, and to the home page otherwise.
+The application SHALL serve the share view at `/share` in the posts views' two-pane layout, also under a proxy sub-path. Each entry SHALL be shown as the list view shows a post, most recently added first. Next to it (below it on narrow screens) SHALL be one tab per selected network, in alphabetical order, each holding that network's text in an editable text box. The left pane SHALL NOT show a `« Back` link; the main navigation leads to the other views.
 
 #### Scenario: Open the share view
 - **WHEN** a reader opens `/share` with two posts in the share list
@@ -51,12 +51,12 @@ The application SHALL serve the share view at `/share` in the posts views' two-p
 - **THEN** the entry shows no Threads tab, and the Threads text is shown again once Threads is selected again
 
 #### Scenario: Back to the starred view
-- **WHEN** a reader opens the share view from the starred view's sidebar and clicks `« Back`
-- **THEN** the starred view opens
+- **WHEN** a reader opens the share view from the starred view's sidebar
+- **THEN** no `« Back` link is shown in the left pane
 
 #### Scenario: Back to the home page
-- **WHEN** a reader opens the share view from the home page's sidebar, or directly at `/share`, and clicks `« Back`
-- **THEN** the home page opens
+- **WHEN** a reader opens the share view from the home page's sidebar, or directly at `/share`
+- **THEN** no `« Back` link is shown in the left pane
 
 #### Scenario: Empty share list
 - **WHEN** a reader opens `/share` and the share list is empty

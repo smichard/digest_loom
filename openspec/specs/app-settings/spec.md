@@ -6,7 +6,7 @@ Lets an operator change how the installation looks and behaves from a settings p
 ## Requirements
 
 ### Requirement: Settings page at /settings
-The application SHALL serve a settings page at `/settings`. Its layout SHALL match the list, card, compact and grid views. A left pane holds a menu. The content of the selected menu is shown to the right of it, or below the menu on narrow screens. The page SHALL offer the menus `General` and `Feeds`, with `General` selected on first open. The page SHALL work under a proxy sub-path like the other pages.
+The application SHALL serve a settings page at `/settings`. Its layout SHALL match the list, card, compact and grid views. A left pane holds a menu. The content of the selected menu is shown to the right of it, or below the menu on narrow screens. The page SHALL offer the menus `General` and `Feeds`, with `General` selected on first open. The page SHALL work under a proxy sub-path like the other pages. The page SHALL NOT show a `« Back` link; the main navigation leads back to the posts.
 
 #### Scenario: Open settings
 - **WHEN** a reader opens `/settings`
@@ -18,7 +18,7 @@ The application SHALL serve a settings page at `/settings`. Its layout SHALL mat
 
 #### Scenario: Back to the posts
 - **WHEN** a reader is on the settings page
-- **THEN** a link in the left pane leads back to the posts home page
+- **THEN** no `« Back` link is shown, and the `Posts` item of the main navigation leads to the posts home page
 
 ### Requirement: Settings page is reachable from the posts views
 The navigation of the list, card, compact and grid views (the sidebar on desktop, the bottom bar on a phone) and the flip view drawer SHALL each contain a link to the settings page.

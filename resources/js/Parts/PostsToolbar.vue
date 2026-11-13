@@ -28,7 +28,9 @@ function submitSearch() {
     router.visit(pagePath(), {data: listingData({query: query.value, since: props.since})});
 }
 
-const filtered = () => props.search || props.tag || props.feed || props.page !== 1;
+// The main navigation leaves a tag page or a search result, so only a feed page or a later page keeps the
+// « Back link; a feed page that is searched keeps it too, since the feed alone sets it.
+const filtered = () => props.feed || props.page !== 1;
 </script>
 
 <template>

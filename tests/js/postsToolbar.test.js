@@ -27,19 +27,20 @@ function backLink(wrapper) {
 afterEach(() => mounted.splice(0).forEach(wrapper => wrapper.unmount()));
 
 describe('PostsToolbar', () => {
-    test('shows no back link for the time filter alone or the starred view', () => {
+    test('shows no back link for a time filter, the starred view, a tag page or a search', () => {
         expect(backLink(toolbar({since: '24h'}))).toBeUndefined();
         expect(backLink(toolbar({starred: true}))).toBeUndefined();
+        expect(backLink(toolbar({tag: 'Ecosystem'}))).toBeUndefined();
+        expect(backLink(toolbar({tag: 'Ecosystem', since: '7d'}))).toBeUndefined();
+        expect(backLink(toolbar({search: 'quasar'}))).toBeUndefined();
     });
 
-    test('shows the back link for search, tags, feeds and later pages', () => {
-        expect(backLink(toolbar({search: 'quasar'}))).toBeDefined();
-        expect(backLink(toolbar({tag: 'Ecosystem'}))).toBeDefined();
+    test('shows the back link for feed pages and later pages', () => {
         expect(backLink(toolbar({feed: 'https://example.com/feed.xml'}))).toBeDefined();
         expect(backLink(toolbar({page: 2}))).toBeDefined();
     });
 
-    test('shows the back link on a tag page with a time filter', () => {
-        expect(backLink(toolbar({tag: 'Ecosystem', since: '7d'}))).toBeDefined();
+    test('shows the back link on a feed page that is searched', () => {
+        expect(backLink(toolbar({feed: 'https://example.com/feed.xml', search: 'quasar'}))).toBeDefined();
     });
 });

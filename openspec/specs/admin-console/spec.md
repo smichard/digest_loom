@@ -137,3 +137,10 @@ The console SHALL NOT offer to restore a backup. The `Backups` tab SHALL show th
 #### Scenario: No restore
 - **WHEN** an admin opens the `Backups` tab
 - **THEN** there is no restore action, and the tab names the restore command
+
+### Requirement: No link back to the settings
+The admin console SHALL NOT show a `« Settings` link in its left pane; the main navigation leads to the settings.
+
+#### Scenario: Open the console
+- **WHEN** an admin opens `/admin`
+- **THEN** the left pane shows no `« Settings` link, and the `Settings` item of the main navigation leads to the settings page
