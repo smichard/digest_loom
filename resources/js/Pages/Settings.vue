@@ -10,7 +10,7 @@
                     <legend class="font-bold mb-2 ">Theme</legend>
                     <div class="flex border rounded-sm border-control divide-x divide-line text-sm text-muted ">
                         <label v-for="option in themeOptions" :key="option.value"
-                               class="flex-1 text-center px-2 py-1 cursor-pointer hover:text-ink has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                               class="flex-1 text-center justify-center px-2 py-1 cursor-pointer hover:text-ink has-focus-visible:ring-2 has-focus-visible:ring-ring"
                                :class="{'bg-raised text-ink font-bold ': option.value === form.theme}">
                             <input type="radio" name="theme" class="sr-only" :value="option.value" v-model="form.theme">
                             {{ option.label }}

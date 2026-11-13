@@ -37,7 +37,7 @@ The navigation of the list, card, compact and grid views (the sidebar on desktop
 
 ### Requirement: General settings offer theme, dark background and auto-advance
 The General menu SHALL offer these settings, each showing its current effective value:
-- The theme, as a choice of `System`, `Light` and `Dark`.
+- The theme, as a choice of `System`, `Light` and `Dark`. Each option's label SHALL be centred, horizontally and vertically, inside its box at every screen width.
 - The dark background colour, as a colour picker plus an option to use the default.
 - Auto-advance on or off.
 - The auto-advance interval, as a choice of 10 s, 15 s, 30 s, 45 s, 1 min and 2 min, with 30 s as the default.
@@ -49,6 +49,10 @@ The General menu SHALL offer these settings, each showing its current effective 
 #### Scenario: Interval choices
 - **WHEN** a reader opens the interval choice
 - **THEN** exactly the options 10 s, 15 s, 30 s, 45 s, 1 min and 2 min are offered
+
+#### Scenario: Theme labels centred on a phone
+- **WHEN** a reader opens the General menu at phone width
+- **THEN** the labels `System`, `Light` and `Dark` are each centred inside their box
 
 ### Requirement: General settings are saved on the server
 Saving the General menu SHALL store the values on the server and apply them to every page and every device from the next page load. The settings page itself SHALL show the new theme and background right after saving. The server SHALL reject values outside the offered choices, or a colour that is not `#rgb` or `#rrggbb`, and keep the previous values. Choosing the default dark background SHALL remove the saved colour.
