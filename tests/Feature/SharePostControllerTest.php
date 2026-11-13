@@ -434,6 +434,39 @@ final class SharePostControllerTest extends TestCase
         Queue::assertPushed(fn (GenerateShareTextJob $job) => $job->shareTextId === $text->id);
     }
 
+    public function test_adding_with_generation_off_creates_the_entry_only(): void
+    {
+        config(['limits.ai_generations_per_day' => 5]);
+        (new AppSettings($this->user))->save(['share_generate_on_add' => '0']);
+        $this->selectNetworks('bluesky', 'linkedin');
+        $this->star(1);
+
+        $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
+
+        $this->assertEquals('Post 1', SharedPost::query()->sole()->title);
+        $this->assertEquals(0, ShareText::query()->count());
+        Queue::assertNothingPushed();
+        $this->assertEquals(5, RateLimiter::remaining('ai-gen:' . $this->user->id, 5));
+    }
+
+    public function test_generating_one_network_on_an_entry_added_with_generation_off(): void
+    {
+        config(['limits.ai_generations_per_day' => 5]);
+        (new AppSettings($this->user))->save(['share_generate_on_add' => '0']);
+        $this->selectNetworks('bluesky', 'linkedin', 'threads');
+        $this->star(1);
+        $this->postJson('/share', ['url' => 'https://example.com/1'])->assertNoContent();
+
+        $this->postJson('/share/retry', ['url' => 'https://example.com/1', 'network' => 'linkedin'])->assertNoContent();
+
+        $this->assertEquals(ShareText::PENDING, $this->text(1)->status);
+        $this->assertEquals(1, ShareText::query()->count());
+        $this->assertNull($this->text(1, 'bluesky'));
+        $this->assertNull($this->text(1, 'threads'));
+        Queue::assertPushed(GenerateShareTextJob::class, 1);
+        $this->assertEquals(4, RateLimiter::remaining('ai-gen:' . $this->user->id, 5));
+    }
+
     public function test_generate_is_refused_for_a_network_that_is_not_selected(): void
     {
         $this->share(1);

@@ -22,7 +22,7 @@ class SharedPosts
     }
 
     /**
-     * Add one of the user's starred posts and start generating a text for each selected network.
+     * Add one of the user's starred posts and start generating a text for each selected network, unless that is switched off.
      * The post details are copied from the star, so the entry outlives unstarring.
      * @throws QuotaExceeded
      */
@@ -50,6 +50,11 @@ class SharedPosts
             'feeds' => $starred->feeds,
             'shared_at' => time(),
         ]);
+
+        // Without generation on add a missing text is the "not generated yet" state, generated later on request
+        if (!$settings->generateOnAdd()) {
+            return AddResult::Added;
+        }
 
         // Each text is one generation. Over the limit, or on a plan without AI, a text is still added, as failed with
         // the reason and a Retry button

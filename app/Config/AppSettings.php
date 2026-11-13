@@ -322,6 +322,14 @@ class AppSettings
     }
 
     /**
+     * Whether texts are generated when a post is added to the share list. On unless saved as off.
+     */
+    public function generateOnAdd(): bool
+    {
+        return $this->saved('share_generate_on_add') !== '0';
+    }
+
+    /**
      * The Mastodon instance as "https://host[:port]", or '' when none is saved.
      */
     public function mastodonInstance(): string

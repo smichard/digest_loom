@@ -84,6 +84,7 @@ class SettingsController extends Controller
             'social' => [
                 'networks' => Network::options(),
                 'share_networks' => array_map(fn (Network $network) => $network->value, $settings->shareNetworks()),
+                'generate_on_add' => $settings->generateOnAdd(),
                 'mastodon_instance' => $settings->mastodonInstance(),
                 'system_prompts' => $this->networkMap(fn (Network $network) => $settings->aiSystemPrompt($network)),
                 'default_system_prompts' => $this->networkMap(fn (Network $network) => $network->defaultPrompt()),
@@ -160,7 +161,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * Save the share networks, the Mastodon instance and the instructions per network.
+     * Save the share networks, whether texts are generated on add, the Mastodon instance and the instructions per network.
      * A prompt equal to the default is not saved, so a later change of the default applies.
      * Prompts of networks that aren't sent are kept, so a deselected network keeps its instructions.
      */
@@ -169,6 +170,7 @@ class SettingsController extends Controller
         $data = $request->validate([
             'networks' => ['sometimes', 'array', 'min:1'],
             'networks.*' => ['string', Rule::enum(Network::class)],
+            'generate_on_add' => ['sometimes', 'boolean'],
             'mastodon_instance' => ['nullable', 'string', 'max:300'],
             'system_prompts' => ['nullable', 'array:' . implode(',', array_column(Network::cases(), 'value'))],
             'system_prompts.*' => ['nullable', 'string', 'max:10000'],
@@ -193,6 +195,10 @@ class SettingsController extends Controller
         $values = [
             'share_networks' => implode(',', array_map(fn (Network $network) => $network->value, $networks)),
         ];
+        // Without "generate_on_add" the saved value is kept
+        if (isset($data['generate_on_add'])) {
+            $values['share_generate_on_add'] = $data['generate_on_add'] ? '1' : '0';
+        }
         if ($mastodonInstance !== null) {
             $values['mastodon_instance'] = $mastodonInstance;
         }

@@ -2,9 +2,9 @@
 
 ## 1. Setting and generation on add
 
-- [ ] 1.1 Add the `share_generate_on_add` setting to `AppSettings` (on by default), expose it as `social.generate_on_add` and save it in `updateSocial`, keeping the saved value when it is not sent; verify with Feature tests in `AppSettingsTest` and `SettingsControllerTest` (default on, save off, per user, absent field keeps value)
-- [ ] 1.2 Skip text creation and generation in `SharedPosts::add` when the setting is off; verify with `SharePostControllerTest` (entry added, no `ShareText` rows, no job dispatched, no generation counted; on-state tests unchanged)
-- [ ] 1.3 Verify `POST /share/retry` generates a single network's missing text on an entry added with the toggle off and leaves the other networks missing; add the Feature test
+- [x] 1.1 Add the `share_generate_on_add` setting to `AppSettings` (on by default), expose it as `social.generate_on_add` and save it in `updateSocial`, keeping the saved value when it is not sent; verify with Feature tests in `AppSettingsTest` and `SettingsControllerTest` (default on, save off, per user, absent field keeps value)
+- [x] 1.2 Skip text creation and generation in `SharedPosts::add` when the setting is off; verify with `SharePostControllerTest` (entry added, no `ShareText` rows, no job dispatched, no generation counted; on-state tests unchanged)
+- [x] 1.3 Verify `POST /share/retry` generates a single network's missing text on an entry added with the toggle off and leaves the other networks missing; add the Feature test
 
 ## 2. Settings page
 

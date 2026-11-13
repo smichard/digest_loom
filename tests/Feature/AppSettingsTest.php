@@ -134,6 +134,17 @@ final class AppSettingsTest extends TestCase
         $this->assertEquals([Network::LinkedIn], $this->settings()->shareNetworks());
     }
 
+    public function test_generate_on_add_is_on_unless_saved_off(): void
+    {
+        $this->assertTrue($this->settings()->generateOnAdd());
+
+        $this->settings()->save(['share_generate_on_add' => '0']);
+        $this->assertFalse($this->settings()->generateOnAdd());
+
+        $this->settings()->save(['share_generate_on_add' => '1']);
+        $this->assertTrue($this->settings()->generateOnAdd());
+    }
+
     public function test_network_prompts(): void
     {
         $this->assertEquals([Network::Bluesky, Network::LinkedIn, Network::Mastodon, Network::Threads], Network::cases());

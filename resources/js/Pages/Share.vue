@@ -43,16 +43,10 @@
                             <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
                                     :disabled="entry(post).busy" @click="generate(post, network)">Retry</button>
                         </div>
-                        <div v-else-if="textStatus(post, network) === 'missing'"
-                             class="rounded-sm border border-control px-3 py-2 text-sm text-muted ">
-                            <p>No {{ network.label }} text yet. Generating one counts as one generation.</p>
-                            <button type="button" class="mt-2 font-bold underline hover:no-underline disabled:opacity-50"
-                                    :disabled="entry(post).busy" @click="generate(post, network)">Generate</button>
-                        </div>
                         <textarea v-else :id="textId(post, network)" rows="9"
                                   :value="textStatus(post, network) === 'ready' ? text(post, network).text : ''"
                                   :disabled="textStatus(post, network) !== 'ready'"
-                                  :placeholder="textStatus(post, network) === 'ready' ? '' : 'Generating…'"
+                                  :placeholder="textPlaceholder(post, network)"
                                   class="ui-input w-full text-sm disabled:opacity-60"
                                   @input="edit(post, network, $event.target.value)"
                                   @blur="saveNow(post, network)"></textarea>
@@ -60,17 +54,17 @@
 
                     <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <button v-for="network in networks" :key="network.value" type="button"
-                                :disabled="textStatus(post, network) !== 'ready' || !text(post, network).text.trim()"
-                                class="ui-button"
-                                @click="shareOn(post, network)">Share on {{ network.label }}</button>
+                                :disabled="networkButton(post, network).disabled"
+                                class="ui-button ui-button-fixed"
+                                @click="networkButton(post, network).generate ? generate(post, network) : shareOn(post, network)"><span class="truncate">{{ networkButton(post, network).label }}</span></button>
                         <button v-if="newsletterButton(post)" type="button" :disabled="entry(post).busy || newsletterButton(post).disabled"
-                                class="ui-button"
-                                @click="addToNewsletter(post)">{{ newsletterButton(post).label }}</button>
+                                class="ui-button ui-button-fixed"
+                                @click="addToNewsletter(post)"><span class="truncate">{{ newsletterButton(post).label }}</span></button>
                         <button type="button" :disabled="entry(post).busy"
-                                class="ui-button flex items-center gap-1.5"
+                                class="ui-button ui-button-fixed gap-1.5"
                                 @click="remove(post)">
-                            <Trash2 class="size-4" />
-                            Remove
+                            <Trash2 class="size-4 shrink-0" />
+                            <span class="truncate">Remove</span>
                         </button>
                         <p class="text-sm" :class="entry(post).error ? 'text-danger ' : 'text-muted '" role="status">{{ entry(post).status }}</p>
                     </div>
@@ -84,7 +78,7 @@ import {Trash2} from 'lucide-vue-next';
     import {router} from "@inertiajs/vue3";
     import Post from "../Parts/Post.vue";
     import {requestJson} from "../http";
-    import {shareUrl} from "../shareTargets";
+    import {shareButton, shareUrl} from "../shareTargets";
     import {newsletterButton} from "../newsletter";
     import AppShell from "../Parts/AppShell.vue";
     import StateMessage from "../Parts/StateMessage.vue";
@@ -181,6 +175,18 @@ import {Trash2} from 'lucide-vue-next';
             // 'ready', 'pending', 'failed', or 'missing' when the network's text was never generated
             textStatus(post, network) {
                 return post.texts?.[network.value]?.status || 'missing';
+            },
+            // The button below the text box: generates a missing text, otherwise shares the ready one
+            networkButton(post, network) {
+                const text = this.text(post, network);
+                return shareButton(this.textStatus(post, network), network.label, this.entry(post).busy, !!text?.text.trim());
+            },
+            textPlaceholder(post, network) {
+                const status = this.textStatus(post, network);
+                if (status === 'missing') {
+                    return `Use Generate for ${network.label} to write this text. It counts as one generation.`;
+                }
+                return status === 'ready' ? '' : 'Generating…';
             },
             // The chosen tab, or the first selected network
             openTab(post) {

@@ -143,6 +143,10 @@
                         <p v-if="errors.networks" class="mt-1 text-sm text-danger ">{{ errors.networks }}</p>
                     </fieldset>
 
+                    <label class="mt-4 flex items-center gap-2 text-ink cursor-pointer">
+                        <input type="checkbox" class="ui-switch" v-model="socialForm.generateOnAdd"> Generate texts when a post is added
+                    </label>
+
                     <label v-if="socialForm.networks.includes('mastodon')" class="mt-4 block">
                         <span class="block font-bold mb-1 ">Mastodon instance *</span>
                         <input type="url" v-model="socialForm.mastodonInstance" placeholder="https://mastodon.social" :aria-invalid="errors.mastodon_instance ? 'true' : null"
@@ -537,6 +541,7 @@ import {X} from 'lucide-vue-next';
     function socialFormFrom(social) {
         return {
             networks: [...social.share_networks],
+            generateOnAdd: social.generate_on_add,
             mastodonInstance: social.mastodon_instance,
             // Prompts of all networks, so edits survive unticking and ticking a network again
             systemPrompts: {...social.system_prompts},
@@ -853,6 +858,7 @@ import {X} from 'lucide-vue-next';
                 this.saving = true;
                 const result = await requestJson('PUT', 'settings/social', {
                     networks: this.selectedNetworks.map(network => network.value),
+                    generate_on_add: this.socialForm.generateOnAdd,
                     mastodon_instance: this.socialForm.mastodonInstance,
                     system_prompts: Object.fromEntries(this.selectedNetworks.map(network => [network.value, this.socialForm.systemPrompts[network.value]])),
                 });

@@ -31,6 +31,16 @@ describe('settings checkboxes are toggle switches', () => {
         expect(checkboxes(read(file)).length).toBeGreaterThan(0);
     });
 
+    test('the Social Media menu has the generate-on-add switch below the networks and sends it', () => {
+        const source = read('resources/js/Pages/Settings.vue');
+        const networks = source.indexOf('v-model="socialForm.networks"');
+        const toggle = inputs(source).find(tag => tag.includes('v-model="socialForm.generateOnAdd"'));
+        expect(toggle).toMatch(/\bui-switch\b/);
+        expect(source.indexOf('v-model="socialForm.generateOnAdd"')).toBeGreaterThan(networks);
+        expect(source).toContain('Generate texts when a post is added');
+        expect(source).toContain('generate_on_add: this.socialForm.generateOnAdd');
+    });
+
     test('the detector tells a switch from a plain checkbox', () => {
         expect(checkboxes('<input type="checkbox" v-model="a">')).toHaveLength(1);
         expect(checkboxes('<input type="checkbox" class="ui-switch" v-model="a">')).toHaveLength(1);

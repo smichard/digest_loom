@@ -109,6 +109,10 @@
   .ui-button {
     @apply border-control bg-surface text-ink hover:bg-hover;
   }
+  /* The buttons below a share entry's text box, one width so a changed label never resizes or moves them */
+  .ui-button-fixed {
+    @apply w-56 max-w-full shrink-0;
+  }
   .ui-button-primary {
     @apply border-accent bg-accent text-accent-contrast hover:opacity-90;
   }

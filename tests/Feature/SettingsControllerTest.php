@@ -352,6 +352,7 @@ final class SettingsControllerTest extends TestCase
             ->where('ai.has_api_key', false)
             ->where('social.networks', Network::options())
             ->where('social.share_networks', ['linkedin'])
+            ->where('social.generate_on_add', true)
             ->where('social.mastodon_instance', '')
             ->where('social.system_prompts', array_combine(
                 array_column(Network::cases(), 'value'),
@@ -515,6 +516,34 @@ final class SettingsControllerTest extends TestCase
 
         $this->assertEquals('bluesky,threads', $this->savedSettings()['share_networks']);
         $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.share_networks', ['bluesky', 'threads']));
+    }
+
+    public function test_save_generate_on_add_off_and_on(): void
+    {
+        $this->putJson('/settings/social', $this->social(['generate_on_add' => false]))->assertNoContent();
+
+        $this->assertEquals('0', $this->savedSettings()['share_generate_on_add']);
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.generate_on_add', false));
+
+        $this->putJson('/settings/social', $this->social(['generate_on_add' => true]))->assertNoContent();
+
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.generate_on_add', true));
+    }
+
+    public function test_generate_on_add_keeps_its_value_when_not_sent(): void
+    {
+        $this->putJson('/settings/social', $this->social(['generate_on_add' => false]))->assertNoContent();
+        $this->putJson('/settings/social', $this->social())->assertNoContent();
+
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.generate_on_add', false));
+    }
+
+    public function test_generate_on_add_is_per_user(): void
+    {
+        $this->putJson('/settings/social', $this->social(['generate_on_add' => false]))->assertNoContent();
+
+        $this->actingAsUser();
+        $this->get('/settings/social')->assertInertia(fn (Assert $page) => $page->where('social.generate_on_add', true));
     }
 
     public function test_nothing_selected_is_rejected(): void
