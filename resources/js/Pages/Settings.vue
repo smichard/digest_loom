@@ -263,16 +263,18 @@
                 </p>
 
                 <!-- relative, so the table's screen-reader-only header is clipped with it instead of widening the page -->
-                <div class="relative overflow-x-auto">
-                    <table class="w-full min-w-[44rem] text-left align-top">
+                <!-- px-2: an overflow container clips the focus ring too, so it needs more room than the ring's 4px reach -->
+                <div class="relative overflow-x-auto px-2">
+                    <!-- table-fixed with the widths on the header cells: the chips of the Tags column wrap instead of resizing it -->
+                    <table class="w-full min-w-[46rem] table-fixed text-left align-top">
                         <thead>
                             <tr class="text-sm text-muted ">
-                                <th scope="col" class="pb-1 pr-2 font-bold">Name</th>
-                                <th scope="col" class="pb-1 pr-2 font-bold">When</th>
+                                <th scope="col" class="w-40 pb-1 pr-2 font-bold">Name</th>
+                                <th scope="col" class="w-64 pb-1 pr-2 font-bold">When</th>
                                 <th scope="col" class="pb-1 pr-2 font-bold">Tags</th>
-                                <th scope="col" class="pb-1 pr-2 font-bold">AI summary</th>
-                                <th scope="col" class="pb-1 pr-2 font-bold">On</th>
-                                <th scope="col" class="pb-1 font-bold"><span class="sr-only">Delete</span></th>
+                                <th scope="col" class="w-20 pb-1 pr-2 font-bold">AI summary</th>
+                                <th scope="col" class="w-12 pb-1 pr-2 font-bold">On</th>
+                                <th scope="col" class="w-16 pb-1 font-bold"><span class="sr-only">Delete</span></th>
                             </tr>
                         </thead>
                         <tbody>

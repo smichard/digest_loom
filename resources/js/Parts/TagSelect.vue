@@ -1,5 +1,6 @@
 <template>
-    <div ref="root" class="min-w-40" @keydown="onKeydown">
+    <!-- min-w-0: the table's fixed Tags column sets the width, and the chips wrap inside it -->
+    <div ref="root" class="min-w-0" @keydown="onKeydown">
         <ul v-if="chips.length" class="mb-1 flex flex-wrap gap-1" aria-label="Chosen tags">
             <li v-for="tag in chips" :key="tag" class="inline-flex items-center gap-1 rounded-sm border border-control bg-hover pl-1.5 text-sm text-ink ">
                 #{{ tag }}
