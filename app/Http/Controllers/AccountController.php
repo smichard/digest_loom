@@ -12,6 +12,7 @@ use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterTemplate;
+use App\Newsletter\NewsletterAuthorPicture;
 use App\Newsletter\NewsletterProfile;
 use App\Models\SharedPost;
 use App\Models\ShareText;
@@ -181,6 +182,9 @@ class AccountController extends Controller
             'id' => $newsletter?->public_id,
             'introduction' => $newsletter?->introduction,
             'header_image' => $newsletter === null ? null : NewsletterProfile::headerImageUrl($newsletter),
+            'author_name' => $newsletter?->author_name,
+            'author_linkedin' => $newsletter?->author_linkedin,
+            'author_picture' => $newsletter === null ? null : NewsletterAuthorPicture::url($newsletter),
             'archive_public' => (bool) $newsletter?->archive_public,
             'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => $template->values())->all(),
             'editions' => $user->newsletterEditions()->with(['items', 'template'])->orderBy('number')->get()->map(fn (NewsletterEdition $edition) => [

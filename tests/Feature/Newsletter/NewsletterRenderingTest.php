@@ -279,4 +279,42 @@ final class NewsletterRenderingTest extends TestCase
         $this->assertStringContainsString('>Running On Clouds</h1>', $html);
         $this->assertStringNotContainsString('Cloud Notes', $html);
     }
+
+    public function test_the_author_byline_is_shown_when_set_and_left_out_otherwise(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        ['html' => $html, 'text' => $text] = $this->render();
+        $this->assertStringNotContainsString('By ', $html);
+        $this->assertStringNotContainsString('LinkedIn', $text);
+
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true, 'Jane <Doe>', 'https://www.linkedin.com/in/jane-doe');
+        ['html' => $html, 'text' => $text] = $this->render();
+        $this->assertStringContainsString('By <a href="https://www.linkedin.com/in/jane-doe"', $html);
+        $this->assertStringContainsString('Jane &lt;Doe&gt;</a>', $html);
+        $this->assertStringContainsString('By Jane <Doe>', $text);
+        $this->assertStringContainsString('LinkedIn: https://www.linkedin.com/in/jane-doe', $text);
+    }
+
+    public function test_the_byline_with_a_name_only_has_no_link_or_picture(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true, 'Jane Doe');
+
+        ['html' => $html] = $this->render();
+
+        $this->assertStringContainsString('By <strong>Jane Doe</strong>', $html);
+        $this->assertStringNotContainsString('linkedin.com', $html);
+        $this->assertStringNotContainsString('<img', $html);
+    }
+
+    public function test_the_byline_picture_is_an_absolute_address(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true, 'Jane Doe');
+        $this->user->newsletter()->sole()->update(['author_picture' => 'newsletter-authors/abc/0123', 'author_picture_ext' => 'jpg']);
+
+        ['html' => $html] = $this->render();
+
+        $this->assertStringContainsString('<img src="https://news.example/storage/newsletter-authors/abc/0123-256.jpg"', $html);
+    }
 }

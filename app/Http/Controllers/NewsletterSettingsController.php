@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Newsletter;
 use App\Models\NewsletterTemplate;
+use App\Newsletter\NewsletterAuthorPicture;
 use App\Newsletter\NewsletterHeaderImage;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
@@ -19,10 +20,11 @@ use Illuminate\Validation\ValidationException;
  */
 class NewsletterSettingsController extends Controller
 {
+    public const string LINKEDIN_MESSAGE = 'Enter your LinkedIn profile address, like https://www.linkedin.com/in/your-name.';
     public const string TOO_MANY_TEMPLATES = 'You can keep at most ' . NewsletterTemplate::MAX . ' templates.';
 
     /**
-     * Save the newsletter's name, introduction and archive toggle. An introduction over the limit is refused unless
+     * Save the newsletter's name, introduction, archive toggle and author name and LinkedIn profile. An introduction over the limit is refused unless
      * it is the text already stored, so earlier longer texts survive saves that don't touch them.
      */
     public function saveProfile(Request $request): JsonResponse
@@ -33,10 +35,22 @@ class NewsletterSettingsController extends Controller
             'name' => ['required', 'string', 'min:' . Newsletter::MIN_NAME, 'max:' . Newsletter::MAX_NAME],
             'introduction' => ['nullable', 'string', ...($unchanged ? [] : ['max:' . Newsletter::MAX_INTRODUCTION])],
             'archive_public' => ['required', 'boolean'],
+            'author_name' => ['nullable', 'string', 'max:' . Newsletter::MAX_AUTHOR_NAME],
+            'author_linkedin' => ['nullable', 'string', 'max:200', 'regex:' . Newsletter::LINKEDIN_PATTERN],
         ], [
             'introduction.max' => 'The description can have at most ' . Newsletter::MAX_INTRODUCTION . ' characters.',
+            'author_name.max' => 'The name can have at most ' . Newsletter::MAX_AUTHOR_NAME . ' characters.',
+            'author_linkedin.max' => self::LINKEDIN_MESSAGE,
+            'author_linkedin.regex' => self::LINKEDIN_MESSAGE,
         ]);
-        NewsletterProfile::save($user, trim($data['name']), $data['introduction'] ?? '', (bool) $data['archive_public']);
+        NewsletterProfile::save(
+            $user,
+            trim($data['name']),
+            $data['introduction'] ?? '',
+            (bool) $data['archive_public'],
+            trim($data['author_name'] ?? '') ?: null,
+            trim($data['author_linkedin'] ?? '') ?: null,
+        );
 
         return response()->json(NewsletterProfile::props($user));
     }
@@ -66,6 +80,36 @@ class NewsletterSettingsController extends Controller
     {
         $user = $this->currentUser();
         $images->remove($user->newsletter ?? abort(404));
+        $user->unsetRelation('newsletter');
+
+        return response()->json(NewsletterProfile::props($user));
+    }
+
+    /**
+     * Replace the author's profile picture. The newsletter must exist, so a user who has not saved a title yet gets a 404.
+     */
+    public function storeAuthorPicture(Request $request, NewsletterAuthorPicture $pictures): JsonResponse
+    {
+        $user = $this->currentUser();
+        $newsletter = $user->newsletter ?? abort(404);
+        $file = $request->validate(['picture' => ['required', 'file']])['picture'];
+
+        $refused = $pictures->store($newsletter, (string) file_get_contents($file->getRealPath()));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['picture' => $refused]);
+        }
+        $user->unsetRelation('newsletter');
+
+        return response()->json(NewsletterProfile::props($user));
+    }
+
+    /**
+     * Remove the author's profile picture and its files.
+     */
+    public function destroyAuthorPicture(NewsletterAuthorPicture $pictures): JsonResponse
+    {
+        $user = $this->currentUser();
+        $pictures->remove($user->newsletter ?? abort(404));
         $user->unsetRelation('newsletter');
 
         return response()->json(NewsletterProfile::props($user));

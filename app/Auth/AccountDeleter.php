@@ -8,6 +8,7 @@ use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
 use App\Models\Feed;
 use App\Models\User;
+use App\Newsletter\NewsletterAuthorPicture;
 use App\Newsletter\NewsletterHeaderImage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -41,6 +42,7 @@ class AccountDeleter
         );
         $newsletter = $user->newsletter;
         $thumbnails = array_merge($thumbnails, NewsletterHeaderImage::paths($newsletter?->header_image, $newsletter?->header_image_ext, (int) $newsletter?->header_image_width));
+        $thumbnails = array_merge($thumbnails, NewsletterAuthorPicture::paths($newsletter?->author_picture, $newsletter?->author_picture_ext));
         $notify = config('mail.configured') && $user->email !== null && $user->email_verified_at !== null ? $user->email : null;
 
         DB::transaction(function () use ($user, $feedIds, $alongside): void {

@@ -21,6 +21,10 @@ use Illuminate\Support\Str;
  * @property string|null $header_image_ext
  * @property int|null $header_image_width
  * @property int|null $header_image_height
+ * @property string|null $author_name
+ * @property string|null $author_linkedin
+ * @property string|null $author_picture
+ * @property string|null $author_picture_ext
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
@@ -30,10 +34,13 @@ class Newsletter extends Model
     public const int MAX_NAME = 60;
     public const int MIN_NAME = 3;
     public const int MAX_INTRODUCTION = 1000;
+    public const int MAX_AUTHOR_NAME = 60;
+    /** An https address on linkedin.com or a subdomain, with a path of /in/ and a profile name */
+    public const string LINKEDIN_PATTERN = '~^https://([a-z0-9-]+\.)*linkedin\.com/in/[^\s]+$~i';
     public const int PUBLIC_ID_LENGTH = 12;
     private const string PUBLIC_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height'];
+    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext'];
 
     protected function casts(): array
     {

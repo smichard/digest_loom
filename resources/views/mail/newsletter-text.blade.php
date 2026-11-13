@@ -1,6 +1,15 @@
 {{-- Plain-text part of a newsletter edition. Output is not HTML-escaped: a text part shows entities literally --}}
 {!! $template['title'] !!}
 
+@if ($author !== null)
+@if ($author['name'] !== null)
+By {!! $author['name'] !!}
+@endif
+@if ($author['linkedin'] !== null)
+LinkedIn: {!! $author['linkedin'] !!}
+@endif
+
+@endif
 @foreach ($header as $paragraph)
 {!! $paragraph !!}
 

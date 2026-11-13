@@ -15,9 +15,15 @@ final class NewsletterProfile
     /**
      * Create the newsletter on the first save, update it afterwards.
      */
-    public static function save(User $user, string $name, string $introduction, bool $archivePublic): void
+    public static function save(User $user, string $name, string $introduction, bool $archivePublic, ?string $authorName = null, ?string $authorLinkedin = null): void
     {
-        $values = ['name' => $name, 'introduction' => $introduction, 'archive_public' => $archivePublic];
+        $values = [
+            'name' => $name,
+            'introduction' => $introduction,
+            'archive_public' => $archivePublic,
+            'author_name' => $authorName,
+            'author_linkedin' => $authorLinkedin,
+        ];
         if ($user->newsletter === null) {
             $user->newsletter()->create($values);
         } else {
@@ -38,8 +44,27 @@ final class NewsletterProfile
     }
 
     /**
+     * The author a page or mail shows: the name, the LinkedIn profile address and the picture's address (absolute for a
+     * mail), each null when not set. Null when none of them is set.
+     * @return array{name: string|null, linkedin: string|null, picture: string|null}|null
+     */
+    public static function author(?Newsletter $newsletter, bool $forMail = false): ?array
+    {
+        if ($newsletter === null) {
+            return null;
+        }
+        $author = [
+            'name' => $newsletter->author_name,
+            'linkedin' => $newsletter->author_linkedin,
+            'picture' => $forMail ? NewsletterAuthorPicture::mailUrl($newsletter) : NewsletterAuthorPicture::url($newsletter),
+        ];
+
+        return array_filter($author, fn (?string $value) => $value !== null) === [] ? null : $author;
+    }
+
+    /**
      * The menu's view of the profile. The ID is null until the first save.
-     * @return array{name: string, public_id: string|null, introduction: string, archive_public: bool, header_image: string|null}
+     * @return array{name: string, public_id: string|null, introduction: string, archive_public: bool, header_image: string|null, author_name: string, author_linkedin: string, author_picture: string|null}
      */
     public static function props(User $user): array
     {
@@ -51,6 +76,9 @@ final class NewsletterProfile
             'introduction' => $newsletter->introduction ?? '',
             'archive_public' => $newsletter->archive_public ?? false,
             'header_image' => $newsletter === null ? null : self::headerImageUrl($newsletter),
+            'author_name' => $newsletter->author_name ?? '',
+            'author_linkedin' => $newsletter->author_linkedin ?? '',
+            'author_picture' => $newsletter === null ? null : NewsletterAuthorPicture::url($newsletter),
         ];
     }
 }

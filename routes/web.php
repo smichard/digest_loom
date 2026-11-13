@@ -138,6 +138,8 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             Route::put('/settings/newsletter/profile', [NewsletterSettingsController::class, 'saveProfile']);
             Route::post('/settings/newsletter/header-image', [NewsletterSettingsController::class, 'storeHeaderImage']);
             Route::delete('/settings/newsletter/header-image', [NewsletterSettingsController::class, 'destroyHeaderImage']);
+            Route::post('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'storeAuthorPicture']);
+            Route::delete('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'destroyAuthorPicture']);
             Route::put('/settings/newsletter/templates/{template?}', [NewsletterSettingsController::class, 'saveTemplate'])->whereNumber('template');
             Route::post('/settings/newsletter/recipients', [NewsletterSettingsController::class, 'storeRecipients']);
             Route::post('/settings/newsletter/recipients/{recipient}/resend', [NewsletterSettingsController::class, 'resendRecipient'])->whereNumber('recipient');

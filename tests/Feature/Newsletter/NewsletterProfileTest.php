@@ -5,6 +5,7 @@ namespace Tests\Feature\Newsletter;
 use App\Models\User;
 use App\Newsletter\NewsletterProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -116,7 +117,7 @@ final class NewsletterProfileTest extends TestCase
         config(['newsletter.from_domain' => null, 'mail.from.address' => 'rss@example.org']);
 
         $this->get('/settings/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('newsletter_menu.profile', ['name' => '', 'public_id' => null, 'introduction' => '', 'archive_public' => false, 'header_image' => null])
+            ->where('newsletter_menu.profile', ['name' => '', 'public_id' => null, 'introduction' => '', 'archive_public' => false, 'header_image' => null, 'author_name' => '', 'author_linkedin' => '', 'author_picture' => null])
             ->where('newsletter_menu.addresses', ['from_domain' => null, 'from_address' => 'rss@example.org', 'archive_base' => 'https://news.example/newsletter/']));
     }
 
@@ -126,7 +127,7 @@ final class NewsletterProfileTest extends TestCase
         $id = $this->save('Running On Clouds', ['introduction' => 'Hello', 'archive_public' => true])->assertOk()->json('public_id');
 
         $this->get('/settings/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('newsletter_menu.profile', ['name' => 'Running On Clouds', 'public_id' => $id, 'introduction' => 'Hello', 'archive_public' => true, 'header_image' => null])
+            ->where('newsletter_menu.profile', ['name' => 'Running On Clouds', 'public_id' => $id, 'introduction' => 'Hello', 'archive_public' => true, 'header_image' => null, 'author_name' => '', 'author_linkedin' => '', 'author_picture' => null])
             ->where('newsletter_menu.addresses.from_domain', 'news.example.com'));
     }
 
@@ -140,5 +141,49 @@ final class NewsletterProfileTest extends TestCase
         $this->save('Running On Clouds', ['archive_public' => true])->assertOk();
 
         $this->assertFalse($edition->fresh()->published);
+    }
+
+    public function test_the_author_name_and_linkedin_profile_are_saved_and_cleared(): void
+    {
+        $this->save('Running On Clouds', ['author_name' => ' Jane Doe ', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe'])
+            ->assertOk()
+            ->assertJson(['author_name' => 'Jane Doe', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe']);
+
+        $this->save('Running On Clouds', ['author_name' => '', 'author_linkedin' => '', 'author_picture' => null])
+            ->assertOk()
+            ->assertJson(['author_name' => '', 'author_linkedin' => '', 'author_picture' => null]);
+        $newsletter = $this->user->newsletter()->sole();
+        $this->assertNull($newsletter->author_name);
+        $this->assertNull($newsletter->author_linkedin);
+    }
+
+    public function test_a_long_author_name_is_refused(): void
+    {
+        $this->save('Running On Clouds', ['author_name' => str_repeat('a', 61)])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['author_name' => 'The name can have at most 60 characters.']);
+        $this->assertNull($this->user->newsletter);
+    }
+
+    #[DataProvider('notLinkedinProfiles')]
+    public function test_other_addresses_are_refused_as_linkedin_profile(string $address): void
+    {
+        $this->save('Running On Clouds', ['author_linkedin' => $address])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['author_linkedin' => 'Enter your LinkedIn profile address, like https://www.linkedin.com/in/your-name.']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function notLinkedinProfiles(): array
+    {
+        return [
+            'other site' => ['https://example.com/in/jane'],
+            'look-alike host' => ['https://linkedin.com.evil.example/in/jane'],
+            'script' => ['javascript:alert(1)'],
+            'plain http' => ['http://www.linkedin.com/in/jane'],
+            'company page' => ['https://www.linkedin.com/company/acme'],
+        ];
     }
 }

@@ -2,26 +2,50 @@
     <div class="max-w-3xl space-y-10 pb-8">
         <section aria-labelledby="newsletter-profile">
             <h3 id="newsletter-profile" class="font-bold mb-1 ">Newsletter</h3>
-            <p class="mb-3 text-sm text-muted ">Your newsletter's name is free text and appears as the sender name and in the online archive. Its permanent ID, made when you first save, gives the sender address and the archive link, so renaming never breaks them. Sending needs a name.</p>
-            <p v-if="!menu.profile.public_id" class="mb-3 text-sm font-bold text-ink ">Choose a newsletter name first.</p>
+            <p class="mb-3 text-sm text-muted ">Your newsletter's title is free text and appears as the sender name and in the online archive. Its permanent ID, made when you first save, gives the sender address and the archive link, so renaming never breaks them. Sending needs a title.</p>
+            <p v-if="!menu.profile.public_id" class="mb-3 text-sm font-bold text-ink ">Choose a newsletter title first.</p>
 
             <form class="space-y-4" novalidate @submit.prevent="saveProfile">
                 <div>
-                    <label for="newsletter-name" class="block font-bold mb-1 ">Name</label>
+                    <label for="newsletter-name" class="block font-bold mb-1 ">Newsletter Title</label>
                     <input id="newsletter-name" type="text" v-model="profileForm.name" maxlength="60" placeholder="Running On Clouds" aria-describedby="newsletter-name-addresses"
                            class="ui-input w-full">
                     <div id="newsletter-name-addresses" class="mt-1 text-sm text-muted ">
-                        <dl v-if="preview.archiveUrl">
+                        <dl v-if="preview.sender">
                             <div><dt class="inline">Sender:</dt> <dd class="inline break-all">{{ preview.sender }}</dd></div>
-                            <div><dt class="inline">Archive:</dt> <dd class="inline break-all">{{ preview.archiveUrl }}</dd></div>
                         </dl>
-                        <p v-else-if="profileForm.name.trim()">The sender address and archive link appear after you save.</p>
+                        <p v-else-if="profileForm.name.trim()">The sender address appears after you save.</p>
                     </div>
                 </div>
                 <label class="block">
                     <span class="block font-bold mb-1 ">Description <span class="font-normal text-sm text-muted ">(optional, shown on your public page and in link previews)</span></span>
                     <textarea v-model="profileForm.introduction" rows="4" maxlength="1000" aria-describedby="newsletter-description-count" class="ui-input w-full text-sm"></textarea>
                     <span id="newsletter-description-count" class="block text-sm" :class="counter.over ? 'text-danger ' : 'text-muted '">{{ counter.label }}</span>
+                </label>
+                <label class="block">
+                    <span class="block font-bold mb-1 ">Your name <span class="font-normal text-sm text-muted ">(optional, shown as the author)</span></span>
+                    <input type="text" v-model="profileForm.author_name" maxlength="60" autocomplete="name" class="ui-input w-full">
+                </label>
+                <div>
+                    <h4 id="newsletter-author-picture" class="font-bold mb-1 ">Profile picture <span class="font-normal text-sm text-muted ">(optional)</span></h4>
+                    <p class="mb-2 text-sm text-muted ">Shown next to your name, cropped to a square. JPEG, PNG or WebP, at least 200 × 200 pixels, up to 2 MB. Photo metadata is removed. It is saved as soon as you upload it.</p>
+                    <p v-if="!menu.profile.public_id" class="text-sm text-muted ">Save a title first, then add a picture.</p>
+                    <template v-else>
+                        <img v-if="menu.profile.author_picture" :src="menu.profile.author_picture" :alt="'Profile picture of ' + (menu.profile.author_name || menu.profile.name)" class="mb-3 h-24 w-24 rounded-full border border-control object-cover ">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label class="ui-button border-ink cursor-pointer focus-within:outline focus-within:outline-2" :class="{'opacity-50 pointer-events-none': busy}">
+                                {{ menu.profile.author_picture ? 'Replace' : 'Upload picture' }}
+                                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="busy" @change="uploadPicture">
+                            </label>
+                            <button v-if="menu.profile.author_picture" type="button" :disabled="busy" @click="removePicture"
+                                    class="ui-button">Remove</button>
+                            <p class="text-sm" :class="pictureError ? 'text-danger ' : 'text-muted '" role="status">{{ pictureError || pictureStatus }}</p>
+                        </div>
+                    </template>
+                </div>
+                <label class="block">
+                    <span class="block font-bold mb-1 ">LinkedIn profile <span class="font-normal text-sm text-muted ">(optional)</span></span>
+                    <input type="url" v-model="profileForm.author_linkedin" maxlength="200" placeholder="https://www.linkedin.com/in/your-name" class="ui-input w-full">
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" class="ui-switch" v-model="profileForm.archive_public">
@@ -178,10 +202,14 @@
                 profileForm: {
                     name: this.menu.profile.name,
                     introduction: this.menu.profile.introduction,
+                    author_name: this.menu.profile.author_name,
+                    author_linkedin: this.menu.profile.author_linkedin,
                     archive_public: this.menu.profile.archive_public,
                 },
                 profileStatus: '',
                 profileError: '',
+                pictureStatus: '',
+                pictureError: '',
                 imageStatus: '',
                 imageError: '',
                 copyStatus: '',
@@ -244,6 +272,33 @@
                     this.reload();
                 } else {
                     this.imageError = result.data?.errors?.image?.[0] || result.data?.message || 'The image could not be saved. Please try again.';
+                }
+            },
+            async uploadPicture(event) {
+                const input = event.target;
+                const file = input.files[0];
+                input.value = '';
+                if (!file) {
+                    return;
+                }
+                const body = new FormData();
+                body.append('picture', file);
+                await this.changePicture('POST', body, 'Picture saved.');
+            },
+            async removePicture() {
+                await this.changePicture('DELETE', undefined, 'Picture removed.');
+            },
+            async changePicture(method, body, saved) {
+                this.busy = true;
+                this.pictureStatus = '';
+                this.pictureError = '';
+                const result = await requestForm(method, 'settings/newsletter/author-picture', body);
+                this.busy = false;
+                if (result.ok) {
+                    this.pictureStatus = saved;
+                    this.reload();
+                } else {
+                    this.pictureError = result.data?.errors?.picture?.[0] || result.data?.message || 'The picture could not be saved. Please try again.';
                 }
             },
             async copyAddress() {

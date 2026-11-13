@@ -1,4 +1,4 @@
-{{-- A newsletter's public overview page: name, description (escaped, line breaks kept), the sign-up block and the
+{{-- A newsletter's public overview page: name, description (escaped, line breaks kept), the author block, the sign-up block and the
      published editions, newest first --}}
 @extends('newsletter.layout')
 @section('content')
@@ -6,6 +6,22 @@
 @foreach ($introduction as $paragraph)
     <p class="mt-3">{!! nl2br(e($paragraph)) !!}</p>
 @endforeach
+@if ($author !== null)
+
+    <div class="mt-6 flex items-center gap-3">
+@if ($author['picture'] !== null)
+        <img src="{{ $author['picture'] }}" alt="{{ $author['name'] ?? $name }}" width="48" height="48" loading="lazy" class="h-12 w-12 shrink-0 rounded-full object-cover">
+@endif
+        <p>
+@if ($author['name'] !== null)
+            <span class="font-bold">{{ $author['name'] }}</span>
+@endif
+@if ($author['linkedin'] !== null)
+            <a href="{{ $author['linkedin'] }}" target="_blank" rel="noopener" class="underline hover:no-underline">LinkedIn</a>
+@endif
+        </p>
+    </div>
+@endif
 
     <section id="subscribe" class="mt-8" aria-labelledby="subscribe-heading">
         <h2 id="subscribe-heading" class="font-heading text-xl font-semibold">Subscribe</h2>

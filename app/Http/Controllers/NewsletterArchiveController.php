@@ -8,6 +8,7 @@ use App\Models\Newsletter;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterTemplate;
 use App\Newsletter\NewsletterHeaderImage;
+use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use App\Newsletter\NewsletterRenderer;
 use App\Newsletter\NewsletterSignupToken;
@@ -129,6 +130,7 @@ class NewsletterArchiveController extends Controller
             ...$this->layout($newsletter),
             'meta' => $this->meta($newsletter, $newsletter->name, $newsletter->introduction, $overview . ($page > 1 ? '?page=' . $page : ''), 'website'),
             'introduction' => self::paragraphs($newsletter->introduction),
+            'author' => NewsletterProfile::author($newsletter),
             'editions' => $editions->getCollection()->map(fn (NewsletterEdition $edition) => [
                 'number' => $edition->number,
                 'subject' => $edition->subject,

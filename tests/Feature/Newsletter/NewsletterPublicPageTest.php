@@ -250,4 +250,18 @@ final class NewsletterPublicPageTest extends TestCase
         $this->assertStringNotContainsString('resources/js', $layout);
         $this->assertStringContainsString("@import './custom.css';", (string) file_get_contents(resource_path('css/app.css')));
     }
+
+    public function test_the_overview_shows_the_author_block(): void
+    {
+        $id = $this->user->newsletter()->sole()->public_id;
+        $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()->assertDontSee('LinkedIn');
+
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true, 'Jane Doe', 'https://www.linkedin.com/in/jane-doe');
+        $this->user->newsletter()->sole()->update(['author_picture' => 'newsletter-authors/abc/0123', 'author_picture_ext' => 'jpg']);
+
+        $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()
+            ->assertSee('Jane Doe')
+            ->assertSee('<a href="https://www.linkedin.com/in/jane-doe" target="_blank" rel="noopener"', false)
+            ->assertSee('newsletter-authors/abc/0123-256.jpg', false);
+    }
 }

@@ -29,12 +29,13 @@ class NewsletterRenderer
     /**
      * The snapshot of a draft: the template values it uses now with the newsletter name as title, and copies of its
      * items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title it was sent with after a rename.
-     * @return array{template: array<string, string>, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
+     * @return array{template: array<string, string>, author: array{name: string|null, linkedin: string|null, picture: string|null}|null, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
      */
     public static function snapshot(NewsletterEdition $edition): array
     {
         return [
             'template' => [...Newsletter::templateValues($edition), 'title' => Newsletter::name($edition->user)],
+            'author' => NewsletterProfile::author($edition->user->newsletter, true),
             'items' => $edition->items()->get()->map(fn (NewsletterItem $item) => [
                 'url' => $item->url,
                 'title' => $item->title,
@@ -64,6 +65,7 @@ class NewsletterRenderer
             'accent' => preg_match('/^#[0-9a-f]{6}$/i', $template['accent_color']) ? $template['accent_color'] : NewsletterTemplate::DEFAULT['accent_color'],
             'cards' => $template['layout'] === NewsletterTemplate::CARDS,
             'paragraphs' => self::paragraphs($edition->free_text),
+            'author' => $snapshot['author'] ?? null,
             'header' => self::paragraphs($template['header']),
             'footer' => self::paragraphs($template['footer']),
             'items' => $items,
