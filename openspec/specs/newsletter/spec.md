@@ -171,7 +171,7 @@ A user SHALL be able to keep up to four templates in the Newsletter settings men
 - **THEN** the edition is sent once and each recipient gets one mail
 
 ### Requirement: Edition mails are personal and safe to receive
-Each recipient SHALL get a separate message showing no other recipient. It SHALL have HTML and plain-text parts, the edition's subject, the newsletter name as sender name, the user's verified email as reply address, a personal unsubscribe link, and `List-Unsubscribe` and `List-Unsubscribe-Post` headers. The sender address SHALL be `<newsletter id>@<NEWSLETTER_FROM_DOMAIN>` when that domain is set, else the installation's sender address. It SHALL load no remote resources but the link pictures.
+Each recipient SHALL get a separate message showing no other recipient. It SHALL have HTML and plain-text parts, the edition's subject, the newsletter name as sender name, the user's verified email as reply address, a personal unsubscribe link, and `List-Unsubscribe` and `List-Unsubscribe-Post` headers. The sender address SHALL be `<newsletter id>@<NEWSLETTER_FROM_DOMAIN>` when that domain is set, else the installation's sender address. It SHALL load no remote resources but the link pictures; the brand footer's logo SHALL be embedded in the message.
 
 #### Scenario: Headers
 - **WHEN** an edition is sent to `a@example.com` by a user whose verified email is `curator@example.org`
@@ -192,6 +192,10 @@ Each recipient SHALL get a separate message showing no other recipient. It SHALL
 #### Scenario: No newsletter domain
 - **WHEN** `NEWSLETTER_FROM_DOMAIN` is unset and `MAIL_FROM_ADDRESS=rss@example.org`
 - **THEN** the message is from `Running On Clouds <rss@example.org>`
+
+#### Scenario: Brand logo embedded
+- **WHEN** an edition mail is opened
+- **THEN** the footer logo comes from the message itself and no request goes to a server for it
 
 ### Requirement: Delivery runs in the background once per recipient
 Sending SHALL be queued, with at most one delivery per edition and recipient, even when jobs are retried. The edition SHALL show how many messages are sent, pending and failed. A failed message SHALL be retried by the queue and then shown as failed, without being sent again by any later action. A recipient who unsubscribes before their message is sent SHALL NOT get it.
@@ -401,3 +405,37 @@ Reordering an edition of 50 or more posts SHALL not re-render the other posts, a
 #### Scenario: Hundred posts
 - **WHEN** a user moves a post in an edition of 100 posts
 - **THEN** only the posts between the old and new place change position, and one request is sent after the pause
+
+### Requirement: Edition mail shows the date and a link to the online version
+The HTML part of an edition mail SHALL start, above the template content, with a line aligned to the right that shows the send date written like `November 13, 2026` and, when the edition has a public page, a separator and a link `View online` to it. An edition has a public page while the newsletter's public page is on and the edition is published. When it has none, the line SHALL show only the date. The plain-text part SHALL start with the same date and, where there is one, the address of the online version.
+
+#### Scenario: With a public page
+- **WHEN** edition 4 of a newsletter with a public page is sent on 13 November 2026
+- **THEN** the mail starts with `November 13, 2026 | View online` at the top right, and the link opens edition 4's public page
+
+#### Scenario: Without a public page
+- **WHEN** an edition is sent while the public page is off
+- **THEN** the line shows only the date and no link
+
+#### Scenario: Hidden edition
+- **WHEN** the owner hides an edition before sending it
+- **THEN** the mail has no `View online` link
+
+#### Scenario: Plain text
+- **WHEN** the plain-text part of the edition 4 mail is read
+- **THEN** it starts with `November 13, 2026` and the address of edition 4's public page
+
+### Requirement: Edition mail ends with the brand footer
+Below the template footer and the unsubscribe link, the HTML part of an edition mail SHALL show the brand footer: the Digest Loom logo, the postal address, a copyright line with the current year and a link to `https://digestloom.app`. The plain-text part SHALL end with the address, the copyright line and the same address. The logo SHALL be embedded in the message and have alternative text.
+
+#### Scenario: Footer
+- **WHEN** an edition is sent
+- **THEN** its HTML ends with the logo, the address, "© <current year> Digest Loom" and a link to `https://digestloom.app`, and its text part ends with the address, the copyright line and `https://digestloom.app`
+
+#### Scenario: Images off
+- **WHEN** a mail client does not show images
+- **THEN** the address, the copyright line and the link are still readable
+
+#### Scenario: Unsubscribe stays reachable
+- **WHEN** an edition is sent
+- **THEN** the unsubscribe link is above the brand footer and still unsubscribes only that recipient

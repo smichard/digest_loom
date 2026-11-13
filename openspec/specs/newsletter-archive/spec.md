@@ -17,7 +17,7 @@ The Newsletter settings menu SHALL have a `Publish public page` toggle, off by d
 - **THEN** the menu shows the link to `/newsletter/k3x9m2q7wz4a/running-on-clouds` and the page loads without signing in
 
 ### Requirement: The archive page lists the published editions
-The overview page SHALL show, top to bottom, the header image or fallback banner, the newsletter name, the description, the sign-up form and the newsletter's published sent editions, newest first, each with number, subject and sent date and a link to the edition. Drafts and hidden editions SHALL NOT be listed. At most 50 editions SHALL be listed per page, with `Newer` and `Older` links.
+The overview page SHALL show, top to bottom, the header image or brand header, the newsletter name, the description, the sign-up form, the newsletter's published sent editions, newest first, each with number, subject and sent date and a link to the edition, and the page footer. The editions SHALL be shown as a list or as a gallery, as the owner chose. Drafts and hidden editions SHALL NOT be listed. At most 50 editions SHALL be listed per page, with `Newer` and `Older` links.
 
 #### Scenario: List
 - **WHEN** a newsletter with a public page has sent editions 1 to 3 and edition 2 is hidden
@@ -39,8 +39,12 @@ The overview page SHALL show, top to bottom, the header image or fallback banner
 - **WHEN** a visitor requests `?page=99` for a newsletter with 3 editions
 - **THEN** the response is 404
 
+#### Scenario: Gallery
+- **WHEN** the owner chose the gallery and a visitor opens a page with editions 3 and 1
+- **THEN** each edition is a card with its image and its subject, linking to the edition, newest first, and the cards keep number and date as text
+
 ### Requirement: A published edition can be read online
-`/newsletter/<id>/<name>/edition_<number>` SHALL show a published edition's content as it was sent, rendered by the same code as the owner's online view. It SHALL NOT contain the personal unsubscribe link, any tracking or any recipient's data. The page SHALL show the newsletter name linking to the overview page, the send date, links to the previous and next published editions where they exist, and a teaser `Enjoyed this issue? Subscribe` linking to the overview page's sign-up form. A hidden, unsent or unknown edition SHALL return 404, and so SHALL a malformed edition segment.
+`/newsletter/<id>/<name>/edition_<number>` SHALL show a published edition's content as it was sent, rendered by the same code as the owner's online view. It SHALL NOT contain the personal unsubscribe link, any tracking or any recipient's data. The page SHALL show the brand header, the newsletter name linking to the overview page, the page footer, the send date at the top right inside the white box that holds the content, links to the previous and next published editions where they exist, and a teaser `Enjoyed this issue? Subscribe` linking to the overview page's sign-up form. A hidden, unsent or unknown edition SHALL return 404, and so SHALL a malformed edition segment.
 
 #### Scenario: Read an edition
 - **WHEN** a visitor opens edition 3 from the overview page
@@ -65,6 +69,14 @@ The overview page SHALL show, top to bottom, the header image or fallback banner
 #### Scenario: Outdated name keeps the edition
 - **WHEN** a visitor requests `/newsletter/k3x9m2q7wz4a/old-name/edition_3` after a rename to "Cloud Notes"
 - **THEN** they are redirected permanently to `/newsletter/k3x9m2q7wz4a/cloud-notes/edition_3`
+
+#### Scenario: Brand frame
+- **WHEN** a visitor opens edition 3 sent on 13 November 2026
+- **THEN** the page shows the logo at the top left, a `Get started` link to `https://digestloom.app` at the top right, a white content box with `Nov 13, 2026` at its top right, the content as sent, and the footer
+
+#### Scenario: Sent before this change
+- **WHEN** a visitor opens an edition sent before the mail carried the date line
+- **THEN** it is shown in the same frame, with the date once, in the box
 
 ### Requirement: Single editions can be published or hidden
 While the archive is public, each sent edition on the newsletter page SHALL have a button that reads `Hide` for a published edition and `Publish` for a hidden one, and switches it. Sent editions SHALL be published by default. Publishing or hiding SHALL change only whether the edition appears in the archive. While the archive is not public, the button SHALL NOT be shown.
@@ -147,3 +159,22 @@ The overview and edition pages SHALL be cacheable by shared caches but revalidat
 #### Scenario: Unchanged page
 - **WHEN** a client repeats a request with the `ETag` it received and nothing changed
 - **THEN** the response is 304 without a body
+
+### Requirement: The owner chooses how editions are shown
+The Newsletter settings menu SHALL have an `Editions layout` choice with `List` and `Gallery`, `List` by default, saved with the other public page settings. A gallery card SHALL show an image, the subject and the edition's number and sent date. The image SHALL be the first link picture of the edition, or a neutral brand placeholder when it has none. Only the owner SHALL be able to change the choice, and it SHALL be part of the account export.
+
+#### Scenario: Default
+- **WHEN** an owner who never touched the setting opens the public page
+- **THEN** the editions are listed as before
+
+#### Scenario: Switch to gallery
+- **WHEN** the owner chooses `Gallery` and saves
+- **THEN** the public page shows each published edition as a card with image and subject
+
+#### Scenario: Edition without a picture
+- **WHEN** a gallery edition has no link with a picture
+- **THEN** its card shows the placeholder, not a broken image
+
+#### Scenario: Invalid value
+- **WHEN** a request sends another value than `list` or `gallery`
+- **THEN** it is refused and the setting stays
