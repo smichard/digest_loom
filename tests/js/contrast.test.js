@@ -16,6 +16,8 @@ const pairs = [
     ['success', 'bg', TEXT], ['success', 'surface', TEXT], ['success', 'success-soft', TEXT],
     ['star', 'surface', COMPONENT], ['star', 'bg', COMPONENT],
     ['control', 'surface', COMPONENT], ['control', 'bg', COMPONENT],
+    // The toggle switch: knob on the off track, knob on the on track, off track on the page
+    ['surface', 'control', COMPONENT], ['surface', 'text', COMPONENT],
     ['ring', 'surface', COMPONENT], ['ring', 'bg', COMPONENT],
 ];
 

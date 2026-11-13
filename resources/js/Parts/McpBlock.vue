@@ -9,7 +9,7 @@
         </div>
 
         <label class="flex items-center gap-2 text-ink cursor-pointer">
-            <input type="checkbox" :checked="mcp.enabled" :disabled="busy" @change="setEnabled($event.target.checked)"> Allow MCP access
+            <input type="checkbox" class="ui-switch" :checked="mcp.enabled" :disabled="busy" @change="setEnabled($event.target.checked)"> Allow MCP access
         </label>
         <p v-if="!mcp.enabled" class="text-sm text-muted ">MCP access is off. Your token is kept but refused until you switch this on.</p>
 

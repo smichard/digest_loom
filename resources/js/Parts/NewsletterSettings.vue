@@ -24,7 +24,7 @@
                     <span id="newsletter-description-count" class="block text-sm" :class="counter.over ? 'text-danger ' : 'text-muted '">{{ counter.label }}</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" v-model="profileForm.archive_public">
+                    <input type="checkbox" class="ui-switch" v-model="profileForm.archive_public">
                     <span class="font-bold ">Publish public page</span>
                 </label>
                 <div v-if="menu.profile.archive_public && menu.profile.public_id" class="text-sm text-muted ">

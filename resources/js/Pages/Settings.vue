@@ -28,7 +28,7 @@
                                :value="pickerColor" :disabled="form.useDefaultBackground"
                                @input="form.darkBackground = $event.target.value">
                         <label class="flex items-center gap-2 text-ink cursor-pointer">
-                            <input type="checkbox" v-model="form.useDefaultBackground">
+                            <input type="checkbox" class="ui-switch" v-model="form.useDefaultBackground">
                             Use default <span class="text-sm text-muted ">({{ general.default_dark_background }})</span>
                         </label>
                     </div>
@@ -40,10 +40,7 @@
                     <p class="text-sm text-muted mb-3">Turns the pages of the flip view automatically, on every device.</p>
                     <label class="flex items-center justify-between gap-3 max-w-xs text-ink cursor-pointer mb-4">
                         <span>Advance pages automatically</span>
-                        <input type="checkbox" class="peer sr-only" v-model="form.autoplayEnabled">
-                        <span class="relative inline-block w-9 h-5 shrink-0 rounded-full bg-raised transition peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ring
- after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-surface after:transition peer-checked:after:translate-x-4"
-                              aria-hidden="true"></span>
+                        <input type="checkbox" class="ui-switch" v-model="form.autoplayEnabled">
                     </label>
                     <label class="flex items-center justify-between gap-3 max-w-xs text-ink ">
                         <span>Interval</span>
@@ -106,7 +103,7 @@
                         <p v-if="errors[`rows.${i}.color`]" class="mt-0.5 text-sm text-danger ">{{ errors[`rows.${i}.color`] }}</p>
                     </div>
                     <label class="flex items-center gap-2 md:justify-center md:mt-1.5 text-sm font-bold text-ink ">
-                        <input type="checkbox" v-model="row.hidden" class="rounded-sm border-control ">
+                        <input type="checkbox" v-model="row.hidden" class="ui-switch">
                         <span class="md:sr-only">Hidden</span>
                     </label>
                     <button type="button" :aria-label="`Remove ${row.title || 'feed'}`" title="Remove feed"
@@ -140,7 +137,7 @@
                         <legend class="font-bold mb-2 ">Networks</legend>
                         <div class="space-y-1">
                             <label v-for="network in social.networks" :key="network.value" class="flex items-center gap-2 text-ink cursor-pointer">
-                                <input type="checkbox" :value="network.value" v-model="socialForm.networks"> {{ network.label }}
+                                <input type="checkbox" class="ui-switch" :value="network.value" v-model="socialForm.networks"> {{ network.label }}
                             </label>
                         </div>
                         <p v-if="errors.networks" class="mt-1 text-sm text-danger ">{{ errors.networks }}</p>
@@ -238,7 +235,7 @@
                         {{ ai.has_api_key ? 'Key saved.' : 'No key saved.' }} The key is stored encrypted on the server and never shown again.
                     </p>
                     <label v-if="ai.has_api_key || ai.api_key_unreadable" class="mt-2 flex items-center gap-2 text-ink cursor-pointer">
-                        <input type="checkbox" v-model="aiForm.forgetApiKey"> Remove saved key
+                        <input type="checkbox" class="ui-switch" v-model="aiForm.forgetApiKey"> Remove saved key
                     </label>
                     <p v-if="errors.api_key" class="mt-1 text-sm text-danger ">{{ errors.api_key }}</p>
                 </div>
@@ -302,12 +299,12 @@
                                     <p v-if="rowError(index, 'tags')" class="mt-1 text-sm text-danger ">{{ rowError(index, 'tags') }}</p>
                                 </td>
                                 <td class="py-2 pr-2">
-                                    <input type="checkbox" v-model="row.aiSummary" :disabled="!digest.ai_ready" aria-label="AI summary"
+                                    <input type="checkbox" class="ui-switch" v-model="row.aiSummary" :disabled="!digest.ai_ready" aria-label="AI summary"
                                            :class="digest.ai_ready ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'">
                                     <p v-if="rowError(index, 'ai_summary')" class="mt-1 max-w-48 text-sm text-danger ">{{ rowError(index, 'ai_summary') }}</p>
                                 </td>
                                 <td class="py-2 pr-2">
-                                    <input type="checkbox" v-model="row.enabled" :disabled="digestSwitchLocked && !row.enabled" aria-label="On"
+                                    <input type="checkbox" class="ui-switch" v-model="row.enabled" :disabled="digestSwitchLocked && !row.enabled" aria-label="On"
                                            :class="digestSwitchLocked && !row.enabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'">
                                     <p v-if="rowError(index, 'enabled')" class="mt-1 max-w-48 text-sm text-danger ">{{ rowError(index, 'enabled') }}</p>
                                 </td>
