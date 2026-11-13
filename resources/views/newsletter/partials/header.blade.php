@@ -1,0 +1,7 @@
+{{-- The brand header of the public pages: the logo at the left, "Get started" at the right --}}
+<header class="border-b border-line bg-page">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+        <a href="https://digestloom.app" class="rounded-button focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.logo', ['size' => 'size-9'])</a>
+        <a href="https://digestloom.app" class="ui-button-primary whitespace-nowrap px-3 text-sm sm:px-4 sm:text-base">Get started <span aria-hidden="true">&nearr;</span></a>
+    </div>
+</header>

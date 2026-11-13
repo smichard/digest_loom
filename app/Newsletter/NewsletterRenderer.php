@@ -3,6 +3,7 @@
 namespace App\Newsletter;
 
 use App\Config\PublicStorage;
+use App\Http\Controllers\NewsletterArchiveController;
 use App\Mail\MailUrl;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
@@ -21,6 +22,17 @@ class NewsletterRenderer
 
     /** Where the public archive puts its link back to the list, right after <body> */
     public const string ARCHIVE_NAV = '<!--archive-nav-->';
+
+    /** The footer logo's place in the stored HTML: sending embeds the image, the preview inlines it */
+    public const string BRAND_SYMBOL = '[[brand-symbol]]';
+
+    /** Around the date line and the brand footer, which the public archive leaves out (its page has its own), and around the template's content */
+    public const string META_START = '<!--meta-->';
+    public const string META_END = '<!--/meta-->';
+    public const string FOOTER_START = '<!--brand-footer-->';
+    public const string FOOTER_END = '<!--/brand-footer-->';
+    public const string CONTENT_START = '<!--content-->';
+    public const string CONTENT_END = '<!--/content-->';
 
     /** Around the unsubscribe paragraph, which the public archive leaves out */
     public const string UNSUBSCRIBE_START = '<!--unsubscribe-->';
@@ -70,12 +82,27 @@ class NewsletterRenderer
             'footer' => self::paragraphs($template['footer']),
             'items' => $items,
             'unsubscribeUrl' => self::UNSUBSCRIBE,
+            'date' => now()->format('F j, Y'),
+            'onlineUrl' => self::onlineUrl($edition),
         ];
 
         return [
             'html' => view('mail.newsletter', $data)->render(),
             'text' => view('mail.newsletter-text', $data)->render(),
         ];
+    }
+
+    /**
+     * The address of the edition's public page while the newsletter's page is on and the edition is published, else null.
+     */
+    protected static function onlineUrl(NewsletterEdition $edition): ?string
+    {
+        $newsletter = $edition->user->newsletter;
+        if ($newsletter === null || !$newsletter->archive_public || $newsletter->public_id === null || !$edition->published) {
+            return null;
+        }
+
+        return NewsletterArchiveController::url($newsletter, $edition->number);
     }
 
     /**
@@ -91,15 +118,17 @@ class NewsletterRenderer
     }
 
     /**
-     * The preview's HTML: the unsubscribe link does nothing and says it is a placeholder.
+     * The preview's HTML: the unsubscribe link does nothing and says it is a placeholder, and the footer logo is inlined.
      */
     public static function placeholder(string $html): string
     {
-        return str_replace(['>Unsubscribe<', self::UNSUBSCRIBE], ['>Unsubscribe (placeholder)<', '#'], $html);
+        $symbol = 'data:image/png;base64,' . base64_encode((string) file_get_contents(self::symbolPath()));
+
+        return str_replace(['>Unsubscribe<', self::UNSUBSCRIBE, self::BRAND_SYMBOL], ['>Unsubscribe (placeholder)<', '#', $symbol], $html);
     }
 
     /**
-     * A stored edition's HTML for the public archive: without the unsubscribe paragraph and with a bar that links back
+     * A stored edition's HTML for the public archive: without the unsubscribe paragraph, the date line and the brand footer, and with a bar that links back
      * to the list. Editions sent before the markers existed keep the paragraph with a link that leads nowhere, and
      * get the bar after <body>.
      */
@@ -108,8 +137,10 @@ class NewsletterRenderer
         $bar = '<div style="padding: 12px 16px; background-color: #ffffff; border-bottom: 1px solid #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Helvetica, Arial, sans-serif; font-size: 14px;">'
             . '<a href="' . e($archiveUrl) . '" style="color: #374151; text-decoration: none;">&larr; All editions</a></div>';
 
-        $quoted = preg_quote(self::UNSUBSCRIBE_START, '/') . '.*?' . preg_quote(self::UNSUBSCRIBE_END, '/');
-        $html = (string) preg_replace('/' . $quoted . '/s', '', $html);
+        foreach ([[self::UNSUBSCRIBE_START, self::UNSUBSCRIBE_END], [self::META_START, self::META_END], [self::FOOTER_START, self::FOOTER_END]] as [$start, $end]) {
+            $html = (string) preg_replace('/' . preg_quote($start, '/') . '.*?' . preg_quote($end, '/') . '/s', '', $html);
+        }
+        $html = str_replace([self::CONTENT_START, self::CONTENT_END], '', $html);
         $html = str_replace(self::UNSUBSCRIBE, '#', $html);
 
         if (str_contains($html, self::ARCHIVE_NAV)) {
@@ -117,6 +148,14 @@ class NewsletterRenderer
         }
 
         return (string) preg_replace_callback('/<body\b[^>]*>/i', fn (array $body) => $body[0] . $bar, $html, 1);
+    }
+
+    /**
+     * The white brand symbol of the footer.
+     */
+    public static function symbolPath(): string
+    {
+        return resource_path('images/brand/mail/symbol-white.png');
     }
 
     /**

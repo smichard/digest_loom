@@ -85,22 +85,50 @@ final class NewsletterPublicPageTest extends TestCase
         $this->assertStringEndsWith('…', $match[1]);
     }
 
-    public function test_without_an_image_there_is_a_banner_in_the_first_templates_accent(): void
+    public function test_without_an_image_the_overview_has_the_brand_header(): void
     {
-        $this->template($this->user, ['name' => 'Second', 'position' => 2, 'accent_color' => '#00aa00']);
-        $this->template($this->user, ['name' => 'First', 'position' => 1, 'accent_color' => '#cc0000']);
-
         $response = $this->get($this->archive($this->user))->assertOk();
 
-        $response->assertSee('background-color: #cc0000', false);
+        $response->assertSee('aria-label="Digest Loom"', false);
+        $response->assertSee('class="ui-button-primary whitespace-nowrap px-3 text-sm sm:px-4 sm:text-base">Get started', false);
         $response->assertDontSee('<img', false);
+        $response->assertDontSee('background-color: #', false);
+        $response->assertSee('<h1', false);
         $response->assertSee('<meta name="twitter:card" content="summary">', false);
         $response->assertDontSee('og:image');
     }
 
-    public function test_the_banner_uses_the_default_accent_without_templates(): void
+    public function test_with_an_image_the_overview_has_no_brand_header(): void
     {
-        $this->get($this->archive($this->user))->assertOk()->assertSee('background-color: #2563eb', false);
+        $this->image();
+
+        $response = $this->get($this->archive($this->user))->assertOk();
+
+        $response->assertSee('alt="Running On Clouds" loading="lazy"', false);
+        $response->assertDontSee('Get started');
+    }
+
+    public function test_an_edition_page_has_the_brand_header_even_with_an_image(): void
+    {
+        $this->image();
+        $this->editions(1);
+
+        $response = $this->get($this->archive($this->user, 1))->assertOk();
+
+        $response->assertSee('Get started');
+        $response->assertDontSee('alt="Running On Clouds" loading="lazy"', false);
+        $response->assertSee('og:image', false);
+    }
+
+    public function test_every_page_ends_with_the_footer(): void
+    {
+        $this->editions(1);
+
+        foreach ([$this->archive($this->user), $this->archive($this->user, 1)] as $path) {
+            $response = $this->get($path)->assertOk();
+            $response->assertSee('Curate what matters.');
+            $response->assertSee('&copy; ' . date('Y') . ' Digest Loom. All rights reserved.', false);
+        }
     }
 
     public function test_a_hostile_name_is_escaped_everywhere(): void
@@ -177,18 +205,20 @@ final class NewsletterPublicPageTest extends TestCase
         $response->assertSee('<link rel="canonical" href="https://news.example' . $this->archive($this->user, 3) . '">', false);
         $response->assertSee('<meta property="og:type" content="article">', false);
         $response->assertSee('Body 3');
-        $response->assertSee('4 Jan 2026');
+        $response->assertSee('<p class="px-4 pt-3 text-right text-sm text-black/60 "><time datetime="2026-01-04T', false);
+        $response->assertSee('>Jan 4, 2026</time>', false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'Jan 4, 2026'));
         // The name links to the overview, the neighbours skip the hidden edition, the teaser leads to the form
         $response->assertSee('<a href="https://news.example' . $this->archive($this->user) . '" class="font-bold underline hover:no-underline">Running On Clouds</a>', false);
         $response->assertSee('href="https://news.example' . $this->archive($this->user, 1) . '" rel="prev"', false);
         $response->assertSee('href="https://news.example' . $this->archive($this->user, 4) . '" rel="next"', false);
         $response->assertSee('Enjoyed this issue?');
         $response->assertSee('href="https://news.example' . $this->archive($this->user) . '?from=edition_3#subscribe"', false);
-        // As sent, minus the unsubscribe link, and nothing that loads from elsewhere
+        // As sent, minus the unsubscribe link, and nothing that loads from elsewhere (only the brand's Get started link leaves)
         $response->assertDontSee('Unsubscribe');
         $response->assertDontSee('[[newsletter-unsubscribe]]');
         $this->assertDoesNotMatchRegularExpression('/<(script|link|iframe)\b/i', preg_replace('/<link rel="canonical"[^>]*>/', '', $response->getContent()));
-        $this->assertDoesNotMatchRegularExpression('/\b(?:src|href)="https?:\/\/(?!news\.example)/i', (string) $response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/\b(?:src|href)="https?:\/\/(?!news\.example|digestloom\.app")/i', (string) $response->getContent());
         $this->assertSame([], $response->headers->getCookies());
     }
 

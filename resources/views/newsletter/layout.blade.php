@@ -1,10 +1,8 @@
 {{-- The public newsletter pages' layout: the app's stylesheet (which includes custom.css, so operators can restyle it)
      and no script. $meta has title, description, canonical, type and optionally image; everything is escaped. The
-     header shows the header image, or a banner in $accent with the name --}}
+     top is the header image when $image is set, else the brand header; the brand footer ends every page --}}
 @php
     $theme = \App\Config\AppSettings::normalizeTheme(config('app.theme')) ?? 'system';
-    $hex = ltrim($accent, '#');
-    $luminance = (0.299 * hexdec(substr($hex, 0, 2)) + 0.587 * hexdec(substr($hex, 2, 2)) + 0.114 * hexdec(substr($hex, 4, 2))) / 255;
 @endphp
 <!DOCTYPE html>
 <html lang="en" data-theme="{{ $theme }}" class="h-full bg-page ">
@@ -36,18 +34,17 @@
     @vite(['resources/css/app.css'])
 @endif
 </head>
-<body class="min-h-full bg-page text-ink ">
-<header>
+<body class="flex min-h-full flex-col bg-page text-ink ">
 @if ($image !== null)
+<header>
     <img src="{{ $image['src'] }}" srcset="{{ $image['srcset'] }}" sizes="100vw" width="{{ $image['width'] }}" height="{{ $image['height'] }}" alt="{{ $name }}" loading="lazy" class="block w-full max-h-72 object-cover">
-@else
-    <div class="px-4 py-10 text-center {{ $luminance > 0.6 ? 'text-scrim' : 'text-on-scrim' }}" style="background-color: {{ $accent }}">
-        <p aria-hidden="true" class="mx-auto max-w-3xl font-heading text-3xl font-semibold break-words">{{ $name }}</p>
-    </div>
-@endif
 </header>
-<main class="mx-auto max-w-3xl px-4 py-8">
+@else
+@include('newsletter.partials.header')
+@endif
+<main class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
 @yield('content')
 </main>
+@include('newsletter.partials.footer')
 </body>
 </html>

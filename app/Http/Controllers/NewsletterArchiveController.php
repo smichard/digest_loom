@@ -6,7 +6,6 @@ use App\Billing\Entitlements;
 use App\Mail\MailUrl;
 use App\Models\Newsletter;
 use App\Models\NewsletterEdition;
-use App\Models\NewsletterTemplate;
 use App\Newsletter\NewsletterHeaderImage;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
@@ -168,6 +167,7 @@ class NewsletterArchiveController extends Controller
 
         return $this->revalidated($request, response()->view('newsletter.edition', [
             ...$this->layout($newsletter),
+            'image' => null,
             'meta' => $this->meta($newsletter, $found->subject, $excerpt, self::url($newsletter, $number), 'article'),
             'overview' => $overview,
             'number' => $number,
@@ -188,8 +188,8 @@ class NewsletterArchiveController extends Controller
     }
 
     /**
-     * What the layout needs of every page: the name, the header image and the banner colour, which is the accent of the
-     * owner's first template.
+     * What the layout needs of every page: the name and the header image, which an edition page leaves out of the layout
+     * (it always has the brand header; the image stays its share image).
      * @return array<string, mixed>
      */
     protected function layout(Newsletter $newsletter): array
@@ -197,7 +197,6 @@ class NewsletterArchiveController extends Controller
         return [
             'name' => $newsletter->name,
             'image' => NewsletterHeaderImage::sources($newsletter),
-            'accent' => $newsletter->user->newsletterTemplates()->orderBy('position')->value('accent_color') ?? NewsletterTemplate::DEFAULT['accent_color'],
         ];
     }
 

@@ -1,4 +1,9 @@
 {{-- Plain-text part of a newsletter edition. Output is not HTML-escaped: a text part shows entities literally --}}
+{!! $date !!}
+@if ($onlineUrl !== null)
+View online: {!! $onlineUrl !!}
+@endif
+
 {!! $template['title'] !!}
 
 @if ($author !== null)
@@ -37,3 +42,8 @@ LinkedIn: {!! $author['linkedin'] !!}
 
 @endforeach
 Unsubscribe: {!! $unsubscribeUrl !!}
+
+--
+{{ App\Mail\AccountMail::FOOTER_ADDRESS }}
+© {{ date('Y') }} Digest Loom
+https://digestloom.app

@@ -165,6 +165,21 @@ final class NewsletterSendTest extends TestCase
         $this->assertSame(['a@example.com'], $this->user->newsletterRecipients()->where('status', NewsletterRecipient::UNSUBSCRIBED)->pluck('email')->all());
     }
 
+    public function test_the_footer_logo_is_embedded(): void
+    {
+        $this->recipient($this->user, 'a@example.com');
+
+        $this->sendEdition()->assertOk();
+
+        $message = $this->messages()[0];
+        $html = (string) $message->getHtmlBody();
+        $this->assertStringContainsString('src="cid:brand-symbol"', $html);
+        $this->assertStringNotContainsString(NewsletterRenderer::BRAND_SYMBOL, $html);
+        $this->assertCount(1, array_filter($message->getAttachments(), fn ($part) => $part->getPreparedHeaders()->getHeaderBody('Content-Disposition') === 'inline'));
+        // No image comes from a server but the link pictures
+        $this->assertDoesNotMatchRegularExpression('/\bsrc="https?:/i', $html);
+    }
+
     public function test_newsletter_address(): void
     {
         config(['newsletter.from_domain' => 'news.example.com']);

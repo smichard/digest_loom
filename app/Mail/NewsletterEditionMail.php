@@ -2,16 +2,18 @@
 
 namespace App\Mail;
 
+use App\Newsletter\NewsletterRenderer;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
+use Symfony\Component\Mime\Email;
 
 /**
  * One recipient's message of a newsletter edition: the documents stored at send time with the recipient's own
  * unsubscribe link. SendNewsletterMessageJob sends it right away (sendNow), so the delivery is only marked sent once
- * the mailer accepted it. From is the newsletter's address (Newsletters::sender), with the newsletter name as name;
+ * the mailer accepted it. From is the newsletter's address (Newsletters::sender), with the newsletter name as name; the footer logo is embedded (cid:brand-symbol);
  * replies go to the curator.
  */
 class NewsletterEditionMail extends Mailable
@@ -24,6 +26,8 @@ class NewsletterEditionMail extends Mailable
         public string $textBody,
         public string $unsubscribeUrl,
     ) {
+        // The footer logo is part of the message: the marker in the stored HTML becomes its content id
+        $this->withSymfonyMessage(fn (Email $message) => $message->embedFromPath(NewsletterRenderer::symbolPath(), 'brand-symbol', 'image/png'));
     }
 
     public function envelope(): Envelope
@@ -48,6 +52,6 @@ class NewsletterEditionMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(htmlString: $this->htmlBody, text: 'mail.newsletter-plain', with: ['body' => $this->textBody]);
+        return new Content(htmlString: str_replace(NewsletterRenderer::BRAND_SYMBOL, 'cid:brand-symbol', $this->htmlBody), text: 'mail.newsletter-plain', with: ['body' => $this->textBody]);
     }
 }

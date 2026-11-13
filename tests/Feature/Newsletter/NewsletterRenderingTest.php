@@ -47,23 +47,57 @@ final class NewsletterRenderingTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<style|<script|<link|<iframe|<object|@import|url\(/i', $html);
         preg_match_all('/\bsrc="([^"]*)"/', $html, $sources);
         foreach ($sources[1] as $source) {
+            // The footer logo is embedded when the message is sent
+            if ($source === '[[brand-symbol]]') {
+                continue;
+            }
             $this->assertStringStartsWith('https://news.example/storage/newsletter/', $source);
         }
     }
 
-    public function test_no_account_mail_brand_header_or_footer(): void
+    public function test_no_account_mail_header_but_the_brand_footer(): void
     {
         $this->addPost('https://example.com/a', ['title' => 'Post A']);
 
         ['html' => $html, 'text' => $text] = $this->render();
 
-        // The newsletter edition is branded separately: no account-mail header or footer
-        $this->assertStringNotContainsString('digestloom.app', $html);
         $this->assertStringNotContainsString('Get started', $html);
-        $this->assertStringNotContainsString(AccountMail::FOOTER_ADDRESS, $html);
-        $this->assertStringNotContainsString('©', $html);
-        $this->assertStringNotContainsString(AccountMail::FOOTER_ADDRESS, $text);
-        $this->assertStringNotContainsString('©', $text);
+        $this->assertStringContainsString('<!--brand-footer-->', $html);
+        $this->assertStringContainsString('src="[[brand-symbol]]" width="32" height="32" alt="Digest Loom"', $html);
+        $this->assertStringContainsString(AccountMail::FOOTER_ADDRESS, $html);
+        $this->assertStringContainsString('&copy; ' . date('Y') . ' <a href="https://digestloom.app"', $html);
+        $this->assertStringEndsWith("--\n" . AccountMail::FOOTER_ADDRESS . "\n© " . date('Y') . " Digest Loom\nhttps://digestloom.app\n", $text);
+        // The unsubscribe link comes before the brand footer
+        $this->assertLessThan(strpos($html, '<!--brand-footer-->'), strpos($html, '<!--unsubscribe-->'));
+        $this->assertLessThan(strpos($text, "--\n" . AccountMail::FOOTER_ADDRESS), strpos($text, 'Unsubscribe:'));
+    }
+
+    public function test_the_date_line_links_to_the_online_version_only_with_a_public_page(): void
+    {
+        $this->travelTo('2026-11-13 10:00:00');
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
+
+        // Page off: the date only
+        ['html' => $html, 'text' => $text] = $this->render();
+        $this->assertStringContainsString('<!--meta-->', $html);
+        $this->assertStringContainsString('>November 13, 2026</td>', $html);
+        $this->assertStringNotContainsString('View online', $html);
+        $this->assertStringStartsWith("November 13, 2026\n\n", $text);
+
+        // Page on: the date, a bar and the link to the edition
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true);
+        $this->user->unsetRelation('newsletter');
+        $number = Newsletter::current($this->user)->number;
+        $url = 'https://news.example/newsletter/' . $this->user->newsletter()->value('public_id') . '/running-on-clouds/edition_' . $number;
+        ['html' => $html, 'text' => $text] = $this->render();
+        $this->assertStringContainsString('November 13, 2026 | <a href="' . $url . '" style="color: #6b7280;">View online</a>', $html);
+        $this->assertStringStartsWith("November 13, 2026\nView online: " . $url . "\n", $text);
+
+        // Hidden edition: no link
+        Newsletter::current($this->user)->update(['published' => false]);
+        ['html' => $html] = $this->render();
+        $this->assertStringNotContainsString('View online', $html);
     }
 
     public function test_list_layout(): void
@@ -82,8 +116,9 @@ final class NewsletterRenderingTest extends TestCase
         $this->assertStringContainsString('#123456', $html);
         $this->assertStringContainsString('href="https://example.com/a"', $html);
         $this->assertLessThan(strpos($html, 'Post B'), strpos($html, 'Post A'));
-        // The list layout has no pictures
-        $this->assertStringNotContainsString('<img', $html);
+        // The list layout has no pictures; the footer logo is the one image
+        $this->assertSame(1, substr_count($html, '<img'));
+        $this->assertStringContainsString('src="' . NewsletterRenderer::BRAND_SYMBOL . '"', $html);
         $this->assertStringContainsString(NewsletterRenderer::UNSUBSCRIBE, $html);
         $this->assertMailSafe($html);
     }
@@ -238,6 +273,7 @@ final class NewsletterRenderingTest extends TestCase
     {
         $this->addPost('https://example.com/a', ['title' => 'Post A']);
         $html = str_replace([NewsletterRenderer::ARCHIVE_NAV, NewsletterRenderer::UNSUBSCRIBE_START, NewsletterRenderer::UNSUBSCRIBE_END], '', $this->render()['html']);
+        $html = (string) preg_replace('/<!--\/?(meta|content|brand-footer)-->/', '', $html);
 
         $public = NewsletterRenderer::public($html, 'https://news.example/n/running_on_clouds');
 
@@ -245,6 +281,32 @@ final class NewsletterRenderingTest extends TestCase
         $this->assertStringContainsString('<a href="#" style="color: #6b7280;">Unsubscribe</a>', $public);
         $this->assertMatchesRegularExpression('#<body[^>]*><div[^>]*><a href="https://news\.example/n/running_on_clouds"#', $public);
         $this->assertSame(1, substr_count($public, 'All editions'));
+    }
+
+    public function test_preview_inlines_the_footer_logo(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+
+        $html = $this->get('/newsletter/preview')->assertOk()->getContent();
+
+        $this->assertStringContainsString('src="data:image/png;base64,', $html);
+        $this->assertStringNotContainsString(NewsletterRenderer::BRAND_SYMBOL, $html);
+    }
+
+    public function test_public_edition_has_neither_date_line_nor_brand_footer(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true);
+        $html = $this->render()['html'];
+        $this->assertStringContainsString('View online', $html);
+
+        $public = NewsletterRenderer::public($html, 'https://news.example/n/x');
+
+        $this->assertStringNotContainsString('View online', $public);
+        $this->assertStringNotContainsString(date('F j, Y'), $public);
+        $this->assertStringNotContainsString('digestloom.app', $public);
+        $this->assertStringNotContainsString(AccountMail::FOOTER_ADDRESS, $public);
+        $this->assertStringContainsString('Post A', $public);
     }
 
     public function test_mail_keeps_the_unsubscribe_link(): void
@@ -304,7 +366,7 @@ final class NewsletterRenderingTest extends TestCase
 
         $this->assertStringContainsString('By <strong>Jane Doe</strong>', $html);
         $this->assertStringNotContainsString('linkedin.com', $html);
-        $this->assertStringNotContainsString('<img', $html);
+        $this->assertSame(1, substr_count($html, '<img'));
     }
 
     public function test_the_byline_picture_is_an_absolute_address(): void
