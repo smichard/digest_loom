@@ -7,11 +7,11 @@ use App\Http\Controllers\NewsletterArchiveController;
 use App\Mail\MailUrl;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
-use App\Models\NewsletterTemplate;
 
 /**
- * Renders an edition's HTML and plain-text documents from a snapshot of its template values and items. All user
- * input is escaped by the views; the HTML uses a table layout with inline styles only, as mail clients need.
+ * Renders an edition's HTML and plain-text documents from a snapshot of the newsletter's design and the edition's
+ * items. The documents show the design's blocks in its order, leaving out blocks without content. All user input is
+ * escaped by the views; the HTML uses a table layout with inline styles only, as mail clients need.
  *
  * The unsubscribe link is the UNSUBSCRIBE marker: sending stores the documents with it and puts each recipient's
  * own link in its place, the preview replaces it with a placeholder.
@@ -26,7 +26,7 @@ class NewsletterRenderer
     /** The footer logo's place in the stored HTML: sending embeds the image, the preview inlines it */
     public const string BRAND_SYMBOL = '[[brand-symbol]]';
 
-    /** Around the date line and the brand footer, which the public archive leaves out (its page has its own), and around the template's content */
+    /** Around the date line and the brand footer, which the public archive leaves out (its page has its own), and around the design's content */
     public const string META_START = '<!--meta-->';
     public const string META_END = '<!--/meta-->';
     public const string FOOTER_START = '<!--brand-footer-->';
@@ -39,15 +39,23 @@ class NewsletterRenderer
     public const string UNSUBSCRIBE_END = '<!--/unsubscribe-->';
 
     /**
-     * The snapshot of a draft: the template values it uses now with the newsletter name as title, and copies of its
-     * items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title it was sent with after a rename.
-     * @return array{template: array<string, string>, author: array{name: string|null, linkedin: string|null, picture: string|null}|null, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
+     * The snapshot of a draft: the newsletter's design now with the newsletter name as title and the header image's
+     * address, and copies of its items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title,
+     * design and image it was sent with.
+     * @return array{design: array<string, mixed>, author: array{name: string|null, linkedin: string|null, picture: string|null}|null, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
      */
     public static function snapshot(NewsletterEdition $edition): array
     {
+        $newsletter = $edition->user->newsletter;
+        $image = $newsletter === null ? null : NewsletterHeaderImage::sources($newsletter, NewsletterHeaderImage::DESIGN);
+
         return [
-            'template' => [...Newsletter::templateValues($edition), 'title' => Newsletter::name($edition->user)],
-            'author' => NewsletterProfile::author($edition->user->newsletter, true),
+            'design' => [
+                ...NewsletterDesign::of($newsletter),
+                'title' => Newsletter::name($edition->user),
+                'image' => $image === null ? null : ['src' => $image['src'], 'width' => $image['width'], 'height' => $image['height']],
+            ],
+            'author' => NewsletterProfile::author($newsletter, true),
             'items' => $edition->items()->get()->map(fn (NewsletterItem $item) => [
                 'url' => $item->url,
                 'title' => $item->title,
@@ -59,36 +67,72 @@ class NewsletterRenderer
     }
 
     /**
-     * @param array{template: array<string, string>, items: array<int, array<string, string|null>>} $snapshot
+     * @param array{design?: array<string, mixed>, template?: array<string, string>, author?: array<string, string|null>|null, items: array<int, array<string, string|null>>} $snapshot
      * @return array{html: string, text: string}
      */
     public function render(NewsletterEdition $edition, array $snapshot): array
     {
-        $template = [...NewsletterTemplate::DEFAULT, 'title' => Newsletter::UNNAMED, ...$snapshot['template']];
+        $design = self::design($snapshot);
         $items = array_map(fn (array $item) => [
             ...$item,
             // Stored links came from feeds and are http(s); anything else is shown without a link
             'url' => preg_match('#^https?://#i', (string) $item['url']) ? $item['url'] : null,
         ], $snapshot['items']);
+        $image = is_array($design['image']) && preg_match('#^https?://#i', (string) ($design['image']['src'] ?? '')) ? $design['image'] : null;
         $data = [
             'subject' => $edition->subject,
-            'template' => $template,
+            'title' => (string) $design['title'],
             // A colour that isn't #rrggbb never reaches a style attribute
-            'accent' => preg_match('/^#[0-9a-f]{6}$/i', $template['accent_color']) ? $template['accent_color'] : NewsletterTemplate::DEFAULT['accent_color'],
-            'cards' => $template['layout'] === NewsletterTemplate::CARDS,
+            'accent' => preg_match('/^#[0-9a-f]{6}$/i', (string) $design['accent']) ? $design['accent'] : NewsletterDesign::DEFAULT['accent'],
+            'layout' => in_array($design['template'], NewsletterDesign::TEMPLATES, true) ? $design['template'] : NewsletterDesign::LIST,
+            'image' => $image,
             'paragraphs' => self::paragraphs($edition->free_text),
             'author' => $snapshot['author'] ?? null,
-            'header' => self::paragraphs($template['header']),
-            'footer' => self::paragraphs($template['footer']),
+            'tagline' => self::paragraphs((string) $design['tagline']),
+            'closing' => self::paragraphs((string) $design['closing']),
+            'footer' => self::paragraphs((string) $design['footer']),
             'items' => $items,
             'unsubscribeUrl' => self::UNSUBSCRIBE,
             'date' => now()->format('F j, Y'),
             'onlineUrl' => self::onlineUrl($edition),
         ];
+        // The blocks in their order, without those that have nothing to show
+        $data['blocks'] = array_values(array_filter(is_array($design['blocks']) ? $design['blocks'] : NewsletterDesign::DEFAULT['blocks'], fn (mixed $block) => match ($block) {
+            NewsletterDesign::HEADER_IMAGE => $image !== null,
+            NewsletterDesign::BODY => $data['paragraphs'] !== [],
+            NewsletterDesign::CLOSING => $data['closing'] !== [],
+            NewsletterDesign::FOOTER => $data['footer'] !== [],
+            NewsletterDesign::TITLE, NewsletterDesign::LINKS => true,
+            default => false,
+        }));
 
         return [
             'html' => view('mail.newsletter', $data)->render(),
             'text' => view('mail.newsletter-text', $data)->render(),
+        ];
+    }
+
+    /**
+     * A snapshot's design with defaults for what it lacks. Snapshots stored before designs existed hold template values
+     * instead: their layout, header text (now the tagline), footer and accent colour, with the blocks of those days.
+     * @param array{design?: array<string, mixed>, template?: array<string, string>} $snapshot
+     * @return array<string, mixed>
+     */
+    protected static function design(array $snapshot): array
+    {
+        $defaults = [...NewsletterDesign::DEFAULT, 'title' => Newsletter::UNNAMED, 'image' => null];
+        if (isset($snapshot['design'])) {
+            return [...$defaults, ...$snapshot['design']];
+        }
+        $template = $snapshot['template'] ?? [];
+
+        return [
+            ...$defaults,
+            'template' => ($template['layout'] ?? null) === NewsletterDesign::CARDS ? NewsletterDesign::CARDS : NewsletterDesign::LIST,
+            'tagline' => $template['header'] ?? '',
+            'footer' => $template['footer'] ?? '',
+            'accent' => $template['accent_color'] ?? $defaults['accent'],
+            'title' => $template['title'] ?? $defaults['title'],
         ];
     }
 

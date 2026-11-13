@@ -27,7 +27,6 @@ final class CurrentEditionTest extends TestCase
 
     public function test_first_visit(): void
     {
-        $this->template($this->user, ['name' => 'Weekly']);
         NewsletterProfile::save($this->user, 'Links of the Week', '', false);
 
         $this->get('/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -41,8 +40,6 @@ final class CurrentEditionTest extends TestCase
 
     public function test_before_a_name(): void
     {
-        $this->template($this->user, ['name' => 'Weekly']);
-
         $this->get('/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page->where('edition.subject', 'Newsletter #1'));
     }
 
@@ -62,15 +59,28 @@ final class CurrentEditionTest extends TestCase
 
     public function test_edit_and_reload(): void
     {
-        $template = $this->template($this->user);
         $this->get('/newsletter');
 
-        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'Issue one', 'free_text' => "Hi all\n\nLinks below", 'template_id' => $template->id])->assertNoContent();
+        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'Issue one', 'free_text' => "Hi all\n\nLinks below"])->assertNoContent();
 
         $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page
             ->where('edition.subject', 'Issue one')
             ->where('edition.free_text', "Hi all\n\nLinks below")
-            ->where('edition.template_id', $template->id));
+            ->missing('edition.template_id')
+            ->missing('templates'));
+    }
+
+    public function test_the_page_says_whether_the_design_shows_the_body_text(): void
+    {
+        $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page->where('body_shown', true));
+
+        $this->design($this->user, ['design_blocks' => ['title', 'links']]);
+        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'S', 'free_text' => 'Kept'])->assertNoContent();
+
+        $this->get('/newsletter')->assertInertia(fn (Assert $page) => $page
+            ->where('body_shown', false)
+            ->where('edition.free_text', 'Kept'));
+        $this->assertStringNotContainsString('Kept', $this->get('/newsletter/preview')->getContent());
     }
 
     public function test_put_on_a_sent_edition_is_refused(): void
@@ -98,14 +108,12 @@ final class CurrentEditionTest extends TestCase
     public function test_validation(): void
     {
         Newsletter::current($this->user);
-        $foreign = $this->template(User::factory()->create());
 
         $this->putJson('/newsletter', [
             'number' => 1,
             'subject' => str_repeat('s', 201),
             'free_text' => str_repeat('f', 5001),
-            'template_id' => $foreign->id,
-        ])->assertUnprocessable()->assertJsonValidationErrors(['subject', 'free_text', 'template_id']);
+        ])->assertUnprocessable()->assertJsonValidationErrors(['subject', 'free_text']);
     }
 
     public function test_current_is_created_once(): void

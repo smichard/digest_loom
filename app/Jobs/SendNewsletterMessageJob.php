@@ -90,7 +90,7 @@ class SendNewsletterMessageJob implements ShouldQueue
         // needs a name; an edition sent before newsletters had names goes out as it would have then.
         $sender = $user->newsletter !== null
             ? Newsletters::sender($user->newsletter)
-            : new Address((string) config('mail.from.address'), (string) ($edition->snapshot['template']['title'] ?? config('app.name')));
+            : new Address((string) config('mail.from.address'), (string) ($edition->snapshot['design']['title'] ?? $edition->snapshot['template']['title'] ?? config('app.name')));
 
         try {
             Mail::to($delivery->email ?? $recipient->email)->sendNow(new NewsletterEditionMail(

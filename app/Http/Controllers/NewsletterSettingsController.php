@@ -3,25 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\Newsletter;
-use App\Models\NewsletterTemplate;
 use App\Newsletter\NewsletterAuthorPicture;
+use App\Newsletter\NewsletterDesign;
 use App\Newsletter\NewsletterHeaderImage;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The Newsletter settings menu's actions: the newsletter's name and archive, the templates and the recipients. The menu itself is rendered with the
+ * The Newsletter settings menu's actions: the newsletter's name and archive, the design and the recipients. The menu itself is rendered with the
  * other settings menus.
  */
 class NewsletterSettingsController extends Controller
 {
     public const string LINKEDIN_MESSAGE = 'Enter your LinkedIn profile address, like https://www.linkedin.com/in/your-name.';
-    public const string TOO_MANY_TEMPLATES = 'You can keep at most ' . NewsletterTemplate::MAX . ' templates.';
 
     /**
      * Save the newsletter's name, introduction, archive toggle, editions layout and author name and LinkedIn profile. An introduction over the limit is refused unless
@@ -88,6 +86,36 @@ class NewsletterSettingsController extends Controller
     }
 
     /**
+     * Replace the design's header image. The newsletter must exist, so a user who has not saved a name yet gets a 404.
+     */
+    public function storeDesignImage(Request $request): JsonResponse
+    {
+        $user = $this->currentUser();
+        $newsletter = $user->newsletter ?? abort(404);
+        $file = $request->validate(['image' => ['required', 'file']])['image'];
+
+        $refused = NewsletterHeaderImage::design()->store($newsletter, (string) file_get_contents($file->getRealPath()));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['image' => $refused]);
+        }
+        $user->unsetRelation('newsletter');
+
+        return response()->json(NewsletterDesign::props($user));
+    }
+
+    /**
+     * Remove the design's header image. Its files stay while a sent edition shows them.
+     */
+    public function destroyDesignImage(): JsonResponse
+    {
+        $user = $this->currentUser();
+        NewsletterHeaderImage::design()->remove($user->newsletter ?? abort(404));
+        $user->unsetRelation('newsletter');
+
+        return response()->json(NewsletterDesign::props($user));
+    }
+
+    /**
      * Replace the author's profile picture. The newsletter must exist, so a user who has not saved a title yet gets a 404.
      */
     public function storeAuthorPicture(Request $request, NewsletterAuthorPicture $pictures): JsonResponse
@@ -118,54 +146,25 @@ class NewsletterSettingsController extends Controller
     }
 
     /**
-     * Save a new template, or change one of the user's templates.
+     * Save the design: the template, the enabled blocks in their order, the texts and the accent colour. The newsletter
+     * must exist, so a user who has not saved a name yet gets a 404.
      */
-    public function saveTemplate(Request $request, ?int $template = null): JsonResponse
+    public function saveDesign(Request $request): JsonResponse
     {
         $user = $this->currentUser();
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'header' => ['nullable', 'string', 'max:2000'],
-            'footer' => ['nullable', 'string', 'max:2000'],
-            'accent_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'layout' => ['required', 'string', Rule::in(NewsletterTemplate::LAYOUTS)],
-        ], [
-            'accent_color.regex' => 'The accent colour must be a colour like #2563eb.',
+        $newsletter = $user->newsletter ?? abort(404);
+        $data = $request->validate(NewsletterDesign::rules(), NewsletterDesign::messages());
+        $newsletter->update([
+            'design_template' => $data['template'],
+            'design_blocks' => $data['blocks'],
+            'design_tagline' => $data['tagline'] ?? '',
+            'design_closing' => $data['closing'] ?? '',
+            'design_footer' => $data['footer'] ?? '',
+            'design_accent' => strtolower($data['accent']),
         ]);
-        $values = [
-            ...$data,
-            'header' => $data['header'] ?? '',
-            'footer' => $data['footer'] ?? '',
-            'accent_color' => strtolower($data['accent_color']),
-        ];
+        $user->unsetRelation('newsletter');
 
-        if ($template !== null) {
-            $saved = $user->newsletterTemplates()->findOrFail($template);
-            $saved->update($values);
-
-            return response()->json(['id' => $saved->id]);
-        }
-
-        if ($user->newsletterTemplates()->count() >= NewsletterTemplate::MAX) {
-            throw ValidationException::withMessages(['template' => self::TOO_MANY_TEMPLATES]);
-        }
-        $created = $user->newsletterTemplates()->create([
-            ...$values,
-            'position' => (int) $user->newsletterTemplates()->max('position') + 1,
-        ]);
-
-        return response()->json(['id' => $created->id]);
-    }
-
-    /**
-     * Delete a template. A draft that used it falls back to the first remaining template, or to Default; sent
-     * editions keep the values they were sent with.
-     */
-    public function destroyTemplate(int $template): Response
-    {
-        $this->currentUser()->newsletterTemplates()->findOrFail($template)->delete();
-
-        return response()->noContent();
+        return response()->json(NewsletterDesign::props($user));
     }
 
     /**

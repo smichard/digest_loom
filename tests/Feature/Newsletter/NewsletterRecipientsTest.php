@@ -80,8 +80,6 @@ final class NewsletterRecipientsTest extends TestCase
 
     public function test_confirmation_before_a_name(): void
     {
-        $this->template($this->user, ['name' => 'Weekly']);
-
         $this->addAddresses('a@example.com');
 
         Mail::assertQueued(NewsletterConfirmationMail::class, fn (NewsletterConfirmationMail $mail) => $mail->title === 'Newsletter'

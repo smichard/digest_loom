@@ -159,18 +159,6 @@ class User extends Authenticatable
     }
 
     /**
-     * The user's newsletter templates, in their order.
-     * @return HasMany<NewsletterTemplate, $this>
-     */
-    public function newsletterTemplates(): HasMany
-    {
-        $templates = $this->hasMany(NewsletterTemplate::class);
-        $templates->getQuery()->orderBy('position')->orderBy('id');
-
-        return $templates;
-    }
-
-    /**
      * @return HasMany<NewsletterEdition, $this>
      */
     public function newsletterEditions(): HasMany

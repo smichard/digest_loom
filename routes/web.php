@@ -140,11 +140,12 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             Route::delete('/settings/newsletter/header-image', [NewsletterSettingsController::class, 'destroyHeaderImage']);
             Route::post('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'storeAuthorPicture']);
             Route::delete('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'destroyAuthorPicture']);
-            Route::put('/settings/newsletter/templates/{template?}', [NewsletterSettingsController::class, 'saveTemplate'])->whereNumber('template');
+            Route::put('/settings/newsletter/design', [NewsletterSettingsController::class, 'saveDesign']);
+            Route::post('/settings/newsletter/design/image', [NewsletterSettingsController::class, 'storeDesignImage']);
+            Route::delete('/settings/newsletter/design/image', [NewsletterSettingsController::class, 'destroyDesignImage']);
             Route::post('/settings/newsletter/recipients', [NewsletterSettingsController::class, 'storeRecipients']);
             Route::post('/settings/newsletter/recipients/{recipient}/resend', [NewsletterSettingsController::class, 'resendRecipient'])->whereNumber('recipient');
             Route::delete('/settings/newsletter/recipients/{recipient}', [NewsletterSettingsController::class, 'destroyRecipient'])->whereNumber('recipient');
-            Route::delete('/settings/newsletter/templates/{template}', [NewsletterSettingsController::class, 'destroyTemplate'])->whereNumber('template');
         });
     });
 

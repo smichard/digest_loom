@@ -2,8 +2,18 @@
     <div>
         <DragDropProvider :plugins="plugins" @dragEnd="onDragEnd">
             <ol :key="listKey" ref="list" v-bind="$attrs">
-                <SortableItem v-for="(item, index) in order" :key="item.url" :item="item" :index="index" :total="order.length" :group="group" :disabled="disabled"
-                              :removing="removing === item.url" @move="move(index, $event)" @remove="$emit('remove', $event)" />
+                <!-- Rows with the content and actions the list was given. Passed-on slots re-render every row on a move,
+                     so the posts list, which can be long, keeps the rows' own content -->
+                <template v-if="hasSlots">
+                    <SortableItem v-for="(item, index) in order" :key="item.url" :item="item" :index="index" :total="order.length" :group="group" :disabled="disabled"
+                                  class="flex-wrap" @move="move(index, $event)">
+                        <template v-for="(_, name) in $slots" #[name]="slotProps"><slot :name="name" v-bind="slotProps" /></template>
+                    </SortableItem>
+                </template>
+                <template v-else>
+                    <SortableItem v-for="(item, index) in order" :key="item.url" :item="item" :index="index" :total="order.length" :group="group" :disabled="disabled"
+                                  :removing="removing === item.url" @move="move(index, $event)" @remove="$emit('remove', $event)" />
+                </template>
             </ol>
         </DragDropProvider>
 
@@ -92,6 +102,9 @@ export default {
         };
     },
     computed: {
+        hasSlots() {
+            return Boolean(this.$slots.default || this.$slots.actions);
+        },
         canUndo() {
             return this.undoOrder !== null;
         },

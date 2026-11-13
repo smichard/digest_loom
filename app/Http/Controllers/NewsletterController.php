@@ -11,6 +11,7 @@ use App\Models\NewsletterRecipient;
 use App\Models\SharedPost;
 use App\Models\User;
 use App\Newsletter\Newsletter;
+use App\Newsletter\NewsletterDesign;
 use App\Newsletter\NewsletterRenderer;
 use App\Newsletter\NewsletterTextEnhancer;
 use App\Share\ShareTextException;
@@ -21,12 +22,11 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * The newsletter page: the current edition with its subject, template, free text and links, and the sent editions.
+ * The newsletter page: the current edition with its subject, free text and links, and the sent editions.
  * Every change applies to the signed-in user's draft only, so a sent edition is never written.
  */
 class NewsletterController extends Controller
@@ -47,8 +47,6 @@ class NewsletterController extends Controller
                 'number' => $edition->number,
                 'subject' => $edition->subject,
                 'free_text' => $edition->free_text,
-                // Null for the built-in Default
-                'template_id' => Newsletter::template($edition)?->id,
                 'items' => $edition->items->map(fn (NewsletterItem $item) => [
                     'url' => $item->url,
                     'title' => $item->title,
@@ -57,7 +55,8 @@ class NewsletterController extends Controller
                     'thumbnail' => $item->thumbnail,
                 ])->all(),
             ],
-            'templates' => $user->newsletterTemplates()->get(['id', 'name'])->toArray(),
+            // Whether the design shows the free text, which the page notes when it doesn't
+            'body_shown' => in_array(NewsletterDesign::BODY, NewsletterDesign::of($newsletter)['blocks'], true),
             'past' => $this->pastEditions($user),
             // Publish and Hide are offered only while the archive is public
             'archive_public' => (bool) $newsletter?->archive_public,
@@ -74,7 +73,7 @@ class NewsletterController extends Controller
     }
 
     /**
-     * Save the subject, free text and template of the current edition. The edition's number comes with the request,
+     * Save the subject and free text of the current edition. The edition's number comes with the request,
      * so a page that still shows an edition sent meanwhile can't write into the next one.
      */
     public function update(Request $request): Response
@@ -84,15 +83,11 @@ class NewsletterController extends Controller
             'number' => ['required', 'integer'],
             'subject' => ['required', 'string', 'max:200'],
             'free_text' => ['nullable', 'string', 'max:' . NewsletterEdition::MAX_FREE_TEXT],
-            'template_id' => ['nullable', 'integer', Rule::exists('newsletter_templates', 'id')->where('user_id', $user->id)],
-        ], [
-            'template_id.exists' => 'Choose one of your templates.',
         ]);
 
         $this->saveDraft($user, $data['number'], [
             'subject' => $data['subject'],
             'free_text' => $data['free_text'] ?? '',
-            'template_id' => $data['template_id'] ?? null,
         ]);
 
         return response()->noContent();
@@ -175,7 +170,7 @@ class NewsletterController extends Controller
     }
 
     /**
-     * The current edition as recipients will get it, rendered live from its template and items, with a placeholder
+     * The current edition as recipients will get it, rendered live from the design and its items, with a placeholder
      * unsubscribe link. A plain document, not an Inertia page.
      */
     public function preview(NewsletterRenderer $renderer): Response
@@ -211,6 +206,7 @@ class NewsletterController extends Controller
                 'number' => $edition->number,
                 'subject' => $edition->subject,
                 'sent_at' => $edition->sent_at?->toIso8601String(),
+                // The template's name of editions sent before designs existed
                 'template' => $edition->snapshot['template']['name'] ?? null,
                 'free_text' => $edition->free_text,
                 'items' => array_map(fn (array $item) => [

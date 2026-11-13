@@ -37,12 +37,12 @@ final class PastEditionsTest extends TestCase
     /**
      * Send the current edition with one link through the endpoint.
      */
-    protected function sendWith(string $url, ?int $templateId = null): int
+    protected function sendWith(string $url): int
     {
         $this->sharePost($this->user, $url, ['title' => 'Title ' . $url]);
         $this->postJson('/newsletter/items', ['url' => $url])->assertNoContent();
         $number = $this->get('/newsletter')->viewData('page')['props']['edition']['number'];
-        $this->putJson('/newsletter', ['number' => $number, 'subject' => "Edition {$number}", 'free_text' => "Words {$number}", 'template_id' => $templateId])->assertNoContent();
+        $this->putJson('/newsletter', ['number' => $number, 'subject' => "Edition {$number}", 'free_text' => "Words {$number}"])->assertNoContent();
         $this->postJson('/newsletter/send', ['edition_number' => $number])->assertOk();
 
         return $number;
@@ -75,12 +75,12 @@ final class PastEditionsTest extends TestCase
         $this->get('/newsletter/editions/1/view')->assertNotFound();
     }
 
-    public function test_template_edited_later(): void
+    public function test_design_edited_later(): void
     {
-        $template = $this->template($this->user, ['accent_color' => '#111111']);
-        $this->sendWith('https://example.com/1', $template->id);
+        $this->design($this->user, ['design_accent' => '#111111']);
+        $this->sendWith('https://example.com/1');
 
-        $this->putJson("/settings/newsletter/templates/{$template->id}", [...$template->values(), 'accent_color' => '#999999'])->assertOk();
+        $this->putJson('/settings/newsletter/design', ['template' => 'cards', 'blocks' => ['links'], 'accent' => '#999999'])->assertOk();
 
         $html = $this->get('/newsletter/editions/1/view')->getContent();
         $this->assertStringContainsString('#111111', $html);

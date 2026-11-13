@@ -12,8 +12,8 @@ use App\Models\Newsletter;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
 use App\Models\NewsletterRecipient;
-use App\Models\NewsletterTemplate;
 use App\Newsletter\NewsletterAuthorPicture;
+use App\Newsletter\NewsletterDesign;
 use App\Newsletter\NewsletterProfile;
 use App\Models\SharedPost;
 use App\Models\ShareText;
@@ -170,7 +170,7 @@ class AccountController extends Controller
     }
 
     /**
-     * The newsletter's name, ID, introduction, header image address and archive toggle, its templates, editions with their links and
+     * The newsletter's name, ID, introduction, header image address and archive toggle, its design, editions with their links and
      * published state (without the rendered documents) and recipients with their source and consent times.
      * @return array<string, mixed>
      */
@@ -188,14 +188,14 @@ class AccountController extends Controller
             'author_picture' => $newsletter === null ? null : NewsletterAuthorPicture::url($newsletter),
             'archive_public' => (bool) $newsletter?->archive_public,
             'archive_layout' => $newsletter->archive_layout ?? Newsletter::LAYOUT_LIST,
-            'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => $template->values())->all(),
-            'editions' => $user->newsletterEditions()->with(['items', 'template'])->orderBy('number')->get()->map(fn (NewsletterEdition $edition) => [
+            'design' => NewsletterDesign::props($user),
+            'editions' => $user->newsletterEditions()->with('items')->orderBy('number')->get()->map(fn (NewsletterEdition $edition) => [
                 'number' => $edition->number,
                 'status' => $edition->status,
                 'subject' => $edition->subject,
                 'free_text' => $edition->free_text,
-                // A sent edition's template as it was sent, the draft's by name
-                'template' => $edition->snapshot['template'] ?? $edition->template?->name,
+                // A sent edition's design as it was sent (the template values before designs existed); a draft uses the newsletter's
+                'design' => $edition->snapshot['design'] ?? $edition->snapshot['template'] ?? null,
                 'sent_at' => $edition->sent_at?->toIso8601String(),
                 // Whether a sent edition is in the public archive while that is on
                 'published' => $edition->published,

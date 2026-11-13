@@ -12,13 +12,13 @@ use App\Digest\Digests;
 use App\Feeds\UserFeeds;
 use App\Limits\Quota;
 use App\Mcp\McpMenu;
+use App\Newsletter\NewsletterDesign;
 use App\Newsletter\NewsletterProfile;
 use App\Newsletter\NewsletterRecipients;
 use App\Newsletter\Newsletters;
 use App\Models\Digest;
 use App\Models\Feed;
 use App\Models\NewsletterRecipient;
-use App\Models\NewsletterTemplate;
 use App\Models\User;
 use App\Models\UserFeed;
 use App\Share\Network;
@@ -643,7 +643,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * The Newsletter menu's values: the name and archive, the templates and the recipients.
+     * The Newsletter menu's values: the name and archive, the design and the recipients.
      * @return array<string, mixed>
      */
     protected function newsletterMenu(): array
@@ -661,11 +661,8 @@ class SettingsController extends Controller
                 'from_address' => (string) config('mail.from.address'),
                 'archive_base' => rtrim((string) config('app.url'), '/') . '/newsletter/',
             ],
-            'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => [
-                'id' => $template->id,
-                ...$template->values(),
-            ])->all(),
-            'max_templates' => NewsletterTemplate::MAX,
+            'design' => NewsletterDesign::props($user),
+            'design_limits' => NewsletterDesign::limits(),
             'recipients' => $user->newsletterRecipients()->orderBy('email')->get()->map(fn (NewsletterRecipient $recipient) => [
                 'id' => $recipient->id,
                 'email' => $recipient->email,
@@ -682,7 +679,6 @@ class SettingsController extends Controller
                     ? NewsletterRecipients::nextResendAt($recipient)?->toIso8601String() : null,
             ])->all(),
             'max_recipients' => (int) config('newsletter.max_recipients'),
-            'default_template' => NewsletterTemplate::DEFAULT,
         ];
     }
 

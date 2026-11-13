@@ -4,13 +4,13 @@ namespace Tests\Feature\Newsletter;
 
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterRecipient;
-use App\Models\NewsletterTemplate;
 use App\Models\SharedPost;
 use App\Models\User;
 use App\Newsletter\Newsletter;
+use App\Newsletter\NewsletterDesign;
 
 /**
- * Shared setup of the newsletter tests: an installation that offers newsletters, share list entries, templates,
+ * Shared setup of the newsletter tests: an installation that offers newsletters, share list entries, the design,
  * recipients and editions marked sent without going through the send.
  */
 trait NewsletterHelpers
@@ -45,17 +45,22 @@ trait NewsletterHelpers
         ]);
     }
 
-    protected function template(User $user, array $values = []): NewsletterTemplate
+    /**
+     * Give the user's newsletter a design, creating the newsletter named "Weekly" when there is none.
+     * @param array<string, mixed> $values design_* columns
+     */
+    protected function design(User $user, array $values = []): \App\Models\Newsletter
     {
-        return $user->newsletterTemplates()->create([
-            'position' => (int) $user->newsletterTemplates()->max('position') + 1,
-            'name' => 'Weekly',
-            'header' => 'Hello readers',
-            'footer' => 'Imprint: Example GmbH',
-            'accent_color' => '#ff0000',
-            'layout' => NewsletterTemplate::LIST,
+        $newsletter = $user->newsletter()->firstOrCreate([], ['name' => 'Weekly', 'introduction' => '']);
+        $newsletter->update([
+            'design_tagline' => 'Hello readers',
+            'design_footer' => 'Imprint: Example GmbH',
+            'design_accent' => '#ff0000',
             ...$values,
         ]);
+        $user->unsetRelation('newsletter');
+
+        return $newsletter;
     }
 
     protected function recipient(User $user, string $email, string $status = NewsletterRecipient::CONFIRMED): NewsletterRecipient
@@ -74,7 +79,7 @@ trait NewsletterHelpers
     protected function markSent(User $user): NewsletterEdition
     {
         $edition = Newsletter::current($user);
-        $edition->update(['status' => NewsletterEdition::SENT, 'sent_at' => now(), 'snapshot' => ['template' => NewsletterTemplate::DEFAULT, 'items' => []], 'html' => '<p>sent</p>', 'text' => 'sent']);
+        $edition->update(['status' => NewsletterEdition::SENT, 'sent_at' => now(), 'snapshot' => ['design' => NewsletterDesign::DEFAULT, 'items' => []], 'html' => '<p>sent</p>', 'text' => 'sent']);
 
         return $edition;
     }

@@ -5,7 +5,7 @@
                 <div class="mt-6 mb-3 md:mb-8">
                     <h2 class="font-bold mb-2 ">Newsletter</h2>
                     <p class="text-sm text-muted ">Add posts with <strong>Add to newsletter</strong> in the share list, write a few words and send the edition to your confirmed recipients.</p>
-                    <p class="mt-2 text-sm text-muted ">Templates and recipients are in <Link href="settings/newsletter" class="underline hover:text-ink ">Settings → Newsletter</Link>.</p>
+                    <p class="mt-2 text-sm text-muted ">The design and recipients are in <Link href="settings/newsletter" class="underline hover:text-ink ">Settings → Newsletter</Link>.</p>
                 </div>
 
                 <div class="mb-8">
@@ -33,24 +33,14 @@
         <h2 class="font-bold text-ink mb-4">Edition {{ edition.number }}</h2>
 
             <div class="max-w-2xl space-y-6 pb-8">
-                <div class="grid gap-4 sm:grid-cols-3">
-                    <label class="block sm:col-span-2">
-                        <span class="block font-bold mb-1 ">Subject</span>
-                        <input type="text" v-model="form.subject" maxlength="200" @input="changed" @blur="saveNow"
-                               class="ui-input w-full">
-                    </label>
-                    <label class="block">
-                        <span class="block font-bold mb-1 ">Template</span>
-                        <select v-model="form.template_id" @change="changed(); saveNow()"
-                                class="ui-input w-full">
-                            <option v-if="templates.length === 0" :value="null">Default</option>
-                            <option v-for="template in templates" :key="template.id" :value="template.id">{{ template.name }}</option>
-                        </select>
-                    </label>
-                </div>
+                <label class="block">
+                    <span class="block font-bold mb-1 ">Subject</span>
+                    <input type="text" v-model="form.subject" maxlength="200" @input="changed" @blur="saveNow"
+                           class="ui-input w-full">
+                </label>
 
                 <div>
-                    <label for="newsletter-free-text" class="block font-bold mb-1 ">Your text <span class="font-normal text-sm text-muted ">(optional, shown above the links)</span></label>
+                    <label for="newsletter-free-text" class="block font-bold mb-1 ">Your text <span class="font-normal text-sm text-muted ">(optional, the body text of the design)</span></label>
                     <textarea id="newsletter-free-text" v-model="form.free_text" rows="7" maxlength="5000" :disabled="enhancing"
                               class="ui-input w-full text-sm disabled:opacity-60"
                               @input="undo.edited(); undoAvailable = false; changed()" @blur="saveNow"></textarea>
@@ -63,6 +53,7 @@
                         <p class="text-sm" :class="enhanceError ? 'text-danger ' : 'text-muted '" role="status">{{ enhanceStatus }}</p>
                     </div>
                     <p class="mt-1 text-sm text-muted ">Enhancing counts as one AI generation.</p>
+                    <p v-if="!body_shown" data-body-off class="mt-1 text-sm text-ink ">The body text is switched off in the design, so this text is not part of the mail. Switch it on in <Link href="settings/newsletter" class="underline hover:text-ink ">Settings → Newsletter</Link>.</p>
                 </div>
 
                 <section aria-labelledby="newsletter-links">
@@ -104,10 +95,13 @@
     export default {
         components: {InlineConfirm, SortableItems, AppShell},
         props: {
-            // The current edition: number, subject, free_text, template_id (null for Default) and items
+            // The current edition: number, subject, free_text and items
             edition: Object,
-            // The user's templates, [{id, name}]; empty while the built-in Default is used
-            templates: Array,
+            // Whether the design shows the body text, which is the edition's free text
+            body_shown: {
+                type: Boolean,
+                default: true,
+            },
             // The sent editions, newest first
             past: Array,
             // Whether the newsletter has a name, the confirmed recipients and whether the account's email is verified
@@ -158,7 +152,7 @@
         methods: {
             sendQuestion,
             formFrom(edition) {
-                return {subject: edition.subject, free_text: edition.free_text, template_id: edition.template_id};
+                return {subject: edition.subject, free_text: edition.free_text};
             },
             date(iso) {
                 return iso ? new Date(iso).toLocaleDateString() : '';

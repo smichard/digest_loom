@@ -1,10 +1,13 @@
-{{-- Plain-text part of a newsletter edition. Output is not HTML-escaped: a text part shows entities literally --}}
+{{-- Plain-text part of a newsletter edition, with the design's blocks in their order (the header image has no text).
+     Output is not HTML-escaped: a text part shows entities literally --}}
 {!! $date !!}
 @if ($onlineUrl !== null)
 View online: {!! $onlineUrl !!}
 @endif
 
-{!! $template['title'] !!}
+@foreach ($blocks as $block)
+@if ($block === 'title')
+{!! $title !!}
 
 @if ($author !== null)
 @if ($author['name'] !== null)
@@ -15,14 +18,16 @@ LinkedIn: {!! $author['linkedin'] !!}
 @endif
 
 @endif
-@foreach ($header as $paragraph)
+@foreach ($tagline as $paragraph)
 {!! $paragraph !!}
 
 @endforeach
+@elseif ($block === 'body')
 @foreach ($paragraphs as $paragraph)
 {!! $paragraph !!}
 
 @endforeach
+@elseif ($block === 'links')
 @foreach ($items as $item)
 {!! $item['title'] !!}
 @if ($item['feed_name'] !== '')
@@ -36,11 +41,19 @@ LinkedIn: {!! $author['linkedin'] !!}
 @endif
 
 @endforeach
---
+@elseif ($block === 'closing')
+@foreach ($closing as $paragraph)
+{!! $paragraph !!}
+
+@endforeach
+@elseif ($block === 'footer')
 @foreach ($footer as $paragraph)
 {!! $paragraph !!}
 
 @endforeach
+@endif
+@endforeach
+--
 Unsubscribe: {!! $unsubscribeUrl !!}
 
 --

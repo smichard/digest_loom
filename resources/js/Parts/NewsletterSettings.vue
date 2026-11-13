@@ -97,58 +97,7 @@
             </div>
         </section>
 
-        <section aria-labelledby="newsletter-templates">
-            <h3 id="newsletter-templates" class="font-bold mb-1 ">Templates</h3>
-            <p class="mb-3 text-sm text-muted ">Up to {{ menu.max_templates }} templates. Until you save one, editions use the built-in Default. Every edition is headed with your newsletter's name. Put your imprint in the footer if the law where you live asks for one.</p>
-
-            <ul v-if="menu.templates.length" class="mb-3 divide-y divide-line border-y border-line ">
-                <li v-for="template in menu.templates" :key="template.id" class="flex items-center gap-3 py-2">
-                    <span class="inline-block h-4 w-4 rounded-sm" :style="{backgroundColor: template.accent_color}" aria-hidden="true"></span>
-                    <span class="flex-1 font-bold text-ink ">{{ template.name }} <span class="font-normal text-sm text-muted ">· {{ template.layout === 'cards' ? 'Cards' : 'List' }}</span></span>
-                    <button type="button" class="text-sm font-bold underline hover:no-underline" @click="editTemplate(template)">Edit</button>
-                    <button type="button" class="text-sm font-bold underline hover:no-underline" @click="deleting = template.id">Delete</button>
-                    <InlineConfirm v-if="deleting === template.id" :text="`Delete ${template.name}?`" :busy="busy"
-                                   @confirm="deleteTemplate(template)" @cancel="deleting = null"/>
-                </li>
-            </ul>
-
-            <button v-if="!templateForm" type="button" :disabled="menu.templates.length >= menu.max_templates"
-                    class="ui-button"
-                    @click="editTemplate(null)">New template</button>
-
-            <form v-if="templateForm" class="space-y-4 rounded-sm border border-control p-4" novalidate @submit.prevent="saveTemplate">
-                <label class="block">
-                    <span class="block font-bold mb-1 ">Template name <span class="font-normal text-sm text-muted ">(only for you, to pick it on the newsletter page)</span></span>
-                    <input type="text" v-model="templateForm.name" maxlength="100" class="ui-input w-full">
-                </label>
-                <label class="block">
-                    <span class="block font-bold mb-1 ">Header text</span>
-                    <textarea v-model="templateForm.header" rows="3" maxlength="2000" placeholder="A greeting above the text and links" class="ui-input w-full text-sm"></textarea>
-                </label>
-                <label class="block">
-                    <span class="block font-bold mb-1 ">Footer text</span>
-                    <textarea v-model="templateForm.footer" rows="3" maxlength="2000" placeholder="A sign-off and your imprint" class="ui-input w-full text-sm"></textarea>
-                </label>
-                <div class="flex flex-wrap gap-6">
-                    <label class="flex items-center gap-2">
-                        <span class="font-bold ">Accent colour</span>
-                        <input type="color" v-model="templateForm.accent_color" class="h-8 w-12 border border-control rounded-sm bg-surface ">
-                    </label>
-                    <fieldset class="flex items-center gap-4">
-                        <legend class="sr-only">Link layout</legend>
-                        <span class="font-bold " aria-hidden="true">Links as</span>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" value="list" v-model="templateForm.layout"> List</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" value="cards" v-model="templateForm.layout"> Cards with pictures</label>
-                    </fieldset>
-                </div>
-                <div class="flex flex-wrap items-center gap-4">
-                    <button type="submit" :disabled="busy"
-                            class="ui-button-primary border-ink">Save template</button>
-                    <button type="button" class="font-bold text-muted hover:text-ink " @click="templateForm = null; templateError = ''">Cancel</button>
-                </div>
-            </form>
-            <p v-if="templateError" class="mt-2 text-sm text-danger " role="alert">{{ templateError }}</p>
-        </section>
+        <NewsletterDesign :design="menu.design" :limits="menu.design_limits" :named="Boolean(menu.profile.public_id)" @changed="reload"/>
 
         <section aria-labelledby="newsletter-recipients">
             <h3 id="newsletter-recipients" class="font-bold mb-1 ">Recipients</h3>
@@ -198,14 +147,14 @@
 </template>
 <script>
     import {router} from "@inertiajs/vue3";
-    import InlineConfirm from "./InlineConfirm.vue";
+    import NewsletterDesign from "./NewsletterDesign.vue";
     import {requestForm, requestJson} from "../http";
-    import {RECIPIENT_STATUS, copyText, descriptionCounter, newsletterAddresses, newsletterUrlName, recipientOrigin, sortedResults, templateFormFrom} from "../newsletter";
+    import {RECIPIENT_STATUS, copyText, descriptionCounter, newsletterAddresses, newsletterUrlName, recipientOrigin, sortedResults} from "../newsletter";
 
     export default {
-        components: {InlineConfirm},
+        components: {NewsletterDesign},
         props: {
-            // The Newsletter menu's values: the name and archive, templates, recipients and the limits
+            // The Newsletter menu's values: the name and archive, the design, recipients and the limits
             menu: Object,
         },
         data() {
@@ -225,9 +174,6 @@
                 imageStatus: '',
                 imageError: '',
                 copyStatus: '',
-                templateForm: null,
-                templateError: '',
-                deleting: null,
                 addresses: '',
                 results: [],
                 recipientError: '',
@@ -330,34 +276,6 @@
             },
             reload() {
                 router.reload({only: ['newsletter_menu']});
-            },
-            editTemplate(template) {
-                this.templateError = '';
-                this.templateForm = templateFormFrom(template, this.menu.default_template);
-            },
-            async saveTemplate() {
-                const {id, ...body} = this.templateForm;
-                this.busy = true;
-                const result = await requestJson('PUT', id ? `settings/newsletter/templates/${id}` : 'settings/newsletter/templates', body);
-                this.busy = false;
-                if (result.ok) {
-                    this.templateForm = null;
-                    this.templateError = '';
-                    this.reload();
-                } else {
-                    this.templateError = result.data?.message || 'Saving failed. Please try again.';
-                }
-            },
-            async deleteTemplate(template) {
-                this.busy = true;
-                const result = await requestJson('DELETE', `settings/newsletter/templates/${template.id}`);
-                this.busy = false;
-                this.deleting = null;
-                if (result.ok) {
-                    this.reload();
-                } else {
-                    this.templateError = result.data?.message || 'Deleting failed. Please try again.';
-                }
             },
             async addRecipients() {
                 this.busy = true;

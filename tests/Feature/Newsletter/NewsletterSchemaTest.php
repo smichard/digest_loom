@@ -16,7 +16,7 @@ final class NewsletterSchemaTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected const array TABLES = ['newsletter_templates', 'newsletter_editions', 'newsletter_items', 'newsletter_recipients', 'newsletter_suppressions', 'newsletter_deliveries'];
+    protected const array TABLES = ['newsletter_editions', 'newsletter_items', 'newsletter_recipients', 'newsletter_suppressions', 'newsletter_deliveries'];
 
     protected function edition(User $user, int $number, string $status): NewsletterEdition
     {
@@ -82,8 +82,7 @@ final class NewsletterSchemaTest extends TestCase
     public function test_deleting_the_user_removes_every_newsletter_row(): void
     {
         $user = User::factory()->create();
-        $template = $user->newsletterTemplates()->create(['name' => 'W', 'header' => '', 'footer' => '', 'accent_color' => '#000000', 'layout' => 'list']);
-        $edition = $user->newsletterEditions()->create(['number' => 1, 'status' => 'draft', 'subject' => 's', 'free_text' => '', 'template_id' => $template->id]);
+        $edition = $user->newsletterEditions()->create(['number' => 1, 'status' => 'draft', 'subject' => 's', 'free_text' => '']);
         $recipient = $user->newsletterRecipients()->create(['email' => 'a@example.com', 'status' => 'confirmed']);
         $user->newsletterSuppressions()->create(['email_hash' => str_repeat('a', 64)]);
         $edition->deliveries()->create(['recipient_id' => $recipient->id, 'status' => 'pending']);
@@ -93,16 +92,5 @@ final class NewsletterSchemaTest extends TestCase
         foreach (self::TABLES as $table) {
             $this->assertSame(0, DB::table($table)->count(), $table);
         }
-    }
-
-    public function test_deleting_a_template_keeps_the_edition(): void
-    {
-        $user = User::factory()->create();
-        $template = $user->newsletterTemplates()->create(['name' => 'W', 'header' => '', 'footer' => '', 'accent_color' => '#000000', 'layout' => 'list']);
-        $edition = $user->newsletterEditions()->create(['number' => 1, 'status' => 'draft', 'subject' => 's', 'free_text' => '', 'template_id' => $template->id]);
-
-        $template->delete();
-
-        $this->assertNull($edition->fresh()->template_id);
     }
 }

@@ -103,19 +103,7 @@ describe('undo', () => {
 });
 
 describe('settings', async () => {
-    const {RECIPIENT_STATUS, sortedResults, templateFormFrom} = await import('../../resources/js/newsletter.js');
-    const defaults = {name: 'Default', header: '', footer: '', accent_color: '#2563eb', layout: 'list'};
-
-    test('a new template starts from the default values with an empty name', () => {
-        expect(templateFormFrom(null, defaults)).toEqual({id: null, name: '', header: '', footer: '', accent_color: '#2563eb', layout: 'list'});
-    });
-
-    test('an existing template keeps its id', () => {
-        const form = templateFormFrom({id: 3, name: 'Weekly', header: 'h', footer: 'f', accent_color: '#ff0000', layout: 'cards'}, defaults);
-
-        expect(form.id).toBe(3);
-        expect(form.layout).toBe('cards');
-    });
+    const {RECIPIENT_STATUS, sortedResults} = await import('../../resources/js/newsletter.js');
 
     test('invited addresses come first', () => {
         const results = sortedResults([{email: 'x', result: 'invalid'}, {email: 'a', result: 'invited'}]);

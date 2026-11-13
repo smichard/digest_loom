@@ -54,6 +54,10 @@ class AccountDeleter
         });
 
         Storage::disk('public')->delete($thumbnails);
+        // The design's header images, including those only sent editions still show
+        if ($newsletter !== null) {
+            Storage::disk('public')->deleteDirectory(NewsletterHeaderImage::FOLDERS[NewsletterHeaderImage::DESIGN] . '/' . $newsletter->public_id);
+        }
         if ($notify !== null) {
             Mail::to($notify)->send(new AccountDeleted($user->name));
         }

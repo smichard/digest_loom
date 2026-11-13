@@ -3,7 +3,6 @@
 namespace Tests\Feature\Newsletter;
 
 use App\Mail\AccountMail;
-use App\Models\NewsletterTemplate;
 use App\Models\User;
 use App\Newsletter\Newsletter;
 use App\Newsletter\NewsletterProfile;
@@ -102,7 +101,7 @@ final class NewsletterRenderingTest extends TestCase
 
     public function test_list_layout(): void
     {
-        $this->template($this->user, ['layout' => NewsletterTemplate::LIST, 'accent_color' => '#123456']);
+        $this->design($this->user, ['design_template' => 'list', 'design_accent' => '#123456']);
         NewsletterProfile::save($this->user, 'The Weekly', '', false);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
         $this->addPost('https://example.com/a', ['title' => 'Post A', 'thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
@@ -125,7 +124,7 @@ final class NewsletterRenderingTest extends TestCase
 
     public function test_cards_layout_with_pictures(): void
     {
-        $this->template($this->user, ['layout' => NewsletterTemplate::CARDS]);
+        $this->design($this->user, ['design_template' => 'cards']);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
         $this->addPost('https://example.com/a', ['thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
 
@@ -141,7 +140,7 @@ final class NewsletterRenderingTest extends TestCase
         // A local fake with the bucket's address stands in for the S3 disk
         config(['filesystems.disks.public.driver' => 's3']);
         Storage::fake('public', ['url' => 'https://storage.googleapis.com/rss-images']);
-        $this->template($this->user, ['layout' => NewsletterTemplate::CARDS]);
+        $this->design($this->user, ['design_template' => 'cards']);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
         $this->addPost('https://example.com/a', ['thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
 
@@ -153,7 +152,7 @@ final class NewsletterRenderingTest extends TestCase
 
     public function test_empty_text(): void
     {
-        $this->template($this->user, ['header' => 'HEADER-TEXT']);
+        $this->design($this->user, ['design_tagline' => 'HEADER-TEXT']);
         $this->addPost('https://example.com/a', ['title' => 'Post A']);
 
         ['html' => $html] = $this->render();
@@ -176,9 +175,9 @@ final class NewsletterRenderingTest extends TestCase
     public function test_unsafe_input(): void
     {
         NewsletterProfile::save($this->user, '<b>T</b>', '', false);
-        $this->template($this->user, [
-            'header' => '<script>alert(1)</script><img src=x onerror=alert(2)>',
-            'footer' => '<a href="javascript:x">f</a>',
+        $this->design($this->user, [
+            'design_tagline' => '<script>alert(1)</script><img src=x onerror=alert(2)>',
+            'design_footer' => '<a href="javascript:x">f</a>',
         ]);
         Newsletter::current($this->user)->update(['free_text' => '<style>body{}</style>"quoted"']);
         $this->addPost('javascript:alert(3)', ['title' => '<i>title</i>', 'description' => '<iframe>', 'feed' => '<u>feed</u>']);
@@ -197,7 +196,7 @@ final class NewsletterRenderingTest extends TestCase
 
     public function test_plain_text_part(): void
     {
-        $this->template($this->user, ['footer' => 'Imprint line']);
+        $this->design($this->user, ['design_footer' => 'Imprint line']);
         Newsletter::current($this->user)->update(['free_text' => 'My words']);
         $this->addPost('https://example.com/a', ['title' => 'Post A']);
 
@@ -220,17 +219,15 @@ final class NewsletterRenderingTest extends TestCase
 
     public function test_preview(): void
     {
-        $this->template($this->user, ['name' => 'Weekly', 'layout' => NewsletterTemplate::LIST]);
-        $deepDive = $this->template($this->user, ['name' => 'Deep dive', 'layout' => NewsletterTemplate::CARDS, 'accent_color' => '#00aa00', 'header' => 'Deep header', 'footer' => 'Deep footer']);
+        $this->design($this->user, ['design_template' => 'cards', 'design_accent' => '#00aa00', 'design_tagline' => 'Deep header', 'design_footer' => 'Deep footer']);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
         $this->addPost('https://example.com/a', ['title' => 'Post A', 'thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
         $this->addPost('https://example.com/b', ['title' => 'Post B']);
-        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'S', 'free_text' => 'Free words', 'template_id' => $deepDive->id])->assertNoContent();
+        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'S', 'free_text' => 'Free words'])->assertNoContent();
         NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
 
         $html = $this->get('/newsletter/preview')->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8')->getContent();
         $this->assertStringContainsString('>Running On Clouds</h1>', $html);
-        $this->assertStringNotContainsString('Deep dive', $html);
         foreach (['Deep header', 'Free words', 'Post A', 'Post B', 'Deep footer', '#00aa00', '<img'] as $expected) {
             $this->assertStringContainsString($expected, $html);
         }
@@ -333,7 +330,7 @@ final class NewsletterRenderingTest extends TestCase
         $this->addPost('https://example.com/a');
         $edition = Newsletter::current($this->user);
         $snapshot = NewsletterRenderer::snapshot($edition);
-        $this->assertSame('Running On Clouds', $snapshot['template']['title']);
+        $this->assertSame('Running On Clouds', $snapshot['design']['title']);
 
         NewsletterProfile::save($this->user, 'Cloud Notes', '', false);
 

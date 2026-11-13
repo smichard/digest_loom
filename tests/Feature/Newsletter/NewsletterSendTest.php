@@ -36,7 +36,6 @@ final class NewsletterSendTest extends TestCase
         $this->enableNewsletters();
         config(['mail.from.address' => 'news@installation.example']);
         $this->user = $this->actingAsUser(User::factory()->create(['email' => 'curator@example.org', 'email_verified_at' => now()]));
-        $this->template($this->user);
         NewsletterProfile::save($this->user, 'Links Weekly', '', false);
         $this->sharePost($this->user, 'https://example.com/a', ['title' => 'Post A']);
         $this->postJson('/newsletter/items', ['url' => 'https://example.com/a'])->assertNoContent();
@@ -80,7 +79,7 @@ final class NewsletterSendTest extends TestCase
         $edition = $this->user->newsletterEditions()->where('number', 1)->sole();
         $this->assertSame(NewsletterEdition::SENT, $edition->status);
         $this->assertNotNull($edition->sent_at);
-        $this->assertSame('Links Weekly', $edition->snapshot['template']['title']);
+        $this->assertSame('Links Weekly', $edition->snapshot['design']['title']);
         $this->assertStringContainsString(NewsletterRenderer::UNSUBSCRIBE, (string) $edition->html);
         $this->assertSame(3, $edition->deliveries()->where('status', NewsletterDelivery::SENT)->whereNull('email')->count());
 

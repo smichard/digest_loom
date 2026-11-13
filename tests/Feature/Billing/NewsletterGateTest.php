@@ -39,7 +39,6 @@ final class NewsletterGateTest extends TestCase
         $this->enableNewsletters();
         $this->user = $this->actingAsUser(User::factory()->create(['email' => 'curator@example.org', 'email_verified_at' => now()]));
         $this->subscription = $this->subscribe($this->user, 'premium');
-        $this->template($this->user);
         NewsletterProfile::save($this->user, 'Links Weekly', '', true);
     }
 
@@ -76,7 +75,7 @@ final class NewsletterGateTest extends TestCase
         return [
             'editions' => $this->user->newsletterEditions()->orderBy('number')->get()->toArray(),
             'recipients' => $this->user->newsletterRecipients()->orderBy('id')->get()->toArray(),
-            'templates' => $this->user->newsletterTemplates()->orderBy('id')->get()->toArray(),
+            'newsletter' => $this->user->newsletter()->first()?->toArray(),
         ];
     }
 

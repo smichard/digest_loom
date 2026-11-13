@@ -27,8 +27,8 @@ final class NewsletterAccountDataTest extends TestCase
         Storage::fake('public');
         Queue::fake();
         $this->user = $this->actingAsUser(User::factory()->create(['email_verified_at' => now()]));
-        $this->template($this->user, ['name' => 'Weekly']);
         NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
+        $this->design($this->user, ['design_template' => 'cards', 'design_blocks' => ['links', 'title', 'closing'], 'design_closing' => 'Bye']);
         $this->recipient($this->user, 'a@example.com');
         $this->recipient($this->user, 'b@example.com', NewsletterRecipient::UNSUBSCRIBED);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
@@ -48,7 +48,17 @@ final class NewsletterAccountDataTest extends TestCase
         $this->assertSame('', $data['introduction']);
         $this->assertFalse($data['archive_public']);
         $this->assertTrue($data['editions'][0]['published']);
-        $this->assertSame('Weekly', $data['templates'][0]['name']);
+        $this->assertSame([
+            'template' => 'cards',
+            'blocks' => ['links', 'title', 'closing'],
+            'tagline' => 'Hello readers',
+            'closing' => 'Bye',
+            'footer' => 'Imprint: Example GmbH',
+            'accent' => '#ff0000',
+            'image' => null,
+        ], $data['design']);
+        $this->assertArrayNotHasKey('templates', $data);
+        $this->assertSame('cards', $data['editions'][0]['design']['template']);
         $this->assertSame('First', $data['editions'][0]['subject']);
         $this->assertSame('sent', $data['editions'][0]['status']);
         $this->assertSame('Hello', $data['editions'][0]['free_text']);
@@ -70,7 +80,7 @@ final class NewsletterAccountDataTest extends TestCase
 
         app(AccountDeleter::class)->delete($this->user);
 
-        foreach (['newsletters', 'newsletter_templates', 'newsletter_editions', 'newsletter_items', 'newsletter_recipients', 'newsletter_suppressions', 'newsletter_deliveries'] as $table) {
+        foreach (['newsletters', 'newsletter_editions', 'newsletter_items', 'newsletter_recipients', 'newsletter_suppressions', 'newsletter_deliveries'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), $table);
         }
         Storage::disk('public')->assertMissing($thumbnail);
@@ -85,11 +95,13 @@ final class NewsletterAccountDataTest extends TestCase
         $this->assertNull($this->get('/settings/account/export')->json('newsletter.header_image'));
 
         $this->post('/settings/newsletter/header-image', ['image' => \Illuminate\Http\UploadedFile::fake()->image('h.jpg', 900, 300)], ['Accept' => 'application/json'])->assertOk();
+        $this->post('/settings/newsletter/design/image', ['image' => \Illuminate\Http\UploadedFile::fake()->image('d.jpg', 1200, 400)], ['Accept' => 'application/json'])->assertOk();
         $this->user->newsletterRecipients()->where('email', 'a@example.com')->update(['source' => 'signup', 'consent_source' => 'https://news.example/newsletter/x', 'consented_at' => '2026-11-12 10:00:00']);
 
         $data = $this->get('/settings/account/export')->assertOk()->json('newsletter');
 
         $this->assertMatchesRegularExpression('#^http://[^/]+/storage/newsletter-headers/[a-z0-9]{12}/[0-9a-f]{16}-800\.jpg$#', $data['header_image']);
+        $this->assertMatchesRegularExpression('#/storage/newsletter-designs/[a-z0-9]{12}/[0-9a-f]{16}-1200\.jpg$#', $data['design']['image']);
         $this->assertSame('signup', $data['recipients'][0]['source']);
         $this->assertSame('https://news.example/newsletter/x', $data['recipients'][0]['consent_source']);
         $this->assertSame('2026-11-12T10:00:00+00:00', $data['recipients'][0]['consented_at']);

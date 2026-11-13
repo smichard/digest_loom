@@ -7,11 +7,14 @@
             <GripVertical class="size-4" />
         </button>
 
-        <div class="min-w-0 flex-1">
-            <a :href="item.url" target="_blank" rel="noopener noreferrer" class="font-bold text-ink hover:underline break-words">{{ item.title }}</a>
-            <p class="text-sm text-muted ">{{ item.feed_name }}</p>
-            <p v-if="item.description" class="mt-1 text-sm text-ink break-words">{{ item.description }}</p>
-        </div>
+        <!-- The row's content and its last action, a post with Remove unless the list gives its own -->
+        <slot :item="item">
+            <div class="min-w-0 flex-1">
+                <a :href="item.url" target="_blank" rel="noopener noreferrer" class="font-bold text-ink hover:underline break-words">{{ item.title }}</a>
+                <p class="text-sm text-muted ">{{ item.feed_name }}</p>
+                <p v-if="item.description" class="mt-1 text-sm text-ink break-words">{{ item.description }}</p>
+            </div>
+        </slot>
 
         <!-- Reordering without a pointer -->
         <div class="flex shrink-0 items-start gap-0.5">
@@ -27,9 +30,11 @@
             </button>
         </div>
 
-        <button type="button" :disabled="removing" data-remove
-                class="ui-button self-start"
-                @click="$emit('remove', item)">Remove</button>
+        <slot name="actions" :item="item">
+            <button type="button" :disabled="removing" data-remove
+                    class="ui-button self-start"
+                    @click="$emit('remove', item)">Remove</button>
+        </slot>
     </li>
 </template>
 <script>
@@ -41,7 +46,7 @@ export default {
     components: {ChevronDown, ChevronUp, GripVertical},
     name: "SortableItem",
     props: {
-        // The post shown in this row, with its URL as the row's identity
+        // The post shown in this row, with its URL as the row's identity and its title in labels and announcements
         item: Object,
         index: Number,
         total: Number,

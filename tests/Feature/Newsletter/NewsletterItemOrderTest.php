@@ -27,7 +27,6 @@ final class NewsletterItemOrderTest extends TestCase
         config(['mail.from.address' => 'news@installation.example']);
         Queue::fake();
         $this->user = $this->actingAsUser(User::factory()->create(['email' => 'curator@example.org', 'email_verified_at' => now()]));
-        $this->template($this->user);
         NewsletterProfile::save($this->user, 'Order Weekly', '', true);
     }
 

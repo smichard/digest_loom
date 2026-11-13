@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A numbered edition of a user's newsletter. The one draft is the current edition; sending freezes it with a
- * snapshot of its template values and items and the documents rendered from them.
+ * snapshot of the newsletter's design and its items and the documents rendered from them.
  *
  * @property int $id
  * @property int $user_id
@@ -19,8 +19,7 @@ use Illuminate\Support\Facades\DB;
  * @property string $status
  * @property string $subject
  * @property string $free_text
- * @property int|null $template_id
- * @property array{template: array<string, string>, items: array<int, array<string, string>>}|null $snapshot
+ * @property array{design?: array<string, mixed>, template?: array<string, string>, items: array<int, array<string, string>>}|null $snapshot
  * @property string|null $html
  * @property string|null $text
  * @property Carbon|null $sent_at
@@ -28,7 +27,6 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
- * @property-read NewsletterTemplate|null $template
  * @property-read Collection<int, NewsletterItem> $items
  * @property-read Collection<int, NewsletterDelivery> $deliveries
  */
@@ -39,7 +37,7 @@ class NewsletterEdition extends Model
 
     public const int MAX_FREE_TEXT = 5000;
 
-    protected $fillable = ['user_id', 'number', 'status', 'subject', 'free_text', 'template_id', 'snapshot', 'html', 'text', 'sent_at', 'published'];
+    protected $fillable = ['user_id', 'number', 'status', 'subject', 'free_text', 'snapshot', 'html', 'text', 'sent_at', 'published'];
 
     protected function casts(): array
     {
@@ -57,14 +55,6 @@ class NewsletterEdition extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /**
-     * @return BelongsTo<NewsletterTemplate, $this>
-     */
-    public function template(): BelongsTo
-    {
-        return $this->belongsTo(NewsletterTemplate::class);
     }
 
     /**

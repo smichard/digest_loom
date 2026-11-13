@@ -143,21 +143,65 @@ export function recipientOrigin({source, consent_source}) {
 
 export const RECIPIENT_STATUS = {pending: 'Pending', confirmed: 'Confirmed', unsubscribed: 'Unsubscribed'};
 
+/** The three predefined templates, which differ only in how links are shown */
+export const DESIGN_TEMPLATES = [
+    {key: 'list', name: 'List'},
+    {key: 'cards', name: 'Cards'},
+    {key: 'grid', name: 'Two-column cards'},
+];
+
+/** The design's blocks and their names; Links can't be switched off */
+export const DESIGN_BLOCKS = {
+    header_image: 'Header image',
+    title: 'Title',
+    body: 'Body text',
+    links: 'Links',
+    closing: 'Closing text',
+    footer: 'Footer',
+};
+
 /**
- * Editable copy of a template, or of the built-in values for a new one.
- * @param {Object|null} template
- * @param {Object} defaults The built-in Default template
+ * Editable copy of the saved design.
+ * @param {{template: String, blocks: String[], tagline: String, closing: String, footer: String, accent: String}} design
  */
-export function templateFormFrom(template, defaults) {
-    const source = template || {...defaults, name: ''};
+export function designFormFrom(design) {
     return {
-        id: template ? template.id : null,
-        name: source.name,
-        header: source.header,
-        footer: source.footer,
-        accent_color: source.accent_color,
-        layout: source.layout,
+        template: design.template,
+        blocks: [...design.blocks],
+        tagline: design.tagline,
+        closing: design.closing,
+        footer: design.footer,
+        accent: design.accent,
     };
+}
+
+/**
+ * The enabled blocks as rows of the sortable list, the key as identity and the name for labels.
+ * @param {String[]} blocks
+ */
+export function blockRows(blocks) {
+    return blocks.map(key => ({url: key, title: DESIGN_BLOCKS[key]}));
+}
+
+/**
+ * The block list after switching a block on, which puts it last, or off. Links stay on.
+ * @param {String[]} blocks
+ * @param {String} key
+ * @param {Boolean} on
+ */
+export function switchBlock(blocks, key, on) {
+    if (on) {
+        return blocks.includes(key) ? blocks : [...blocks, key];
+    }
+    return key === 'links' ? blocks : blocks.filter(block => block !== key);
+}
+
+/**
+ * The blocks that are off, in their usual order.
+ * @param {String[]} blocks
+ */
+export function offBlocks(blocks) {
+    return Object.keys(DESIGN_BLOCKS).filter(key => !blocks.includes(key));
 }
 
 /**
