@@ -28,7 +28,7 @@
                 </label>
                 <div>
                     <h4 id="newsletter-author-picture" class="font-bold mb-1 ">Profile picture <span class="font-normal text-sm text-muted ">(optional)</span></h4>
-                    <p class="mb-2 text-sm text-muted ">Shown next to your name, cropped to a square. JPEG, PNG or WebP, at least 200 × 200 pixels, up to 2 MB. Photo metadata is removed. It is saved as soon as you upload it.</p>
+                    <p class="mb-2 text-sm text-muted ">Shown next to your name, cropped to a square. JPEG, PNG or WebP, at least 200 × 200 pixels, up to 4 MB. Photo metadata is removed. It is saved as soon as you upload it.</p>
                     <p v-if="!menu.profile.public_id" class="text-sm text-muted ">Save a title first, then add a picture.</p>
                     <template v-else>
                         <img v-if="menu.profile.author_picture" :src="menu.profile.author_picture" :alt="'Profile picture of ' + (menu.profile.author_name || menu.profile.name)" class="mb-3 h-24 w-24 rounded-full border border-control object-cover ">

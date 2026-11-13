@@ -78,7 +78,7 @@ final class NewsletterAuthorPictureTest extends TestCase
         $this->upload(200, 100)->assertJsonValidationErrors('picture');
         $this->post('/settings/newsletter/author-picture', [], ['Accept' => 'application/json'])->assertJsonValidationErrors('picture');
         $this->post('/settings/newsletter/author-picture', ['picture' => UploadedFile::fake()->createWithContent('me.jpg', 'plain text')], ['Accept' => 'application/json'])->assertJsonValidationErrors('picture');
-        $this->post('/settings/newsletter/author-picture', ['picture' => UploadedFile::fake()->create('big.jpg', 3000, 'image/jpeg')], ['Accept' => 'application/json'])->assertJsonValidationErrors('picture');
+        $this->post('/settings/newsletter/author-picture', ['picture' => UploadedFile::fake()->createWithContent('big.jpg', str_repeat('a', 4 * 1024 * 1024 + 1))], ['Accept' => 'application/json'])->assertJsonValidationErrors(['picture' => 'The picture must be at most 4 MB.']);
         $this->assertSame([], $this->files());
     }
 

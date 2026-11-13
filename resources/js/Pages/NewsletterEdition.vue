@@ -3,7 +3,11 @@
         <div class="md:w-1/3 xl:w-1/4 md:flex md:justify-end md:border-r px-6 bg-page md:px-12 md:overflow-auto py-3">
             <div class="md:max-w-xs w-full">
                 <div class="mb-6 md:mb-8">
-                    <Link href="newsletter" class="font-bold text-ink ">&laquo; Newsletter</Link>
+                    <Link href="newsletter"
+                          class="flex min-h-11 items-center gap-3 rounded-button px-3 py-2 font-medium text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring">
+                        <Mail />
+                        Newsletter
+                    </Link>
                 </div>
 
                 <div class="mb-3 md:mb-8">
@@ -39,11 +43,13 @@
     </div>
 </template>
 <script>
+    import {Mail} from 'lucide-vue-next';
     import {router} from "@inertiajs/vue3";
 
     const POLL_INTERVAL_MS = 3000;
 
     export default {
+        components: {Mail},
         props: {
             // The frozen edition: number, subject, sent_at, template, free_text and items
             edition: Object,

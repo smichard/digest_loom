@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  */
 final class NewsletterAuthorPicture
 {
-    public const int MAX_BYTES = 2 * 1024 * 1024;
+    public const int MAX_BYTES = 4 * 1024 * 1024;
     public const int MIN_SIDE = 200;
     public const int MAX_SIDE = 6000;
     /** @var list<int> */
@@ -30,7 +30,7 @@ final class NewsletterAuthorPicture
     public function store(Newsletter $newsletter, string $bytes): ?string
     {
         if (strlen($bytes) > self::MAX_BYTES) {
-            return 'The picture must be at most 2 MB.';
+            return 'The picture must be at most 4 MB.';
         }
         $info = @getimagesizefromstring($bytes);
         $ext = $info === false ? null : self::TYPES[$info[2]] ?? null;
