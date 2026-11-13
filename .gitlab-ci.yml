@@ -150,7 +150,7 @@ migrate:
   extends: .gcloud
   script:
     # The rollback point if a migration goes wrong
-    - gcloud sql backups create --instance rss --description "before deploy $CI_COMMIT_SHORT_SHA"
+    - gcloud sql backups create --instance digest-loom-db --description "before deploy $CI_COMMIT_SHORT_SHA"
     - gcloud run jobs update rss-migrate --region $GCP_REGION --image $IMAGE
     - gcloud run jobs execute rss-migrate --region $GCP_REGION --wait
 
