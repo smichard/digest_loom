@@ -34,14 +34,14 @@ const filtered = () => props.feed || props.page !== 1;
 </script>
 
 <template>
-    <div :class="layout === 'drawer' ? 'space-y-6' : 'flex flex-wrap items-center gap-x-4 gap-y-2'">
+    <div :class="layout === 'drawer' ? 'space-y-6' : 'flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-x-4 md:gap-y-2'">
         <div v-if="layout === 'drawer'">
             <FormatSelector :format="format" block @change="emit('change-format', $event)" />
         </div>
 
-        <Link v-if="filtered()" href="./" data-flip-keep-drawer class="touch font-semibold text-muted hover:text-ink">&laquo; Back</Link>
+        <Link v-if="filtered()" href="./" data-flip-keep-drawer class="touch font-semibold text-muted hover:text-ink max-md:self-start">&laquo; Back</Link>
 
-        <form v-if="!starred" role="search" class="relative min-w-48 md:max-w-sm" :class="layout === 'drawer' ? 'w-full' : 'flex-1'" @submit.prevent="submitSearch">
+        <form v-if="!starred" role="search" class="relative min-w-48 md:max-w-sm" :class="layout === 'drawer' ? 'w-full' : 'md:flex-1'" @submit.prevent="submitSearch">
             <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input type="text" v-model="query" aria-label="Search" placeholder="Post name or description"
                    class="md:min-h-[2.375rem] w-full rounded-button border border-control bg-surface py-1.5 pl-10 pr-3 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ring">
@@ -49,7 +49,7 @@ const filtered = () => props.feed || props.page !== 1;
         </form>
 
         <div v-if="!starred" role="group" aria-label="Time filter"
-             class="flex md:min-h-[2.375rem] shrink-0 divide-x divide-line overflow-hidden rounded-button border border-control text-base text-muted"
+             class="flex min-h-11 md:min-h-[2.375rem] shrink-0 divide-x divide-line overflow-hidden rounded-button border border-control text-base text-muted"
              :class="{'w-full': layout === 'drawer'}">
             <Link v-for="option in SINCE_OPTIONS" :key="option.value"
                   :href="pagePath()"
@@ -60,7 +60,7 @@ const filtered = () => props.feed || props.page !== 1;
                   :aria-current="option.value === since ? 'true' : null">{{ option.label }}</Link>
         </div>
 
-        <div v-if="layout === 'bar'" class="ml-auto">
+        <div v-if="layout === 'bar'" class="md:ml-auto">
             <FormatSelector :format="format" @change="emit('change-format', $event)" />
         </div>
     </div>

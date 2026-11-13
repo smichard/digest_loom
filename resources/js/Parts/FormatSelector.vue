@@ -20,11 +20,11 @@ const formats = [
 
 <template>
     <div role="group" aria-label="View"
-         class="flex md:min-h-[2.375rem] divide-x divide-line overflow-hidden rounded-button border border-control text-muted"
+         class="flex min-h-11 md:min-h-[2.375rem] divide-x divide-line overflow-hidden rounded-button border border-control text-muted"
          :class="{'w-full': block}">
         <button v-for="option in formats" :key="option.value" type="button"
                 :title="option.label" :aria-label="option.label" :aria-pressed="format === option.value ? 'true' : 'false'"
-                class="px-2.5 py-1.5 hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                class="px-2.5 py-1.5 max-md:min-h-0 max-md:flex max-md:flex-1 max-md:items-center max-md:justify-center hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 :class="[{'flex flex-1 items-center justify-center': block}, {'bg-accent-soft! text-accent-text!': format === option.value}]"
                 @click="emit('change', option.value)">
             <component :is="option.icon" />
