@@ -8,6 +8,7 @@ use App\Billing\BillingException;
 use App\Config\AppSettings;
 use App\Models\Digest;
 use App\Models\DigestDelivery;
+use App\Models\Newsletter;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
 use App\Models\NewsletterRecipient;
@@ -186,6 +187,7 @@ class AccountController extends Controller
             'author_linkedin' => $newsletter?->author_linkedin,
             'author_picture' => $newsletter === null ? null : NewsletterAuthorPicture::url($newsletter),
             'archive_public' => (bool) $newsletter?->archive_public,
+            'archive_layout' => $newsletter->archive_layout ?? Newsletter::LAYOUT_LIST,
             'templates' => $user->newsletterTemplates()->get()->map(fn (NewsletterTemplate $template) => $template->values())->all(),
             'editions' => $user->newsletterEditions()->with(['items', 'template'])->orderBy('number')->get()->map(fn (NewsletterEdition $edition) => [
                 'number' => $edition->number,

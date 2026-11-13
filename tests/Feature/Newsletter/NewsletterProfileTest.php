@@ -117,7 +117,7 @@ final class NewsletterProfileTest extends TestCase
         config(['newsletter.from_domain' => null, 'mail.from.address' => 'rss@example.org']);
 
         $this->get('/settings/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('newsletter_menu.profile', ['name' => '', 'public_id' => null, 'introduction' => '', 'archive_public' => false, 'header_image' => null, 'author_name' => '', 'author_linkedin' => '', 'author_picture' => null])
+            ->where('newsletter_menu.profile', ['name' => '', 'public_id' => null, 'introduction' => '', 'archive_public' => false, 'archive_layout' => 'list', 'header_image' => null, 'author_name' => '', 'author_linkedin' => '', 'author_picture' => null])
             ->where('newsletter_menu.addresses', ['from_domain' => null, 'from_address' => 'rss@example.org', 'archive_base' => 'https://news.example/newsletter/']));
     }
 
@@ -127,7 +127,7 @@ final class NewsletterProfileTest extends TestCase
         $id = $this->save('Running On Clouds', ['introduction' => 'Hello', 'archive_public' => true])->assertOk()->json('public_id');
 
         $this->get('/settings/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('newsletter_menu.profile', ['name' => 'Running On Clouds', 'public_id' => $id, 'introduction' => 'Hello', 'archive_public' => true, 'header_image' => null, 'author_name' => '', 'author_linkedin' => '', 'author_picture' => null])
+            ->where('newsletter_menu.profile', ['name' => 'Running On Clouds', 'public_id' => $id, 'introduction' => 'Hello', 'archive_public' => true, 'archive_layout' => 'list', 'header_image' => null, 'author_name' => '', 'author_linkedin' => '', 'author_picture' => null])
             ->where('newsletter_menu.addresses.from_domain', 'news.example.com'));
     }
 
@@ -171,6 +171,35 @@ final class NewsletterProfileTest extends TestCase
         $this->save('Running On Clouds', ['author_linkedin' => $address])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['author_linkedin' => 'Enter your LinkedIn profile address, like https://www.linkedin.com/in/your-name.']);
+    }
+
+    public function test_editions_layout_defaults_to_list_and_can_be_switched(): void
+    {
+        $this->save('Running On Clouds')->assertOk()->assertJson(['archive_layout' => 'list']);
+
+        $this->save('Running On Clouds', ['archive_layout' => 'gallery'])->assertOk()->assertJson(['archive_layout' => 'gallery']);
+        $this->assertSame('gallery', $this->user->fresh()->newsletter->archive_layout);
+
+        // A save that doesn't name a layout keeps it
+        $this->save('Running On Clouds')->assertOk()->assertJson(['archive_layout' => 'gallery']);
+        $this->get('/settings/account/export')->assertOk()->assertJsonPath('newsletter.archive_layout', 'gallery');
+    }
+
+    public function test_editions_layout_refuses_other_values(): void
+    {
+        $this->save('Running On Clouds')->assertOk();
+
+        $this->save('Running On Clouds', ['archive_layout' => 'grid'])->assertUnprocessable()->assertJsonValidationErrors('archive_layout');
+        $this->assertSame('list', $this->user->fresh()->newsletter->archive_layout);
+    }
+
+    public function test_editions_layout_is_per_user(): void
+    {
+        $this->save('Running On Clouds', ['archive_layout' => 'gallery'])->assertOk();
+        $other = User::factory()->create();
+        $this->actingAs($other);
+        $this->save('Other Clouds')->assertOk()->assertJson(['archive_layout' => 'list']);
+        $this->assertSame('gallery', $this->user->fresh()->newsletter->archive_layout);
     }
 
     /**

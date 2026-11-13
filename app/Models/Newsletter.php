@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
  * @property string $name
  * @property string $introduction
  * @property bool $archive_public
+ * @property string $archive_layout
  * @property string|null $header_image
  * @property string|null $header_image_ext
  * @property int|null $header_image_width
@@ -37,10 +38,12 @@ class Newsletter extends Model
     public const int MAX_AUTHOR_NAME = 60;
     /** An https address on linkedin.com or a subdomain, with a path of /in/ and a profile name */
     public const string LINKEDIN_PATTERN = '~^https://([a-z0-9-]+\.)*linkedin\.com/in/[^\s]+$~i';
+    public const string LAYOUT_LIST = 'list';
+    public const string LAYOUT_GALLERY = 'gallery';
     public const int PUBLIC_ID_LENGTH = 12;
     private const string PUBLIC_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext'];
+    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'archive_layout', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext'];
 
     protected function casts(): array
     {

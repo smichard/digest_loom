@@ -15,7 +15,7 @@ final class NewsletterProfile
     /**
      * Create the newsletter on the first save, update it afterwards.
      */
-    public static function save(User $user, string $name, string $introduction, bool $archivePublic, ?string $authorName = null, ?string $authorLinkedin = null): void
+    public static function save(User $user, string $name, string $introduction, bool $archivePublic, ?string $authorName = null, ?string $authorLinkedin = null, ?string $archiveLayout = null): void
     {
         $values = [
             'name' => $name,
@@ -24,6 +24,10 @@ final class NewsletterProfile
             'author_name' => $authorName,
             'author_linkedin' => $authorLinkedin,
         ];
+        // Left as it is when a save doesn't name a layout
+        if ($archiveLayout !== null) {
+            $values['archive_layout'] = $archiveLayout;
+        }
         if ($user->newsletter === null) {
             $user->newsletter()->create($values);
         } else {
@@ -64,7 +68,7 @@ final class NewsletterProfile
 
     /**
      * The menu's view of the profile. The ID is null until the first save.
-     * @return array{name: string, public_id: string|null, introduction: string, archive_public: bool, header_image: string|null, author_name: string, author_linkedin: string, author_picture: string|null}
+     * @return array{name: string, public_id: string|null, introduction: string, archive_public: bool, archive_layout: string, header_image: string|null, author_name: string, author_linkedin: string, author_picture: string|null}
      */
     public static function props(User $user): array
     {
@@ -75,6 +79,7 @@ final class NewsletterProfile
             'public_id' => $newsletter?->public_id,
             'introduction' => $newsletter->introduction ?? '',
             'archive_public' => $newsletter->archive_public ?? false,
+            'archive_layout' => $newsletter->archive_layout ?? Newsletter::LAYOUT_LIST,
             'header_image' => $newsletter === null ? null : self::headerImageUrl($newsletter),
             'author_name' => $newsletter->author_name ?? '',
             'author_linkedin' => $newsletter->author_linkedin ?? '',

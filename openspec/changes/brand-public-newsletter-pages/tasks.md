@@ -1,8 +1,8 @@
 ## 1. Setting and data
 
-- [ ] 1.1 Add the migration for `newsletters.archive_layout` (`list` default), the model's `$fillable` and a constant for the two values; verify `php artisan migrate` and `migrate:rollback` run on SQLite.
-- [ ] 1.2 Validate and save `archive_layout` in `NewsletterSettingsController::profile` (`in:list,gallery`), return it in the menu data and add it to the account export; verify with feature tests for save, invalid value, other user and export.
-- [ ] 1.3 Add the `Editions layout` List / Gallery control to `NewsletterSettings.vue`; verify it saves and survives a reload, and that the settings JS tests still pass.
+- [x] 1.1 Add the migration for `newsletters.archive_layout` (`list` default), the model's `$fillable` and a constant for the two values; verify `php artisan migrate` and `migrate:rollback` run on SQLite.
+- [x] 1.2 Validate and save `archive_layout` in `NewsletterSettingsController::profile` (`in:list,gallery`), return it in the menu data and add it to the account export; verify with feature tests for save, invalid value, other user and export.
+- [x] 1.3 Add the `Editions layout` List / Gallery control to `NewsletterSettings.vue`; verify it saves and survives a reload, and that the settings JS tests still pass.
 
 ## 2. Edition mail
 

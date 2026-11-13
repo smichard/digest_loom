@@ -24,7 +24,7 @@ class NewsletterSettingsController extends Controller
     public const string TOO_MANY_TEMPLATES = 'You can keep at most ' . NewsletterTemplate::MAX . ' templates.';
 
     /**
-     * Save the newsletter's name, introduction, archive toggle and author name and LinkedIn profile. An introduction over the limit is refused unless
+     * Save the newsletter's name, introduction, archive toggle, editions layout and author name and LinkedIn profile. An introduction over the limit is refused unless
      * it is the text already stored, so earlier longer texts survive saves that don't touch them.
      */
     public function saveProfile(Request $request): JsonResponse
@@ -35,6 +35,7 @@ class NewsletterSettingsController extends Controller
             'name' => ['required', 'string', 'min:' . Newsletter::MIN_NAME, 'max:' . Newsletter::MAX_NAME],
             'introduction' => ['nullable', 'string', ...($unchanged ? [] : ['max:' . Newsletter::MAX_INTRODUCTION])],
             'archive_public' => ['required', 'boolean'],
+            'archive_layout' => ['sometimes', 'string', 'in:' . Newsletter::LAYOUT_LIST . ',' . Newsletter::LAYOUT_GALLERY],
             'author_name' => ['nullable', 'string', 'max:' . Newsletter::MAX_AUTHOR_NAME],
             'author_linkedin' => ['nullable', 'string', 'max:200', 'regex:' . Newsletter::LINKEDIN_PATTERN],
         ], [
@@ -50,6 +51,7 @@ class NewsletterSettingsController extends Controller
             (bool) $data['archive_public'],
             trim($data['author_name'] ?? '') ?: null,
             trim($data['author_linkedin'] ?? '') ?: null,
+            $data['archive_layout'] ?? null,
         );
 
         return response()->json(NewsletterProfile::props($user));

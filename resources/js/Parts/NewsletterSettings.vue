@@ -51,6 +51,17 @@
                     <input type="checkbox" class="ui-switch" v-model="profileForm.archive_public">
                     <span class="font-bold ">Publish public page</span>
                 </label>
+                <fieldset class="space-y-1">
+                    <legend class="font-bold mb-1 ">Editions layout</legend>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" value="list" v-model="profileForm.archive_layout">
+                        <span>List</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" value="gallery" v-model="profileForm.archive_layout">
+                        <span>Gallery <span class="text-sm text-muted ">(an image and the title of each edition)</span></span>
+                    </label>
+                </fieldset>
                 <div v-if="menu.profile.archive_public && menu.profile.public_id" class="text-sm text-muted ">
                     <p>Your public address:</p>
                     <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -205,6 +216,7 @@
                     author_name: this.menu.profile.author_name,
                     author_linkedin: this.menu.profile.author_linkedin,
                     archive_public: this.menu.profile.archive_public,
+                    archive_layout: this.menu.profile.archive_layout,
                 },
                 profileStatus: '',
                 profileError: '',
