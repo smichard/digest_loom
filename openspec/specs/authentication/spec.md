@@ -128,7 +128,7 @@ A user SHALL be admitted through OIDC only if one of their groups is in `OIDC_AL
 - **THEN** the login is refused
 
 ### Requirement: Stay signed in
-The login page SHALL offer "Stay signed in": below the password field and directly above "Sign in" when the local form is shown, directly above the OIDC button when only OIDC is configured. When ticked, a remember cookie SHALL keep the browser signed in across restarts, for every way of signing in. For OIDC users it SHALL be honoured for at most `OIDC_SESSION_DAYS` (default 30) after their last OIDC login.
+The login page SHALL offer "Stay signed in" below the password field and directly above "Sign in" when the local form is shown. When only OIDC is configured it SHALL NOT offer it, and every OIDC sign-in SHALL be remembered. When ticked or remembered, a remember cookie SHALL keep the browser signed in across restarts, for every way of signing in. For OIDC users it SHALL be honoured for at most `OIDC_SESSION_DAYS` (default 30) after their last OIDC login.
 
 #### Scenario: Position with a local account
 - **WHEN** a local account is configured and a visitor opens `/login`
@@ -136,7 +136,7 @@ The login page SHALL offer "Stay signed in": below the password field and direct
 
 #### Scenario: Position with OIDC only
 - **WHEN** only OIDC is configured and a visitor opens `/login`
-- **THEN** "Stay signed in" is shown directly above the OIDC button
+- **THEN** no "Stay signed in" checkbox is shown and the OIDC button starts a sign-in that is remembered
 
 #### Scenario: Kiosk restart
 - **WHEN** a kiosk browser signed in with "Stay signed in" is restarted and opens `/t/News?autoplay=30`

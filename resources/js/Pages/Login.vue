@@ -38,13 +38,9 @@
                 <span class="flex-1 border-t border-control "></span>or<span class="flex-1 border-t border-control "></span>
             </div>
 
-            <!-- Without a local form the checkbox sits above the provider button -->
-            <label v-if="oidc && !local" class="mb-4 flex items-center gap-2 text-ink cursor-pointer">
-                <input type="checkbox" v-model="form.remember"> Stay signed in
-            </label>
-
-            <!-- A link, not a form: the provider redirect must work with the CSP form-action 'self' -->
-            <a v-if="oidc" :href="form.remember ? 'auth/oidc/redirect?remember=1' : 'auth/oidc/redirect'"
+            <!-- A link, not a form: the provider redirect must work with the CSP form-action 'self'.
+                 Without a local form there is no checkbox and the sign-in is always remembered. -->
+            <a v-if="oidc" :href="form.remember || !local ? 'auth/oidc/redirect?remember=1' : 'auth/oidc/redirect'"
                class="ui-button block w-full text-center">
                 {{ oidc.label }}
             </a>
