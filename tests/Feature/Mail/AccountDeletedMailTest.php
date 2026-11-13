@@ -18,7 +18,9 @@ final class AccountDeletedMailTest extends TestCase
             ->assertSeeInText('Your account dana was deleted')
             ->assertSeeInText("You're getting this email because this was the email address of your account at DigestLoom.", false)
             ->assertDontSeeInText('http');
-        $this->assertStringNotContainsString('<a ', $html);
-        $this->assertStringNotContainsString('<img', $html);
+        // The brand header's "Get started" is the only link
+        $this->assertSame(1, substr_count($html, '<a '));
+        $this->assertStringContainsString('<a href="https://digestloom.app"', $html);
+        $this->assertStringNotContainsString('src="http', $html);
     }
 }

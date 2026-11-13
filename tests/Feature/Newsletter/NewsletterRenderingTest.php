@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Newsletter;
 
+use App\Mail\AccountMail;
 use App\Models\NewsletterTemplate;
 use App\Models\User;
 use App\Newsletter\Newsletter;
@@ -48,6 +49,21 @@ final class NewsletterRenderingTest extends TestCase
         foreach ($sources[1] as $source) {
             $this->assertStringStartsWith('https://news.example/storage/newsletter/', $source);
         }
+    }
+
+    public function test_no_account_mail_brand_header_or_footer(): void
+    {
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+
+        ['html' => $html, 'text' => $text] = $this->render();
+
+        // The newsletter edition is branded separately: no account-mail header or footer
+        $this->assertStringNotContainsString('digestloom.app', $html);
+        $this->assertStringNotContainsString('Get started', $html);
+        $this->assertStringNotContainsString(AccountMail::FOOTER_ADDRESS, $html);
+        $this->assertStringNotContainsString('©', $html);
+        $this->assertStringNotContainsString(AccountMail::FOOTER_ADDRESS, $text);
+        $this->assertStringNotContainsString('©', $text);
     }
 
     public function test_list_layout(): void

@@ -2,7 +2,7 @@
 
 @section('content')
 @if ($signupPage !== null)
-<p style="margin: 0 0 16px;">{!! __('Someone, hopefully you, asked on :page to subscribe this address to the newsletter :title, sent through :app.', ['page' => '<a href="' . e($signupPage) . '" style="color: #374151;">' . e($signupPage) . '</a>', 'title' => '<strong>' . e($title) . '</strong>', 'app' => e(config('app.name'))]) !!}</p>
+<p style="margin: 0 0 16px;">{!! __('Someone, hopefully you, asked on :page to subscribe this address to the newsletter :title, sent through :app.', ['page' => '<a href="' . e($signupPage) . '" style="color: #374151; word-break: break-all;">' . e($signupPage) . '</a>', 'title' => '<strong>' . e($title) . '</strong>', 'app' => e(config('app.name'))]) !!}</p>
 @else
 <p style="margin: 0 0 16px;">{!! __(':sender would like to send you their newsletter :title through :app.', ['sender' => e($sender), 'title' => '<strong>' . e($title) . '</strong>', 'app' => e(config('app.name'))]) !!}</p>
 @endif

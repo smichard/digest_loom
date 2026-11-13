@@ -19,7 +19,7 @@ const colour = new RegExp(
 // colours because email clients do not support CSS variables, and the theme-color meta tag of the shell
 // head takes a literal. The error page loads no stylesheet, and Settings.vue holds a colour input's data default.
 const allowed = ['resources/css/digest-loom-tokens.css', 'resources/views/app.blade.php', 'resources/views/errors/minimal.blade.php', 'resources/js/Pages/Settings.vue', ...[
-    'confirm-email-change', 'digest', 'layout', 'newsletter-confirmation', 'newsletter',
+    'confirm-email-change', 'digest', 'layout', 'newsletter-confirmation', 'newsletter', 'partials/footer', 'partials/header',
 ].map(name => `resources/views/mail/${name}.blade.php`)];
 
 // Screens not yet moved to the semantic tokens, each phase of digest-loom-ui-redesign removes entries.

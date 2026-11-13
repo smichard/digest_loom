@@ -67,8 +67,9 @@ final class DigestMailTest extends TestCase
     {
         $html = (new DigestMail('Morning Briefing', 'daily', [$this->item()], self::UNSUBSCRIBE, 3, 'A short overview.'))->render();
 
-        $this->assertStringNotContainsString('<img', $html);
-        $this->assertStringNotContainsString('src=', $html);
+        // The brand logos are embedded in the message, which assertions see inlined as data URIs
+        $this->assertSame(2, substr_count($html, '<img src="data:image/png;base64,'));
+        $this->assertStringNotContainsString('src="http', $html);
         $this->assertStringNotContainsString('<link', $html);
         $this->assertStringNotContainsString('url(', $html);
     }

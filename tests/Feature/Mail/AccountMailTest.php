@@ -65,7 +65,8 @@ final class AccountMailTest extends TestCase
             ->assertSeeInText('DigestLoom')
             ->assertSeeInText('Use this link & enjoy: https://digest.example/test/' . self::TOKEN, false)
             ->assertSeeInText("You're getting this email because a test asked for it.", false);
-        $this->assertStringNotContainsString('<img', $html);
+        // The brand logos are embedded in the message, which assertions see inlined as data URIs
+        $this->assertSame(2, substr_count($html, '<img src="data:image/png;base64,'));
         $this->assertStringNotContainsString('src="http', $html);
         $this->assertStringNotContainsString('<link', $html);
         $this->assertStringNotContainsString('url(', $html);

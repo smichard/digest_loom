@@ -5,3 +5,6 @@
 
 --
 {!! html_entity_decode(trim($__env->yieldContent('reason')), ENT_QUOTES | ENT_HTML5) !!}
+
+{{ App\Mail\AccountMail::FOOTER_ADDRESS }}
+© {{ date('Y') }} Digest Loom

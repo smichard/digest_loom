@@ -22,12 +22,20 @@ use Throwable;
  * $toSuspended).
  *
  * Subclasses use the views mail.layout (HTML) and mail.layout-text (plain text) and fill their sections
- * "content" and "reason".
+ * "content" and "reason". The layout adds the brand header and footer (mail.partials.header and mail.partials.footer),
+ * which embed the logo PNGs of resources/images/brand/mail in the message itself, so an account email never loads
+ * an image from a server. The newsletter edition (mail.newsletter) has its own layout and is branded separately.
  */
 abstract class AccountMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use SerializesModels;
+
+    /**
+     * Postal address in the footer of every account email, HTML and plain text alike. A placeholder: the go-live
+     * bead rss-mx9.2 replaces it with the real one.
+     */
+    public const string FOOTER_ADDRESS = 'Example Street 1, 12345 Example City, Country';
 
     public int $tries = 3;
 

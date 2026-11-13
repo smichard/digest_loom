@@ -30,7 +30,6 @@ final class EmailChangeMailTest extends TestCase
             ->assertSeeInText('hal@new.example')
             ->assertSeeInText('expires in 24 hours')
             ->assertSeeInText("You're getting this email because this address was entered in the Account menu of DigestLoom.", false);
-        $this->assertStringNotContainsString('<img', $html);
         $this->assertStringNotContainsString('src="http', $html);
     }
 
@@ -43,8 +42,9 @@ final class EmailChangeMailTest extends TestCase
             ->assertSeeInHtml('hal@new.example')
             ->assertSeeInText('The email address of your account is now hal@new.example.')
             ->assertSeeInText("You're getting this email because this was the email address of your account at DigestLoom.", false);
-        $this->assertStringNotContainsString('<a ', $html);
-        $this->assertStringNotContainsString('http', $html);
+        // The brand header's "Get started" is the only link, and no link to the app either
+        $this->assertSame(1, substr_count($html, '<a '));
+        $this->assertStringNotContainsString('https://digest.example', $html);
         $mail->assertDontSeeInText('http');
     }
 }
