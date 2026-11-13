@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Text generation on add can be switched off
-The Social Media menu SHALL show a toggle switch directly below the network checkboxes labelled `Generate texts when a post is added`. It SHALL be on until a user saves it off. The setting SHALL be saved on the server per user with the rest of the menu.
+The Social Media menu SHALL show an `AI-assisted draft` heading below the network checkboxes, with a toggle switch labelled `Generate texts when a post is added` under it. The toggle SHALL be on until a user saves it off. The setting SHALL be saved on the server per user with the rest of the menu.
 
 #### Scenario: Default
 - **WHEN** a user who never saved the setting opens the Social Media menu
-- **THEN** the toggle is shown below the networks and is on
+- **THEN** the toggle is shown under the `AI-assisted draft` heading below the networks and is on
 
 #### Scenario: Save off
 - **WHEN** a user turns the toggle off and saves

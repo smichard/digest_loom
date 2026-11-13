@@ -8,13 +8,13 @@
 
 ## 2. Settings page
 
-- [ ] 2.1 Add the `Generate texts when a post is added` toggle (`ui-switch`) below the Networks list in `Settings.vue` and send it with `saveSocial`; verify with a JS test in the style of `settingsSwitch.test.js` and in the browser (default on, persists after reload)
+- [x] 2.1 Add an `AI-assisted draft` heading below the Networks list in `Settings.vue` with the `Generate texts when a post is added` toggle (`ui-switch`) under it and send it with `saveSocial`; verify with a JS test in the style of `settingsSwitch.test.js` and in the browser (default on, persists after reload)
 
 ## 3. Share page buttons
 
-- [ ] 3.1 In `Share.vue` replace the inline `Generate` box with an empty disabled text box and make the per-network button read `Generate for <network>` for a missing text (calls the existing generate), disabled while pending, and `Share on <network>` once ready; verify with a JS test of the label/disabled state per text status, and in the browser that generating switches the label without a reload
-- [ ] 3.2 Give `Generate for`/`Share on`, `Add to newsletter` and `Remove` one identical fixed width with centred, non-wrapping text; verify with a JS test on the shared class and in the browser at desktop and phone width that no button resizes or moves when a label changes
-- [ ] 3.3 Update `tests/js/contrast.test.js` and existing share tests affected by the new labels, and run the full PHP and JS test suites green
+- [x] 3.1 In `Share.vue` replace the inline `Generate` box with an empty disabled text box and make the per-network button read `Generate for <network>` for a missing text (calls the existing generate), disabled while pending, and `Share on <network>` once ready; verify with a JS test of the label/disabled state per text status, and in the browser that generating switches the label without a reload
+- [x] 3.2 Give `Generate for`/`Share on`, `Add to newsletter` and `Remove` one identical fixed width with centred, non-wrapping text; verify with a JS test on the shared class and in the browser at desktop and phone width that no button resizes or moves when a label changes
+- [x] 3.3 Update `tests/js/contrast.test.js` and existing share tests affected by the new labels, and run the full PHP and JS test suites green
 
 ## Workflow follow-up
 

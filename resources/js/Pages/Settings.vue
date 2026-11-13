@@ -143,7 +143,8 @@
                         <p v-if="errors.networks" class="mt-1 text-sm text-danger ">{{ errors.networks }}</p>
                     </fieldset>
 
-                    <label class="mt-4 flex items-center gap-2 text-ink cursor-pointer">
+                    <h3 class="mt-6 mb-2 font-bold ">AI-assisted draft</h3>
+                    <label class="flex items-center gap-2 text-ink cursor-pointer">
                         <input type="checkbox" class="ui-switch" v-model="socialForm.generateOnAdd"> Generate texts when a post is added
                     </label>
 

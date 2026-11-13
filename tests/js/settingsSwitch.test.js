@@ -36,7 +36,12 @@ describe('settings checkboxes are toggle switches', () => {
         const networks = source.indexOf('v-model="socialForm.networks"');
         const toggle = inputs(source).find(tag => tag.includes('v-model="socialForm.generateOnAdd"'));
         expect(toggle).toMatch(/\bui-switch\b/);
-        expect(source.indexOf('v-model="socialForm.generateOnAdd"')).toBeGreaterThan(networks);
+        const toggleAt = source.indexOf('v-model="socialForm.generateOnAdd"');
+        expect(toggleAt).toBeGreaterThan(networks);
+        // The toggle sits under its own "AI-assisted draft" heading, below the network list
+        const heading = source.search(/<h3[^>]*>\s*AI-assisted draft\s*<\/h3>/);
+        expect(heading).toBeGreaterThan(networks);
+        expect(heading).toBeLessThan(toggleAt);
         expect(source).toContain('Generate texts when a post is added');
         expect(source).toContain('generate_on_add: this.socialForm.generateOnAdd');
     });
