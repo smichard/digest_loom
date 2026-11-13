@@ -15,10 +15,10 @@
 - [x] 3.1 Add `newsletter/partials/header` and `footer` using the kit logos in light and dark variants and include them in `newsletter/layout.blade.php`; drop the banner and its accent/luminance code; verify header, footer, keyboard focus and both themes on overview and edition pages.
 - [x] 3.2 Show the header image without the brand header when set, the brand header otherwise (name stays as the `h1`); verify both cases in feature tests.
 - [x] 3.3 Update `NewsletterRenderer::public()` to drop the meta line and brand footer by marker and keep the marker-less fallback; put the send date at the top right of the white box in `newsletter/edition.blade.php`; verify with a new fixture and an old marker-less one that the date and footer appear once.
-- [ ] 3.4 Add the gallery to `archive.blade.php` with the `picture` per edition from the controller, a placeholder, lazy loading and a responsive grid; keep the list view unchanged; verify pagination, empty state and both layouts.
+- [x] 3.4 Add the gallery to `archive.blade.php` with the `picture` per edition from the controller, a placeholder, lazy loading and a responsive grid; keep the list view unchanged; verify pagination, empty state and both layouts.
 
 ## 4. Check
 
-- [ ] 4.1 Update or add feature tests (mail HTML and text, public/hidden link, embedded logo, edition page frame, overview header with and without image, layout setting) and update the `noHardcodedColours` allowance if the mail footer needs hex colours; run `php artisan test` and `npm test` green.
-- [ ] 4.2 Look at the overview (list and gallery, with and without header image) and an edition page at desktop, 390px and 320px, light and dark, and a mail with images on and off; fix any overflow.
-- [ ] 4.3 Update the comments on the layout and renderer that describe the banner and the markers; confirm `openspec validate brand-public-newsletter-pages` passes.
+- [x] 4.1 Update or add feature tests (mail HTML and text, public/hidden link, embedded logo, edition page frame, overview header with and without image, layout setting) and update the `noHardcodedColours` allowance if the mail footer needs hex colours; run `php artisan test` and `npm test` green.
+- [x] 4.2 Look at the overview (list and gallery, with and without header image) and an edition page at desktop, 390px and 320px, light and dark, and a mail with images on and off; fix any overflow.
+- [x] 4.3 Update the comments on the layout and renderer that describe the banner and the markers; confirm `openspec validate brand-public-newsletter-pages` passes.

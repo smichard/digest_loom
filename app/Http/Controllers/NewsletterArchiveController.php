@@ -120,7 +120,7 @@ class NewsletterArchiveController extends Controller
     protected function overview(Request $request, Newsletter $newsletter, array $signup): Response
     {
         $editions = $this->published($newsletter)->orderByDesc('number')
-            ->paginate(self::PER_PAGE, ['number', 'subject', 'sent_at']);
+            ->paginate(self::PER_PAGE, ['number', 'subject', 'sent_at', 'snapshot']);
         $page = $editions->currentPage();
         abort_if($page > 1 && $editions->isEmpty(), 404);
         $overview = self::url($newsletter);
@@ -135,13 +135,29 @@ class NewsletterArchiveController extends Controller
                 'subject' => $edition->subject,
                 'sent_at' => $edition->sent_at,
                 'url' => self::url($newsletter, $edition->number),
+                'picture' => self::picture($edition),
             ]),
+            'gallery' => $newsletter->archive_layout === Newsletter::LAYOUT_GALLERY,
             'newer' => $page > 1 ? $overview . ($page > 2 ? '?page=' . ($page - 1) : '') : null,
             'older' => $editions->hasMorePages() ? $overview . '?page=' . ($page + 1) : null,
             'signup' => $signup + ['message' => null, 'success' => false, 'email' => ''],
             'overview' => $overview,
             'privacyUrl' => Newsletters::privacyUrl(),
         ]);
+    }
+
+    /**
+     * A gallery card's image: the first link picture of the sent edition, or null for the placeholder.
+     */
+    protected static function picture(NewsletterEdition $edition): ?string
+    {
+        foreach ($edition->snapshot['items'] ?? [] as $item) {
+            if (is_string($item['picture'] ?? null) && $item['picture'] !== '') {
+                return $item['picture'];
+            }
+        }
+
+        return null;
     }
 
     public function edition(Request $request, string $id, ?string $name, string $edition): Response|RedirectResponse

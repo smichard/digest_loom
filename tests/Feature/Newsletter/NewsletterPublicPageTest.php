@@ -131,6 +131,38 @@ final class NewsletterPublicPageTest extends TestCase
         }
     }
 
+    public function test_editions_are_a_list_by_default(): void
+    {
+        $this->editions(2);
+
+        $response = $this->get($this->archive($this->user))->assertOk();
+
+        $response->assertSee('divide-y', false);
+        $response->assertDontSee('sm:grid-cols-2', false);
+    }
+
+    public function test_the_gallery_shows_cards_with_the_first_link_picture_or_the_placeholder(): void
+    {
+        $this->editions(3, [3]);
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Hi', true, null, null, 'gallery');
+        DB::table('newsletter_editions')->where('number', 2)->update(['snapshot' => json_encode(['items' => [
+            ['title' => 'No picture', 'picture' => null],
+            ['title' => 'With picture', 'picture' => 'https://news.example/storage/newsletter/p.jpg'],
+        ]])]);
+
+        $response = $this->get($this->archive($this->user))->assertOk();
+
+        $response->assertSee('sm:grid-cols-2', false);
+        $response->assertDontSee('divide-y', false);
+        $response->assertSee('<img src="https://news.example/storage/newsletter/p.jpg" alt="" loading="lazy"', false);
+        // Edition 1 has no snapshot: the placeholder, no broken image; hidden edition 3 is not a card
+        $this->assertSame(1, substr_count((string) $response->getContent(), '<img'));
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'bg-accent-soft'));
+        $response->assertSeeInOrder(['Subject 2', 'Subject 1'], false);
+        $response->assertDontSee('Subject 3');
+        $response->assertSee('href="https://news.example' . $this->archive($this->user, 2) . '"', false);
+    }
+
     public function test_a_hostile_name_is_escaped_everywhere(): void
     {
         NewsletterProfile::save($this->user, 'A "quoted" <b>name</b>', "<script>alert(1)</script>", true);
