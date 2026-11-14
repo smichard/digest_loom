@@ -49,13 +49,55 @@ describe('Favorites menu', () => {
         expect(wrapper.find('#feed-url').element.value).toBe('https://news.example/favorites?token=abc');
     });
 
-    test('the feed switch is disabled while the page is off', async () => {
+    test('the feed switch works while the page is off', () => {
         const wrapper = menu();
-        expect(switches(wrapper)[1].element.disabled).toBe(true);
-
-        await switches(wrapper)[0].setValue(true);
-
+        expect(switches(wrapper)[0].element.checked).toBe(false);
         expect(switches(wrapper)[1].element.disabled).toBe(false);
+        expect(wrapper.text()).not.toContain('only available while the page is on');
+    });
+
+    test('a feed-only save shows the feed address and no page address', async () => {
+        jsonResult = {ok: true, data: {page_url: null, feed_url: 'https://news.example/abc123def456/favorites.xml'}};
+        const wrapper = menu();
+        await switches(wrapper)[1].setValue(true);
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(requests[0].body).toEqual({is_public: false, feed_public: true, layout: 'list'});
+        expect(wrapper.find('#favorites-feed-url').element.value).toBe('https://news.example/abc123def456/favorites.xml');
+        expect(wrapper.find('#favorites-page-url').exists()).toBe(false);
+        expect(wrapper.find('[data-open-page]').exists()).toBe(false);
+    });
+
+    test('the page address has an Open page link to the web page', () => {
+        const wrapper = menu({is_public: true, page_url: 'https://news.example/abc123def456/favorites'});
+        const open = wrapper.find('[data-open-page]');
+
+        expect(open.text()).toBe('Open page');
+        expect(open.attributes('href')).toBe('https://news.example/abc123def456/favorites');
+        expect(open.attributes('target')).toBe('_blank');
+        expect(open.attributes('rel')).toBe('noopener');
+    });
+
+    test('an address disappears after its switch is saved off', async () => {
+        const wrapper = menu({is_public: true, feed_public: true, page_url: 'https://news.example/abc123def456/favorites', feed_url: 'https://news.example/abc123def456/favorites.xml'});
+        jsonResult = {ok: true, data: {page_url: null, feed_url: 'https://news.example/abc123def456/favorites.xml'}};
+        await switches(wrapper)[0].setValue(false);
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(wrapper.find('#favorites-page-url').exists()).toBe(false);
+        expect(wrapper.find('#favorites-feed-url').exists()).toBe(true);
+    });
+
+    test('the texts name the page as a web page and the feeds as RSS feeds', () => {
+        const text = menu().text();
+        expect(text).toContain('public web page');
+        expect(text).toContain('RSS feed of your starred articles for feed readers');
+        expect(text).toContain('Personal starred posts RSS feed');
+        expect(text).toContain('it is not a web page');
     });
 
     test('save sends the switches and the layout and shows the address with a copy button', async () => {

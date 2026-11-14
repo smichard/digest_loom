@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Billing\Entitlements;
 use App\Config\PublicStorage;
 use App\Favorites\StarredFeedItems;
+use App\Mail\MailUrl;
 use App\Models\FavoritesPage;
 use App\Models\StarredPost;
 use App\Newsletter\NewsletterProfile;
@@ -16,7 +17,8 @@ use Illuminate\Support\Str;
 /**
  * An account's public page of starred posts at /<id>/favorites and its optional public feed at /<id>/favorites.xml.
  * Both run without the session, are checked on every request and answer 404 for anything that isn't public: an unknown
- * ID, a page or feed that is off, a suspended account or a plan without the page. No account detail but the author
+ * ID, a page or feed whose own switch is off, a suspended account or a plan without the page. The two switches are
+ * independent, so the feed can be public while the page is not. No account detail but the author
  * details from the Account menu is ever shown.
  */
 class FavoritesPageController extends Controller
@@ -27,6 +29,7 @@ class FavoritesPageController extends Controller
     public function page(Request $request, string $id): Response
     {
         $page = $this->resolve($id);
+        abort_unless($page->is_public, 404);
         $posts = $page->user->starredPosts()->orderByDesc('starred_at')->orderByDesc('id')
             ->paginate(FavoritesPage::PER_PAGE)->withPath((string) $page->url());
         abort_if($posts->currentPage() > 1 && $posts->isEmpty(), 404);
@@ -57,7 +60,8 @@ class FavoritesPageController extends Controller
         return response()
             ->view('starred-feed', [
                 'title' => config('app.name') . ' – Favorites',
-                'link' => $page->url(),
+                // RSS needs an HTML link: the page while it is public, otherwise the site's home
+                'link' => $page->is_public ? $page->url() : MailUrl::to('/'),
                 'selfUrl' => $page->feedUrl(),
                 'items' => StarredFeedItems::for($page->user),
                 'buildDate' => StarredFeedItems::buildDate($page->user),
@@ -67,12 +71,12 @@ class FavoritesPageController extends Controller
     }
 
     /**
-     * The page with this ID while it is public, its account isn't suspended and its plan includes the page. Anything else
-     * is 404, so a hidden page reveals nothing.
+     * The page row with this ID while its account isn't suspended and its plan includes the page. Anything else is 404, so
+     * a hidden page reveals nothing; each endpoint then checks its own switch.
      */
     protected function resolve(string $id): FavoritesPage
     {
-        $page = FavoritesPage::query()->with('user')->where('public_id', $id)->where('is_public', true)->first();
+        $page = FavoritesPage::query()->with('user')->where('public_id', $id)->first();
         abort_if($page === null, 404);
         abort_unless(!$page->user->isSuspended() && Entitlements::for($page->user)->has('favorites_page'), 404);
 

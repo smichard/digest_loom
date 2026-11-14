@@ -106,7 +106,7 @@ final class FavoritesPublicPageTest extends TestCase
 
     public function test_it_is_404_when_not_public(): void
     {
-        $this->page->update(['is_public' => false]);
+        $this->page->update(['is_public' => false, 'feed_public' => false]);
         $this->get($this->path())->assertNotFound();
         $this->get($this->path('.xml'))->assertNotFound();
 
@@ -231,17 +231,41 @@ final class FavoritesPublicPageTest extends TestCase
         $this->assertSame([], $response->headers->getCookies());
     }
 
-    public function test_the_feed_is_404_while_its_switch_is_off_and_keeps_the_value_while_the_page_is_off(): void
+    public function test_the_feed_is_404_while_its_switch_is_off(): void
     {
         $this->page->update(['feed_public' => false]);
         $this->get($this->path('.xml'))->assertNotFound();
+        $this->get($this->path())->assertOk();
+    }
 
-        $this->page->update(['feed_public' => true, 'is_public' => false]);
-        $this->get($this->path('.xml'))->assertNotFound();
+    public function test_the_feed_without_the_page_has_the_site_home_as_its_link_and_the_page_is_404(): void
+    {
+        $this->star('https://example.com/a', 100, ['title' => 'Article A']);
+        $this->page->update(['is_public' => false, 'feed_public' => true]);
 
-        $this->page->update(['is_public' => true]);
+        $this->get($this->path())->assertNotFound();
+        $response = $this->get($this->path('.xml'))->assertOk();
+        $xml = simplexml_load_string((string) $response->getContent());
+        $this->assertNotFalse($xml);
+        $this->assertSame('https://news.example/', (string) $xml->channel->link);
+        $this->assertSame('Article A', (string) $xml->channel->item[0]->title);
+    }
+
+    public function test_turning_only_the_page_off_keeps_the_feed(): void
+    {
         $this->get($this->path('.xml'))->assertOk();
-        $this->assertTrue($this->page->fresh()->feed_public);
+        $this->page->update(['is_public' => false]);
+
+        $this->get($this->path())->assertNotFound();
+        $this->get($this->path('.xml'))->assertOk();
+    }
+
+    public function test_the_feed_without_the_page_follows_suspension_and_plan(): void
+    {
+        $this->page->update(['is_public' => false]);
+        $this->get($this->path('.xml'))->assertOk();
+        $this->user->forceFill(['suspended_at' => now()])->save();
+        $this->get($this->path('.xml'))->assertNotFound();
     }
 
     public function test_a_newly_starred_article_is_in_both_feeds(): void

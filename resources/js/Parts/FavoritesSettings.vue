@@ -2,7 +2,7 @@
     <div class="max-w-2xl space-y-8 pb-8">
         <section aria-labelledby="favorites-page">
             <h3 id="favorites-page" class="font-bold mb-1 ">Favorites page</h3>
-            <p class="mb-3 text-sm text-muted ">Publish your starred articles on a public page, in the style of your newsletter's page. It is off until you turn it on. Anyone with the address can read it and the articles you star appear on it, so star with that in mind.</p>
+            <p class="mb-3 text-sm text-muted ">Publish your starred articles on a public web page, in the style of your newsletter's page, and as a public RSS feed for feed readers. Each is off until you turn it on, and each works without the other. Anyone with the address can read it and the articles you star appear on it, so star with that in mind.</p>
 
             <p v-if="!favorites.available" class="max-w-xl rounded-sm border border-control px-3 py-2 text-sm text-ink " data-favorites-upgrade>
                 {{ favorites.upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
@@ -21,6 +21,7 @@
                                    class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
                                    @focus="$event.target.select()">
                             <button type="button" class="ui-button" @click="copy(pageUrl, 'page')">Copy</button>
+                            <a :href="pageUrl" target="_blank" rel="noopener" class="ui-button" data-open-page>Open page</a>
                         </div>
                         <p v-if="copied === 'page'" class="mt-1 text-sm text-muted " role="status">{{ copyStatus }}</p>
                     </div>
@@ -29,13 +30,13 @@
                 <LayoutPicker v-model="form.layout" :options="layouts" legend="Layout" name="favorites-layout"/>
 
                 <div>
-                    <label class="flex items-center gap-2 cursor-pointer" :class="{'opacity-50 cursor-not-allowed': !form.is_public}">
-                        <input type="checkbox" class="ui-switch" v-model="form.feed_public" :disabled="!form.is_public">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="ui-switch" v-model="form.feed_public">
                         <span class="font-bold ">Publish the public RSS feed</span>
                     </label>
-                    <p class="mt-1 text-sm text-muted ">Adds an RSS icon to the page. The feed has no token, so anyone can subscribe. It is only available while the page is on.</p>
-                    <div v-if="feedUrl && form.feed_public && form.is_public" class="mt-3">
-                        <label for="favorites-feed-url" class="block text-sm font-bold mb-1 ">Address of the public feed</label>
+                    <p class="mt-1 text-sm text-muted ">An RSS feed of your starred articles for feed readers, with or without the page. It has no token, so anyone can subscribe. While the page is on too, the page shows an RSS icon linking to it.</p>
+                    <div v-if="feedUrl" class="mt-3">
+                        <label for="favorites-feed-url" class="block text-sm font-bold mb-1 ">Address of the public RSS feed</label>
                         <div class="flex gap-2">
                             <input id="favorites-feed-url" type="text" :value="feedUrl" readonly
                                    class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
@@ -54,9 +55,9 @@
         </section>
 
         <section aria-labelledby="favorites-personal-feed">
-            <h3 id="favorites-personal-feed" class="font-bold mb-1 ">Starred posts feed</h3>
+            <h3 id="favorites-personal-feed" class="font-bold mb-1 ">Personal starred posts RSS feed</h3>
             <label for="feed-url" class="sr-only">Personal feed URL</label>
-            <p class="text-sm text-muted mb-2">Your personal URL of the starred posts RSS feed. It works without signing in, so treat it like a password. It works on every plan, whether or not the page is public.</p>
+            <p class="text-sm text-muted mb-2">Your private RSS feed of the starred posts, for feed readers; it is not a web page. It works without signing in, so treat it like a password. It works on every plan, whether or not the page is public.</p>
             <div class="flex gap-2">
                 <input id="feed-url" type="text" :value="personalFeedUrl" readonly
                        class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
@@ -78,14 +79,15 @@
     const LAYOUT_NAMES = {list: 'List', cards: 'Cards', 'two-column': 'Two-column cards'};
 
     /**
-     * The Favorites menu: the switch that publishes the favorites page, its layout, the switch for the public feed and
+     * The Favorites menu: the independent switches that publish the favorites page and its public feed, the page's layout and
      * the personal token feed with copy and regenerate. On a plan without the page the page controls are replaced by the
      * upgrade note; the personal feed stays.
      */
     export default {
         components: {LayoutPicker},
         props: {
-            // The menu's values: available, upgrade, is_public, feed_public, layout, layouts, page_url, feed_url, personal_feed_url
+            // The menu's values: available, upgrade, is_public, feed_public, layout, layouts, personal_feed_url, and page_url and
+            // feed_url, each set only while its switch is saved on
             favorites: Object,
         },
         data() {

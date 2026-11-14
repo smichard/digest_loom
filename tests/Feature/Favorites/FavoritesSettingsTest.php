@@ -99,6 +99,26 @@ final class FavoritesSettingsTest extends TestCase
         $this->assertSame(1, FavoritesPage::query()->where('user_id', $this->user->id)->count());
     }
 
+    public function test_saving_only_the_feed_makes_the_id_and_turning_the_page_on_later_keeps_it(): void
+    {
+        $this->save(['is_public' => false, 'feed_public' => true])->assertOk()
+            ->assertJsonPath('page_url', null)
+            ->assertJsonPath('feed_url', fn ($url) => str_ends_with($url, '/favorites.xml'));
+        $id = $this->user->fresh()->favoritesPage->public_id;
+        $this->assertMatchesRegularExpression('/^[a-z0-9]{12}$/', $id);
+
+        $this->save(['is_public' => true, 'feed_public' => true])->assertOk()
+            ->assertJsonPath('page_url', fn ($url) => str_ends_with($url, '/' . $id . '/favorites'));
+        $this->assertSame($id, $this->user->fresh()->favoritesPage->public_id);
+    }
+
+    public function test_an_address_is_gone_once_its_switch_is_saved_off(): void
+    {
+        $this->save(['is_public' => true, 'feed_public' => true])->assertOk();
+        $this->save(['is_public' => false, 'feed_public' => true])->assertOk()->assertJsonPath('page_url', null)->assertJsonPath('feed_url', fn ($url) => $url !== null);
+        $this->save(['is_public' => true, 'feed_public' => false])->assertOk()->assertJsonPath('feed_url', null)->assertJsonPath('page_url', fn ($url) => $url !== null);
+    }
+
     public function test_an_invalid_layout_is_refused_and_the_saved_one_stays(): void
     {
         $this->save(['layout' => 'cards'])->assertOk();
@@ -147,6 +167,17 @@ final class FavoritesSettingsTest extends TestCase
         $this->get('/settings/favorites')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
             ->where('favorites.available', true)->where('favorites.upgrade', null)->where('favorites.is_public', false)
             ->where('favorites.layout', 'list')->where('favorites.layouts', ['list', 'cards', 'two-column'])->where('favorites.page_url', null)
+            ->where('favorites.feed_url', null)
             ->where('favorites.personal_feed_url', fn ($url) => str_contains($url, '/favorites?token=' . $this->user->feed_token)));
+    }
+
+    public function test_the_menu_props_for_a_feed_without_the_page(): void
+    {
+        $this->save(['is_public' => false, 'feed_public' => true])->assertOk();
+        $id = $this->user->fresh()->favoritesPage->public_id;
+
+        $this->get('/settings/favorites')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('favorites.is_public', false)->where('favorites.feed_public', true)->where('favorites.page_url', null)
+            ->where('favorites.feed_url', fn ($url) => str_ends_with($url, '/' . $id . '/favorites.xml')));
     }
 }

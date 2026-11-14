@@ -12,8 +12,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The Favorites menu's save: the switches of the public page and its feed, and the page's layout. The ID of the page is
- * made the first time the page is turned on and never changes.
+ * The Favorites menu's save: the independent switches of the public page and its feed, and the page's layout. The ID
+ * the page and the feed share is made the first time either switch is turned on and never changes.
  */
 class FavoritesSettingsController extends Controller
 {
@@ -37,7 +37,7 @@ class FavoritesSettingsController extends Controller
             'feed_public' => (bool) $data['feed_public'],
             'layout' => $data['layout'],
         ])->save();
-        if ($page->is_public) {
+        if ($page->is_public || $page->feed_public) {
             $page->ensurePublicId();
         }
         $user->unsetRelation('favoritesPage');
@@ -62,9 +62,9 @@ class FavoritesSettingsController extends Controller
             'feed_public' => $page->feed_public ?? false,
             'layout' => $page->layout ?? FavoritesPage::LAYOUT_LIST,
             'layouts' => FavoritesPage::LAYOUTS,
-            // Shown once the page has been turned on for the first time
-            'page_url' => $page?->url(),
-            'feed_url' => $page?->feedUrl(),
+            // Each address only while its switch is saved on, so the menu never shows an address that answers 404
+            'page_url' => $page?->is_public ? $page->url() : null,
+            'feed_url' => $page?->feed_public ? $page->feedUrl() : null,
             // The secret token feed, which works whatever the page says and on every plan
             'personal_feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
         ];
