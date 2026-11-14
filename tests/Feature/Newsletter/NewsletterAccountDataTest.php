@@ -28,13 +28,13 @@ final class NewsletterAccountDataTest extends TestCase
         Queue::fake();
         $this->user = $this->actingAsUser(User::factory()->create(['email_verified_at' => now()]));
         NewsletterProfile::save($this->user, 'Running On Clouds', '', false);
-        $this->design($this->user, ['design_template' => 'cards', 'design_blocks' => ['links', 'title', 'closing'], 'design_closing' => 'Bye']);
+        $this->design($this->user, ['design_template' => 'cards', 'design_blocks' => ['links', 'title', 'closing']]);
         $this->recipient($this->user, 'a@example.com');
         $this->recipient($this->user, 'b@example.com', NewsletterRecipient::UNSUBSCRIBED);
         Storage::disk('public')->put('shared/' . $this->user->id . '-x.jpg', 'img');
         $this->sharePost($this->user, 'https://example.com/a', ['title' => 'Post A', 'thumbnail' => 'shared/' . $this->user->id . '-x.jpg']);
         $this->postJson('/newsletter/items', ['url' => 'https://example.com/a'])->assertNoContent();
-        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'First', 'free_text' => 'Hello'])->assertNoContent();
+        $this->putJson('/newsletter', ['number' => 1, 'subject' => 'First', 'free_text' => 'Hello', 'secondary_text' => 'Bye'])->assertNoContent();
         $this->postJson('/newsletter/send', ['edition_number' => 1])->assertOk();
     }
 
@@ -52,7 +52,6 @@ final class NewsletterAccountDataTest extends TestCase
             'template' => 'cards',
             'blocks' => ['links', 'title', 'closing'],
             'tagline' => 'Hello readers',
-            'closing' => 'Bye',
             'footer' => 'Imprint: Example GmbH',
             'accent' => '#ff0000',
         ], $data['design']);
@@ -61,6 +60,7 @@ final class NewsletterAccountDataTest extends TestCase
         $this->assertSame('First', $data['editions'][0]['subject']);
         $this->assertSame('sent', $data['editions'][0]['status']);
         $this->assertSame('Hello', $data['editions'][0]['free_text']);
+        $this->assertSame('Bye', $data['editions'][0]['secondary_text']);
         $this->assertSame('https://example.com/a', $data['editions'][0]['links'][0]['url']);
         $this->assertNotNull($data['editions'][0]['sent_at']);
         $this->assertArrayNotHasKey('html', $data['editions'][0]);

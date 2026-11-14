@@ -154,22 +154,21 @@ export const DESIGN_TEMPLATES = [
 export const DESIGN_BLOCKS = {
     header_image: 'Header image',
     title: 'Title',
-    body: 'Body text',
+    body: 'Primary text',
     links: 'Links',
-    closing: 'Closing text',
+    closing: 'Secondary text',
     footer: 'Footer',
 };
 
 /**
  * Editable copy of the saved design.
- * @param {{template: String, blocks: String[], tagline: String, closing: String, footer: String, accent: String}} design
+ * @param {{template: String, blocks: String[], tagline: String, footer: String, accent: String}} design
  */
 export function designFormFrom(design) {
     return {
         template: design.template,
         blocks: [...design.blocks],
         tagline: design.tagline,
-        closing: design.closing,
         footer: design.footer,
         accent: design.accent,
     };

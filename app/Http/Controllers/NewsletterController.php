@@ -48,6 +48,7 @@ class NewsletterController extends Controller
                 'number' => $edition->number,
                 'subject' => $edition->subject,
                 'free_text' => $edition->free_text,
+                'secondary_text' => (string) $edition->secondary_text,
                 'image' => NewsletterHeaderImage::sources($edition)['src'] ?? null,
                 'items' => $edition->items->map(fn (NewsletterItem $item) => [
                     'url' => $item->url,
@@ -60,6 +61,9 @@ class NewsletterController extends Controller
             'image_limits' => ['max_bytes' => NewsletterHeaderImage::MAX_BYTES, 'min_width' => NewsletterHeaderImage::MIN_WIDTH],
             // Whether the design shows the header image, which the page then lets the owner set
             'image_shown' => in_array(NewsletterDesign::HEADER_IMAGE, NewsletterDesign::of($newsletter)['blocks'], true),
+            // Whether the design shows the secondary text, which the page then lets the owner write
+            'secondary_shown' => in_array(NewsletterDesign::CLOSING, NewsletterDesign::of($newsletter)['blocks'], true),
+            'secondary_max' => NewsletterDesign::MAX_TEXT,
             // Whether the design shows the free text, which the page notes when it doesn't
             'body_shown' => in_array(NewsletterDesign::BODY, NewsletterDesign::of($newsletter)['blocks'], true),
             'past' => $this->pastEditions($user),
@@ -78,7 +82,7 @@ class NewsletterController extends Controller
     }
 
     /**
-     * Save the subject and free text of the current edition. The edition's number comes with the request,
+     * Save the subject, free text and, when sent, secondary text of the current edition. The edition's number comes with the request,
      * so a page that still shows an edition sent meanwhile can't write into the next one.
      */
     public function update(Request $request): Response
@@ -88,11 +92,16 @@ class NewsletterController extends Controller
             'number' => ['required', 'integer'],
             'subject' => ['required', 'string', 'max:200'],
             'free_text' => ['nullable', 'string', 'max:' . NewsletterEdition::MAX_FREE_TEXT],
+            'secondary_text' => ['sometimes', 'nullable', 'string', 'max:' . NewsletterDesign::MAX_TEXT],
+        ], [
+            'secondary_text.max' => 'The secondary text can have at most ' . NewsletterDesign::MAX_TEXT . ' characters.',
         ]);
 
         $this->saveDraft($user, $data['number'], [
             'subject' => $data['subject'],
             'free_text' => $data['free_text'] ?? '',
+            // Only when sent: the field is shown only while its block is on, and the kept text stays otherwise
+            ...(array_key_exists('secondary_text', $data) ? ['secondary_text' => $data['secondary_text'] ?? ''] : []),
         ]);
 
         return response()->noContent();

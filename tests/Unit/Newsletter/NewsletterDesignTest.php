@@ -40,7 +40,6 @@ final class NewsletterDesignTest extends TestCase
             'template' => 'list',
             'blocks' => ['title', 'body', 'links', 'footer'],
             'tagline' => '',
-            'closing' => '',
             'footer' => '',
             'accent' => '#2563eb',
         ], NewsletterDesign::of(null));
@@ -54,28 +53,32 @@ final class NewsletterDesignTest extends TestCase
     public function test_saved_design(): void
     {
         $user = User::factory()->create();
-        $user->newsletter()->create(['name' => 'Weekly', 'introduction' => '', 'design_template' => 'grid', 'design_blocks' => ['links', 'closing'], 'design_closing' => 'Bye', 'design_accent' => '#cc3300']);
+        $user->newsletter()->create(['name' => 'Weekly', 'introduction' => '', 'design_template' => 'grid', 'design_blocks' => ['links', 'closing'], 'design_accent' => '#cc3300']);
 
         $this->assertSame([
             'template' => 'grid',
             'blocks' => ['links', 'closing'],
             'tagline' => '',
-            'closing' => 'Bye',
             'footer' => '',
             'accent' => '#cc3300',
         ], NewsletterDesign::of($user->newsletter()->first()));
     }
 
+    public function test_the_closing_text_is_not_part_of_the_design(): void
+    {
+        $this->assertArrayNotHasKey('closing', NewsletterDesign::rules());
+        $this->assertArrayNotHasKey('closing', NewsletterDesign::DEFAULT);
+    }
+
     public function test_rules(): void
     {
-        $valid = ['template' => 'grid', 'blocks' => ['links'], 'tagline' => null, 'closing' => str_repeat('c', 2000), 'footer' => '', 'accent' => '#AABBCC'];
+        $valid = ['template' => 'grid', 'blocks' => ['links'], 'tagline' => null, 'footer' => '', 'accent' => '#AABBCC'];
         $this->assertTrue(Validator::make($valid, NewsletterDesign::rules())->passes());
 
         foreach ([
             'template' => 'gallery',
             'blocks' => ['title'],
             'tagline' => str_repeat('t', 2001),
-            'closing' => str_repeat('c', 2001),
             'footer' => str_repeat('f', 2001),
             'accent' => 'red',
         ] as $field => $value) {

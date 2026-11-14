@@ -28,7 +28,6 @@ final class NewsletterDesignSettingsTest extends TestCase
             'template' => 'grid',
             'blocks' => ['header_image', 'links', 'title', 'closing'],
             'tagline' => 'Cloud news, weekly',
-            'closing' => 'See you',
             'footer' => 'Imprint',
             'accent' => '#CC3300',
             ...$overrides,
@@ -61,7 +60,6 @@ final class NewsletterDesignSettingsTest extends TestCase
         $newsletter = $this->user->newsletter()->firstOrFail();
         $this->assertSame('grid', $newsletter->design_template);
         $this->assertSame('Cloud news, weekly', $newsletter->design_tagline);
-        $this->assertSame('See you', $newsletter->design_closing);
         $this->assertSame('Imprint', $newsletter->design_footer);
 
         $this->putJson('/settings/newsletter/design', $this->values(['tagline' => null, 'blocks' => ['links']]))->assertOk();
@@ -102,16 +100,29 @@ final class NewsletterDesignSettingsTest extends TestCase
     {
         $this->named();
 
-        foreach (['tagline', 'closing', 'footer'] as $field) {
+        foreach (['tagline', 'footer'] as $field) {
             $this->putJson('/settings/newsletter/design', $this->values([$field => str_repeat('x', 2000)]))->assertOk();
         }
-        $this->putJson('/settings/newsletter/design', $this->values(['closing' => str_repeat('x', 2001)]))
+        $this->putJson('/settings/newsletter/design', $this->values(['footer' => str_repeat('x', 2001)]))
             ->assertUnprocessable()
-            ->assertJsonPath('errors.closing.0', 'The closing text can have at most 2000 characters.');
+            ->assertJsonPath('errors.footer.0', 'The footer can have at most 2000 characters.');
         $this->putJson('/settings/newsletter/design', $this->values(['tagline' => str_repeat('x', 2001)]))->assertJsonValidationErrors('tagline');
         $this->putJson('/settings/newsletter/design', $this->values(['footer' => str_repeat('x', 2001)]))->assertJsonValidationErrors('footer');
 
-        $this->assertSame('See you', $this->user->newsletter()->firstOrFail()->design_closing);
+        $this->assertSame(str_repeat('x', 2000), $this->user->newsletter()->firstOrFail()->design_footer);
+    }
+
+    public function test_a_posted_closing_is_ignored_and_never_changes_an_edition(): void
+    {
+        $this->named();
+        $edition = \App\Newsletter\Newsletter::current($this->user);
+        $edition->update(['secondary_text' => 'Mine']);
+
+        $this->putJson('/settings/newsletter/design', $this->values(['closing' => 'Intruder']))->assertOk()
+            ->assertJsonMissingPath('closing');
+
+        $this->assertSame('Mine', $edition->fresh()->secondary_text);
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('newsletters', 'design_closing'));
     }
 
     public function test_without_a_newsletter_name(): void

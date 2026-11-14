@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The design every edition of a newsletter is rendered with: one of three predefined templates, which only sets how
- * links are shown, the enabled content blocks in their order, the texts of the title, closing and footer blocks and
+ * links are shown, the enabled content blocks in their order, the texts of the title and footer blocks and
  * the accent colour. Until the newsletter exists, DEFAULT applies.
  */
 final class NewsletterDesign
@@ -39,14 +39,13 @@ final class NewsletterDesign
         'template' => self::LIST,
         'blocks' => [self::TITLE, self::BODY, self::LINKS, self::FOOTER],
         'tagline' => '',
-        'closing' => '',
         'footer' => '',
         'accent' => '#2563eb',
     ];
 
     /**
      * The newsletter's design, or the default without a newsletter.
-     * @return array{template: string, blocks: list<string>, tagline: string, closing: string, footer: string, accent: string}
+     * @return array{template: string, blocks: list<string>, tagline: string, footer: string, accent: string}
      */
     public static function of(?Newsletter $newsletter): array
     {
@@ -59,7 +58,6 @@ final class NewsletterDesign
             'template' => $newsletter->design_template ?? self::DEFAULT['template'],
             'blocks' => $newsletter->design_blocks ?? self::DEFAULT['blocks'],
             'tagline' => $newsletter->design_tagline ?? '',
-            'closing' => $newsletter->design_closing ?? '',
             'footer' => $newsletter->design_footer ?? '',
             'accent' => $newsletter->design_accent ?? self::DEFAULT['accent'],
         ];
@@ -67,7 +65,7 @@ final class NewsletterDesign
 
     /**
      * The menu's view of the design.
-     * @return array{template: string, blocks: list<string>, tagline: string, closing: string, footer: string, accent: string}
+     * @return array{template: string, blocks: list<string>, tagline: string, footer: string, accent: string}
      */
     public static function props(User $user): array
     {
@@ -122,7 +120,6 @@ final class NewsletterDesign
                 }
             }],
             'tagline' => ['nullable', 'string', 'max:' . self::MAX_TEXT],
-            'closing' => ['nullable', 'string', 'max:' . self::MAX_TEXT],
             'footer' => ['nullable', 'string', 'max:' . self::MAX_TEXT],
             'accent' => ['required', 'string', 'regex:' . self::ACCENT_PATTERN],
         ];
@@ -136,7 +133,6 @@ final class NewsletterDesign
     {
         return [
             'tagline.max' => 'The tagline can have at most ' . self::MAX_TEXT . ' characters.',
-            'closing.max' => 'The closing text can have at most ' . self::MAX_TEXT . ' characters.',
             'footer.max' => 'The footer can have at most ' . self::MAX_TEXT . ' characters.',
             'accent.regex' => self::ACCENT_MESSAGE,
         ];

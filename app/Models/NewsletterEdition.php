@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
  * @property string $status
  * @property string $subject
  * @property string $free_text
+ * @property string|null $secondary_text
  * @property string|null $header_image
  * @property string|null $header_image_ext
  * @property int|null $header_image_width
@@ -41,7 +42,7 @@ class NewsletterEdition extends Model
 
     public const int MAX_FREE_TEXT = 5000;
 
-    protected $fillable = ['user_id', 'number', 'status', 'subject', 'free_text', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'snapshot', 'html', 'text', 'sent_at', 'published'];
+    protected $fillable = ['user_id', 'number', 'status', 'subject', 'free_text', 'secondary_text', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'snapshot', 'html', 'text', 'sent_at', 'published'];
 
     protected function casts(): array
     {

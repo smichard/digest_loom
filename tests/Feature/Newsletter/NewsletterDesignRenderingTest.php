@@ -77,14 +77,14 @@ final class NewsletterDesignRenderingTest extends TestCase
 
     public function test_default_blocks_in_order(): void
     {
-        $this->design($this->user, ['design_tagline' => 'TAGLINE', 'design_footer' => 'FOOTER', 'design_closing' => 'CLOSING']);
-        Newsletter::current($this->user)->update(['free_text' => 'BODY']);
+        $this->design($this->user, ['design_tagline' => 'TAGLINE', 'design_footer' => 'FOOTER']);
+        Newsletter::current($this->user)->update(['free_text' => 'BODY', 'secondary_text' => 'CLOSING']);
         $this->addPost('https://example.com/a', ['title' => 'LINK']);
 
         ['html' => $html, 'text' => $text] = $this->render();
 
         $this->assertInOrder(['>Running On Clouds</h1>', 'TAGLINE', 'BODY', 'LINK', 'FOOTER', '<!--unsubscribe-->', '<!--brand-footer-->'], $html);
-        // Closing text and header image are off by default
+        // Secondary text and header image are off by default
         $this->assertStringNotContainsString('CLOSING', $html);
         $this->assertStringNotContainsString('newsletter-designs', $html);
         $this->assertInOrder(['Running On Clouds', 'TAGLINE', 'BODY', 'LINK', 'FOOTER', 'Unsubscribe:', 'https://digestloom.app'], $text);
@@ -95,8 +95,8 @@ final class NewsletterDesignRenderingTest extends TestCase
     public function test_custom_order_in_html_and_text(): void
     {
         $image = $this->uploadImage();
-        $this->design($this->user, ['design_blocks' => ['links', 'closing', 'header_image', 'footer', 'body', 'title'], 'design_closing' => 'CLOSING', 'design_footer' => 'FOOTER']);
-        Newsletter::current($this->user)->update(['free_text' => 'BODY']);
+        $this->design($this->user, ['design_blocks' => ['links', 'closing', 'header_image', 'footer', 'body', 'title'], 'design_footer' => 'FOOTER']);
+        Newsletter::current($this->user)->update(['free_text' => 'BODY', 'secondary_text' => 'CLOSING']);
         $this->addPost('https://example.com/a', ['title' => 'LINK']);
 
         ['html' => $html, 'text' => $text] = $this->render();
@@ -126,8 +126,8 @@ final class NewsletterDesignRenderingTest extends TestCase
         $this->assertStringContainsString('<!--unsubscribe-->', $html);
 
         // On, but nothing to show: no rows for them
-        $this->design($this->user, ['design_blocks' => ['header_image', 'title', 'body', 'links', 'closing', 'footer'], 'design_tagline' => '', 'design_closing' => '', 'design_footer' => '']);
-        Newsletter::current($this->user)->update(['free_text' => '']);
+        $this->design($this->user, ['design_blocks' => ['header_image', 'title', 'body', 'links', 'closing', 'footer'], 'design_tagline' => '', 'design_footer' => '']);
+        Newsletter::current($this->user)->update(['free_text' => '', 'secondary_text' => '']);
         ['html' => $html] = $this->render();
         $this->assertStringNotContainsString('border-top: 1px solid #e5e7eb', $html);
         $this->assertStringNotContainsString('margin: 0 0 12px', $html);
@@ -174,9 +174,9 @@ final class NewsletterDesignRenderingTest extends TestCase
         $this->design($this->user, [
             'design_blocks' => ['title', 'links', 'closing', 'footer'],
             'design_tagline' => "<script>alert(1)</script>\nline two",
-            'design_closing' => '<b>bye</b><!--unsubscribe-->',
             'design_footer' => '<a href="javascript:x">f</a>',
         ]);
+        Newsletter::current($this->user)->update(['secondary_text' => '<b>bye</b><!--unsubscribe-->']);
 
         ['html' => $html] = $this->render();
 
@@ -201,7 +201,8 @@ final class NewsletterDesignRenderingTest extends TestCase
     public function test_snapshot_carries_the_design(): void
     {
         $image = $this->uploadImage();
-        $this->design($this->user, ['design_template' => 'grid', 'design_blocks' => ['header_image', 'links'], 'design_closing' => 'Bye']);
+        $this->design($this->user, ['design_template' => 'grid', 'design_blocks' => ['header_image', 'links']]);
+        Newsletter::current($this->user)->update(['secondary_text' => 'Bye']);
 
         $design = NewsletterRenderer::snapshot(Newsletter::current($this->user))['design'];
 

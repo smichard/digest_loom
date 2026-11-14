@@ -195,6 +195,7 @@ class AccountController extends Controller
                 'status' => $edition->status,
                 'subject' => $edition->subject,
                 'free_text' => $edition->free_text,
+                'secondary_text' => (string) $edition->secondary_text,
                 'header_image' => NewsletterHeaderImage::sources($edition)['src'] ?? null,
                 // A sent edition's design as it was sent (the template values before designs existed); a draft uses the newsletter's
                 'design' => $edition->snapshot['design'] ?? $edition->snapshot['template'] ?? null,

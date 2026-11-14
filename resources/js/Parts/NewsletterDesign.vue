@@ -52,13 +52,14 @@
                         <p class="min-w-0 flex-1 font-bold text-ink ">{{ item.title }}</p>
                         <div class="order-last basis-full pl-9 text-sm text-muted ">
                             <p v-if="item.url === 'title'">Your newsletter's title, your name and the tagline.</p>
-                            <p v-else-if="item.url === 'body'">The edition's text, written on the newsletter page.</p>
+                            <p v-else-if="item.url === 'body'">The edition's primary text, written on the newsletter page.</p>
                             <p v-else-if="item.url === 'links'">The edition's links, shown as the template sets.</p>
                             <p v-else-if="item.url === 'header_image'">Set on the newsletter page for each edition.</p>
+                            <p v-else-if="item.url === 'closing'">The edition's secondary text, written on the newsletter page.</p>
                             <label v-else class="block">
                                 <span class="sr-only">{{ item.title }} text</span>
                                 <textarea v-model="form[item.url]" rows="2" :maxlength="limits.max_text" class="ui-input w-full text-sm"
-                                          :placeholder="item.url === 'closing' ? 'A few words after the links' : 'A sign-off and your imprint'"></textarea>
+                                          placeholder="A sign-off and your imprint"></textarea>
                             </label>
                         </div>
                     </template>

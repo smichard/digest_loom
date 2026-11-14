@@ -128,7 +128,6 @@ class NewsletterSettingsController extends Controller
             'design_template' => $data['template'],
             'design_blocks' => $data['blocks'],
             'design_tagline' => $data['tagline'] ?? '',
-            'design_closing' => $data['closing'] ?? '',
             'design_footer' => $data['footer'] ?? '',
             'design_accent' => strtolower($data['accent']),
         ]);

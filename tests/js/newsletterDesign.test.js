@@ -22,7 +22,7 @@ vi.mock('../../resources/js/http', () => ({
 import NewsletterDesign from '../../resources/js/Parts/NewsletterDesign.vue';
 import {blockRows, offBlocks, switchBlock} from '../../resources/js/newsletter.js';
 
-const design = {template: 'list', blocks: ['title', 'body', 'links', 'footer'], tagline: '', closing: '', footer: 'Imprint', accent: '#2563eb'};
+const design = {template: 'list', blocks: ['title', 'body', 'links', 'footer'], tagline: '', footer: 'Imprint', accent: '#2563eb'};
 const limits = {templates: ['list', 'cards', 'grid'], blocks: ['header_image', 'title', 'body', 'links', 'closing', 'footer'], max_text: 2000};
 
 const mounted = [];
@@ -76,7 +76,7 @@ describe('templates', () => {
         expect(requests).toEqual([{
             method: 'PUT',
             url: 'settings/newsletter/design',
-            body: {template: 'grid', blocks: ['title', 'body', 'links', 'footer'], tagline: '', closing: '', footer: 'Imprint', accent: '#2563eb'},
+            body: {template: 'grid', blocks: ['title', 'body', 'links', 'footer'], tagline: '', footer: 'Imprint', accent: '#2563eb'},
         }]);
         expect(wrapper.emitted('changed')).toHaveLength(1);
         expect(wrapper.text()).toContain('Saved.');
@@ -112,16 +112,16 @@ describe('blocks', () => {
     test('the enabled blocks in their order, the others apart', () => {
         const wrapper = editor();
 
-        expect(rowNames(wrapper)).toEqual(['Title', 'Body text', 'Links', 'Footer']);
-        expect(offNames(wrapper)).toEqual(['Header image', 'Closing text']);
+        expect(rowNames(wrapper)).toEqual(['Title', 'Primary text', 'Links', 'Footer']);
+        expect(offNames(wrapper)).toEqual(['Header image', 'Secondary text']);
     });
 
     test('moving a block down with the keyboard changes the saved order and is announced', async () => {
         const wrapper = editor();
 
-        await wrapper.find('button[aria-label="Move Body text down"]').trigger('click');
-        expect(rowNames(wrapper)).toEqual(['Title', 'Links', 'Body text', 'Footer']);
-        expect(wrapper.find('p[role="status"][aria-live="polite"]').text()).toBe("'Body text' moved to position 3 of 4");
+        await wrapper.find('button[aria-label="Move Primary text down"]').trigger('click');
+        expect(rowNames(wrapper)).toEqual(['Title', 'Links', 'Primary text', 'Footer']);
+        expect(wrapper.find('p[role="status"][aria-live="polite"]').text()).toBe("'Primary text' moved to position 3 of 4");
 
         await wrapper.find('form').trigger('submit');
         await flushPromises();
@@ -134,18 +134,20 @@ describe('blocks', () => {
         wrapper.findComponent({name: 'DragDropProvider'}).vm.$emit('dragEnd', {canceled: false, operation: {source: {sortable: true, initialIndex: 2, index: 1}}});
         await wrapper.vm.$nextTick();
 
-        expect(rowNames(wrapper)).toEqual(['Title', 'Links', 'Body text', 'Footer']);
+        expect(rowNames(wrapper)).toEqual(['Title', 'Links', 'Primary text', 'Footer']);
     });
 
     test('switching a block on puts it last, switching it off moves it apart', async () => {
         const wrapper = editor();
 
         await wrapper.find('li[data-off="closing"] input').setValue(true);
-        expect(rowNames(wrapper)).toEqual(['Title', 'Body text', 'Links', 'Footer', 'Closing text']);
-        expect(wrapper.find('li[data-url="closing"] textarea').exists()).toBe(true);
+        expect(rowNames(wrapper)).toEqual(['Title', 'Primary text', 'Links', 'Footer', 'Secondary text']);
+        // No field for the secondary text: it is written per edition
+        expect(wrapper.find('li[data-url="closing"] textarea').exists()).toBe(false);
+        expect(wrapper.find('li[data-url="closing"]').text()).toContain('written on the newsletter page');
 
         await wrapper.find('input[aria-label="Show Title"]').setValue(false);
-        expect(rowNames(wrapper)).toEqual(['Body text', 'Links', 'Footer', 'Closing text']);
+        expect(rowNames(wrapper)).toEqual(['Primary text', 'Links', 'Footer', 'Secondary text']);
         expect(offNames(wrapper)).toEqual(['Header image', 'Title']);
 
         await wrapper.find('form').trigger('submit');

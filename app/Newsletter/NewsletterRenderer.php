@@ -40,7 +40,7 @@ class NewsletterRenderer
 
     /**
      * The snapshot of a draft: the newsletter's design now with the newsletter name as title and the edition's header
-     * image's address, and copies of its items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title,
+     * image's address and secondary text, and copies of its items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title,
      * design and image it was sent with.
      * @return array{design: array<string, mixed>, author: array{name: string|null, linkedin: string|null, picture: string|null}|null, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
      */
@@ -53,6 +53,7 @@ class NewsletterRenderer
             'design' => [
                 ...NewsletterDesign::of($newsletter),
                 'title' => Newsletter::name($edition->user),
+                'closing' => (string) $edition->secondary_text,
                 'image' => $image === null ? null : ['src' => $image['src'], 'width' => $image['width'], 'height' => $image['height']],
             ],
             'author' => NewsletterProfile::author($newsletter, true),
@@ -120,7 +121,7 @@ class NewsletterRenderer
      */
     protected static function design(array $snapshot): array
     {
-        $defaults = [...NewsletterDesign::DEFAULT, 'title' => Newsletter::UNNAMED, 'image' => null];
+        $defaults = [...NewsletterDesign::DEFAULT, 'title' => Newsletter::UNNAMED, 'image' => null, 'closing' => ''];
         if (isset($snapshot['design'])) {
             return [...$defaults, ...$snapshot['design']];
         }

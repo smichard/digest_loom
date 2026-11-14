@@ -40,7 +40,7 @@
                 </label>
 
                 <div>
-                    <label for="newsletter-free-text" class="block font-bold mb-1 ">Your text <span class="font-normal text-sm text-muted ">(optional, the body text of the design)</span></label>
+                    <label for="newsletter-free-text" class="block font-bold mb-1 ">Primary text <span class="font-normal text-sm text-muted ">(optional, above the links)</span></label>
                     <textarea id="newsletter-free-text" v-model="form.free_text" rows="7" maxlength="5000" :disabled="enhancing"
                               class="ui-input w-full text-sm disabled:opacity-60"
                               @input="undo.edited(); undoAvailable = false; changed()" @blur="saveNow"></textarea>
@@ -53,7 +53,7 @@
                         <p class="text-sm" :class="enhanceError ? 'text-danger ' : 'text-muted '" role="status">{{ enhanceStatus }}</p>
                     </div>
                     <p class="mt-1 text-sm text-muted ">Enhancing counts as one AI generation.</p>
-                    <p v-if="!body_shown" data-body-off class="mt-1 text-sm text-ink ">The body text is switched off in the design, so this text is not part of the mail. Switch it on in <Link href="settings/newsletter" class="underline hover:text-ink ">Settings → Newsletter</Link>.</p>
+                    <p v-if="!body_shown" data-body-off class="mt-1 text-sm text-ink ">The primary text is switched off in the design, so this text is not part of the mail. Switch it on in <Link href="settings/newsletter" class="underline hover:text-ink ">Settings → Newsletter</Link>.</p>
                 </div>
 
                 <section v-if="image_shown" aria-labelledby="newsletter-image" data-edition-image>
@@ -69,6 +69,12 @@
                         <p class="text-sm" :class="imageError ? 'text-danger ' : 'text-muted '" role="status">{{ imageError || imageStatus }}</p>
                     </div>
                 </section>
+
+                <div v-if="secondary_shown" data-secondary-text>
+                    <label for="newsletter-secondary-text" class="block font-bold mb-1 ">Secondary text <span class="font-normal text-sm text-muted ">(optional, plain text, below the links)</span></label>
+                    <textarea id="newsletter-secondary-text" v-model="form.secondary_text" rows="3" :maxlength="secondary_max"
+                              class="ui-input w-full text-sm" @input="changed" @blur="saveNow"></textarea>
+                </div>
 
                 <section aria-labelledby="newsletter-links">
                     <h3 id="newsletter-links" class="font-bold mb-2 ">Links</h3>
@@ -109,19 +115,29 @@
     export default {
         components: {InlineConfirm, SortableItems, AppShell},
         props: {
-            // The current edition: number, subject, free_text, the header image's address or null, and items
+            // The current edition: number, subject, free_text, secondary_text, the header image's address or null, and items
             edition: Object,
             // Whether the design shows the header image, which is set per edition
             image_shown: {
                 type: Boolean,
                 default: false,
             },
+            // Whether the design shows the secondary text, which the owner then writes here
+            secondary_shown: {
+                type: Boolean,
+                default: false,
+            },
+            // The secondary text's length limit
+            secondary_max: {
+                type: Number,
+                default: 2000,
+            },
             // The image limits the server accepts
             image_limits: {
                 type: Object,
                 default: () => ({max_bytes: 2 * 1024 * 1024, min_width: 400}),
             },
-            // Whether the design shows the body text, which is the edition's free text
+            // Whether the design shows the primary text, which is the edition's free text
             body_shown: {
                 type: Boolean,
                 default: true,
@@ -179,7 +195,7 @@
         methods: {
             sendQuestion,
             formFrom(edition) {
-                return {subject: edition.subject, free_text: edition.free_text};
+                return {subject: edition.subject, free_text: edition.free_text, secondary_text: edition.secondary_text ?? ''};
             },
             date(iso) {
                 return iso ? new Date(iso).toLocaleDateString() : '';
@@ -207,7 +223,10 @@
                     return false;
                 }
                 this.setStatus('Saving…');
-                const result = await requestJson('PUT', 'newsletter', {number: this.edition.number, ...this.form});
+                // The secondary text goes along only while its field is shown, so a hidden block keeps its text
+                const {secondary_text, ...form} = this.form;
+                const body = {number: this.edition.number, ...form, ...(this.secondary_shown ? {secondary_text} : {})};
+                const result = await requestJson('PUT', 'newsletter', body);
                 if (result.ok) {
                     this.setStatus('Saved.');
                 } else {

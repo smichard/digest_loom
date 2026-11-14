@@ -25,7 +25,7 @@ const Link = {props: ['href'], template: '<a :href="href"><slot/></a>'};
 const global = {components: {Link}, stubs: {AppShell: {template: '<div><slot name="sidebar"/><slot/></div>'}}};
 
 const props = {
-    edition: {number: 1, subject: 'Weekly #1', free_text: 'Words', items: []},
+    edition: {number: 1, subject: 'Weekly #1', free_text: 'Words', secondary_text: 'Bye', items: []},
     past: [],
     send: {named: true, recipients: 1, email_verified: true},
     archive_public: false,
@@ -46,18 +46,19 @@ afterEach(() => {
 });
 
 describe('newsletter page and the design', () => {
-    test('no template choice; the text is the design\'s body text', () => {
+    test('no template choice; the text is the design\'s primary text', () => {
         const wrapper = page();
 
         expect(wrapper.find('select').exists()).toBe(false);
         expect(wrapper.text()).not.toContain('Template');
-        expect(wrapper.find('label[for="newsletter-free-text"]').text()).toContain('the body text of the design');
+        expect(wrapper.find('label[for="newsletter-free-text"]').text()).toContain('Primary text');
         expect(wrapper.find('[data-body-off]').exists()).toBe(false);
     });
 
-    test('a note when the design leaves the body text out', () => {
+    test('a note when the design leaves the primary text out', () => {
         const wrapper = page({body_shown: false});
 
+        expect(wrapper.find('[data-body-off]').text()).toContain('The primary text is switched off');
         expect(wrapper.find('[data-body-off]').text()).toContain('not part of the mail');
         expect(wrapper.find('textarea').element.value).toBe('Words');
     });
@@ -123,5 +124,53 @@ describe('header image', () => {
         expect(requests).toEqual([{method: 'DELETE', url: 'newsletter/image', body: {number: 1}}]);
         expect(section(wrapper).find('[role="status"]').text()).toBe('Image removed.');
         expect(router.reload).toHaveBeenCalledWith({only: ['edition']});
+    });
+});
+
+describe('secondary text', () => {
+    const field = wrapper => wrapper.find('#newsletter-secondary-text');
+    const jsonCalls = () => requests.filter(request => request.method === 'PUT');
+
+    test('shown only while its block is on, below the primary text', () => {
+        expect(field(page()).exists()).toBe(false);
+
+        const wrapper = page({secondary_shown: true});
+        expect(field(wrapper).element.value).toBe('Bye');
+        expect(wrapper.find('label[for="newsletter-secondary-text"]').text()).toContain('Secondary text');
+        const primary = wrapper.find('#newsletter-free-text').element;
+        expect(primary.compareDocumentPosition(field(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // No Body text / Closing text wording on the page
+        expect(wrapper.text()).not.toMatch(/body text|closing text/i);
+    });
+
+    test('is saved with the edition number, debounced', async () => {
+        vi.useFakeTimers();
+        const wrapper = page({secondary_shown: true});
+
+        await field(wrapper).setValue('See you soon');
+        await field(wrapper).setValue('See you in two weeks');
+        expect(jsonCalls()).toEqual([]);
+        await vi.advanceTimersByTimeAsync(900);
+        vi.useRealTimers();
+
+        expect(jsonCalls()).toEqual([{method: 'PUT', url: 'newsletter', body: {number: 1, subject: 'Weekly #1', free_text: 'Words', secondary_text: 'See you in two weeks'}}]);
+    });
+
+    test('a hidden block sends no text, so the kept text stays', async () => {
+        vi.useFakeTimers();
+        const wrapper = page();
+
+        await wrapper.find('#newsletter-free-text').setValue('New words');
+        await vi.advanceTimersByTimeAsync(900);
+        vi.useRealTimers();
+
+        expect(jsonCalls()[0].body).toEqual({number: 1, subject: 'Weekly #1', free_text: 'New words'});
+    });
+
+    test('the kept text shows again when the block is switched back on', async () => {
+        const wrapper = page();
+        await wrapper.setProps({secondary_shown: true});
+
+        expect(field(wrapper).element.value).toBe('Bye');
     });
 });
