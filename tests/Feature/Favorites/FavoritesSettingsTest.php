@@ -24,6 +24,7 @@ final class FavoritesSettingsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.url' => 'https://digest.example']);
         $this->user = $this->actingAsUser(User::factory()->create(['email_verified_at' => now()]));
     }
 
