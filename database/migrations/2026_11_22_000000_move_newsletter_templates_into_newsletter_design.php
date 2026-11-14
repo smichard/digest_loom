@@ -65,7 +65,11 @@ return new class () extends Migration {
         });
         $this->restoreOneDraftIndex();
         Schema::table('newsletters', function (Blueprint $table) {
-            $table->dropColumn(['design_template', 'design_blocks', 'design_tagline', 'design_closing', 'design_footer', 'design_accent', 'design_image', 'design_image_ext', 'design_image_width', 'design_image_height']);
+            // The image columns are gone once the header image moved into the editions
+            $table->dropColumn(array_values(array_filter(
+                ['design_template', 'design_blocks', 'design_tagline', 'design_closing', 'design_footer', 'design_accent', 'design_image', 'design_image_ext', 'design_image_width', 'design_image_height'],
+                fn (string $column) => Schema::hasColumn('newsletters', $column),
+            )));
         });
     }
 

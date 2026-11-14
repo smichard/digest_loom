@@ -66,22 +66,17 @@ final class NewsletterDesign
     }
 
     /**
-     * The menu's view of the design, with the address of the largest stored header image or null.
-     * @return array{template: string, blocks: list<string>, tagline: string, closing: string, footer: string, accent: string, image: string|null}
+     * The menu's view of the design.
+     * @return array{template: string, blocks: list<string>, tagline: string, closing: string, footer: string, accent: string}
      */
     public static function props(User $user): array
     {
-        $newsletter = $user->newsletter;
-
-        return [
-            ...self::of($newsletter),
-            'image' => $newsletter === null ? null : NewsletterHeaderImage::sources($newsletter, NewsletterHeaderImage::DESIGN)['src'] ?? null,
-        ];
+        return self::of($user->newsletter);
     }
 
     /**
      * What the menu needs to check a design before saving it.
-     * @return array{templates: list<string>, blocks: list<string>, max_text: int, image_max_bytes: int, image_min_width: int}
+     * @return array{templates: list<string>, blocks: list<string>, max_text: int}
      */
     public static function limits(): array
     {
@@ -89,8 +84,6 @@ final class NewsletterDesign
             'templates' => self::TEMPLATES,
             'blocks' => self::BLOCKS,
             'max_text' => self::MAX_TEXT,
-            'image_max_bytes' => NewsletterHeaderImage::MAX_BYTES,
-            'image_min_width' => NewsletterHeaderImage::MIN_WIDTH,
         ];
     }
 

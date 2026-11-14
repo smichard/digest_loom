@@ -12,6 +12,7 @@ use App\Models\SharedPost;
 use App\Models\User;
 use App\Newsletter\Newsletter;
 use App\Newsletter\NewsletterDesign;
+use App\Newsletter\NewsletterHeaderImage;
 use App\Newsletter\NewsletterRenderer;
 use App\Newsletter\NewsletterTextEnhancer;
 use App\Share\ShareTextException;
@@ -47,6 +48,7 @@ class NewsletterController extends Controller
                 'number' => $edition->number,
                 'subject' => $edition->subject,
                 'free_text' => $edition->free_text,
+                'image' => NewsletterHeaderImage::sources($edition)['src'] ?? null,
                 'items' => $edition->items->map(fn (NewsletterItem $item) => [
                     'url' => $item->url,
                     'title' => $item->title,
@@ -55,6 +57,9 @@ class NewsletterController extends Controller
                     'thumbnail' => $item->thumbnail,
                 ])->all(),
             ],
+            'image_limits' => ['max_bytes' => NewsletterHeaderImage::MAX_BYTES, 'min_width' => NewsletterHeaderImage::MIN_WIDTH],
+            // Whether the design shows the header image, which the page then lets the owner set
+            'image_shown' => in_array(NewsletterDesign::HEADER_IMAGE, NewsletterDesign::of($newsletter)['blocks'], true),
             // Whether the design shows the free text, which the page notes when it doesn't
             'body_shown' => in_array(NewsletterDesign::BODY, NewsletterDesign::of($newsletter)['blocks'], true),
             'past' => $this->pastEditions($user),
@@ -91,6 +96,34 @@ class NewsletterController extends Controller
         ]);
 
         return response()->noContent();
+    }
+
+    /**
+     * Replace the header image of the draft edition named by the request's number, which a sent edition refuses.
+     * Answers with the address of the largest stored file. The newsletter must exist.
+     */
+    public function storeImage(Request $request, NewsletterHeaderImage $images): JsonResponse
+    {
+        $data = $request->validate(['number' => ['required', 'integer'], 'image' => ['required', 'file']]);
+        $edition = $this->draft($this->currentUser(), $data['number']);
+
+        $refused = $images->store($edition, (string) file_get_contents($data['image']->getRealPath()));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['image' => $refused]);
+        }
+
+        return response()->json(['image' => NewsletterHeaderImage::sources($edition)['src'] ?? null]);
+    }
+
+    /**
+     * Remove the header image of the draft edition named by the request's number. Files a sent edition shows stay.
+     */
+    public function destroyImage(Request $request, NewsletterHeaderImage $images): JsonResponse
+    {
+        $data = $request->validate(['number' => ['required', 'integer']]);
+        $images->remove($this->draft($this->currentUser(), $data['number']));
+
+        return response()->json(['image' => null]);
     }
 
     /**
@@ -363,6 +396,21 @@ class NewsletterController extends Controller
      * Write to the user's draft with the given number, or refuse when that edition is sent or isn't theirs.
      * @param array<string, mixed> $values
      */
+    /**
+     * The draft edition with this number for an image change. The image's folder is the newsletter's, so a user who
+     * has not saved a name yet gets a 404.
+     */
+    protected function draft(User $user, int $number): NewsletterEdition
+    {
+        abort_if($user->newsletter()->doesntExist(), 404);
+        $edition = $user->newsletterEditions()->where('number', $number)->first() ?? abort(404);
+        if ($edition->status !== NewsletterEdition::DRAFT) {
+            throw ValidationException::withMessages(['number' => self::ALREADY_SENT]);
+        }
+
+        return $edition;
+    }
+
     protected function saveDraft(User $user, int $number, array $values): void
     {
         $saved = $user->newsletterEditions()->where('number', $number)->where('status', NewsletterEdition::DRAFT)->update($values);

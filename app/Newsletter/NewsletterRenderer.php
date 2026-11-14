@@ -39,15 +39,15 @@ class NewsletterRenderer
     public const string UNSUBSCRIBE_END = '<!--/unsubscribe-->';
 
     /**
-     * The snapshot of a draft: the newsletter's design now with the newsletter name as title and the header image's
-     * address, and copies of its items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title,
+     * The snapshot of a draft: the newsletter's design now with the newsletter name as title and the edition's header
+     * image's address, and copies of its items, pictures as absolute APP_URL or bucket links. A sent edition keeps the title,
      * design and image it was sent with.
      * @return array{design: array<string, mixed>, author: array{name: string|null, linkedin: string|null, picture: string|null}|null, items: array<int, array{url: string, title: string, description: string, feed_name: string, picture: string|null}>}
      */
     public static function snapshot(NewsletterEdition $edition): array
     {
         $newsletter = $edition->user->newsletter;
-        $image = $newsletter === null ? null : NewsletterHeaderImage::sources($newsletter, NewsletterHeaderImage::DESIGN);
+        $image = NewsletterHeaderImage::sources($edition);
 
         return [
             'design' => [

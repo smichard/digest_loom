@@ -43,7 +43,7 @@ final class NewsletterDesignSettingsTest extends TestCase
     public function test_default_design_in_the_menu(): void
     {
         $this->get('/settings/newsletter')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('newsletter_menu.design', [...NewsletterDesign::DEFAULT, 'image' => null])
+            ->where('newsletter_menu.design', NewsletterDesign::DEFAULT)
             ->where('newsletter_menu.design_limits.templates', ['list', 'cards', 'grid'])
             ->where('newsletter_menu.design_limits.max_text', 2000)
             ->missing('newsletter_menu.templates'));

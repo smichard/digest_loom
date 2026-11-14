@@ -56,6 +56,20 @@
                     <p v-if="!body_shown" data-body-off class="mt-1 text-sm text-ink ">The body text is switched off in the design, so this text is not part of the mail. Switch it on in <Link href="settings/newsletter" class="underline hover:text-ink ">Settings → Newsletter</Link>.</p>
                 </div>
 
+                <section v-if="image_shown" aria-labelledby="newsletter-image" data-edition-image>
+                    <h3 id="newsletter-image" class="font-bold mb-1 ">Header Image</h3>
+                    <p class="mb-3 text-sm text-muted ">Shown at the top of this edition's mail, separate from the image of your public page. JPEG, PNG or WebP, at least {{ image_limits.min_width }} pixels wide, up to {{ image_limits.max_bytes / 1024 / 1024 }} MB. The recommended size is 1200 × 400 pixels. Photo metadata is removed. It is saved as soon as you upload it.</p>
+                    <img v-if="edition.image" :src="edition.image" alt="Header image of this edition" class="mb-3 max-h-48 w-auto max-w-full rounded-sm border border-control ">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="ui-button border-ink cursor-pointer focus-within:outline focus-within:outline-2" :class="{'opacity-50 pointer-events-none': imageBusy}">
+                            {{ edition.image ? 'Replace' : 'Upload image' }}
+                            <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="imageBusy" @change="uploadImage">
+                        </label>
+                        <button v-if="edition.image" type="button" :disabled="imageBusy" class="ui-button" @click="removeImage">Remove</button>
+                        <p class="text-sm" :class="imageError ? 'text-danger ' : 'text-muted '" role="status">{{ imageError || imageStatus }}</p>
+                    </div>
+                </section>
+
                 <section aria-labelledby="newsletter-links">
                     <h3 id="newsletter-links" class="font-bold mb-2 ">Links</h3>
                     <p v-if="edition.items.length === 0" class="text-sm text-muted ">No links yet. Use <strong>Add to newsletter</strong> in the <Link href="share" class="underline">share list</Link>.</p>
@@ -86,7 +100,7 @@
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "../Parts/InlineConfirm.vue";
     import SortableItems from "../Parts/SortableItems.vue";
-    import {requestJson} from "../http";
+    import {requestForm, requestJson} from "../http";
     import {createUndo, sendBlockers, sendQuestion} from "../newsletter";
     import AppShell from "../Parts/AppShell.vue";
 
@@ -95,8 +109,18 @@
     export default {
         components: {InlineConfirm, SortableItems, AppShell},
         props: {
-            // The current edition: number, subject, free_text and items
+            // The current edition: number, subject, free_text, the header image's address or null, and items
             edition: Object,
+            // Whether the design shows the header image, which is set per edition
+            image_shown: {
+                type: Boolean,
+                default: false,
+            },
+            // The image limits the server accepts
+            image_limits: {
+                type: Object,
+                default: () => ({max_bytes: 2 * 1024 * 1024, min_width: 400}),
+            },
             // Whether the design shows the body text, which is the edition's free text
             body_shown: {
                 type: Boolean,
@@ -127,6 +151,9 @@
                 sending: false,
                 publishing: null,
                 publishError: '',
+                imageBusy: false,
+                imageStatus: '',
+                imageError: '',
             };
         },
         computed: {
@@ -187,6 +214,35 @@
                     this.setStatus(result.data?.message || 'Saving failed. Please try again.', true);
                 }
                 return result.ok;
+            },
+            async uploadImage(event) {
+                const input = event.target;
+                const file = input.files[0];
+                input.value = '';
+                if (!file) {
+                    return;
+                }
+                const body = new FormData();
+                body.append('image', file);
+                body.append('number', this.edition.number);
+                await this.changeImage(() => requestForm('POST', 'newsletter/image', body), 'Image saved.');
+            },
+            async removeImage() {
+                // A DELETE has no form body for PHP to read, so the number goes as JSON
+                await this.changeImage(() => requestJson('DELETE', 'newsletter/image', {number: this.edition.number}), 'Image removed.');
+            },
+            async changeImage(request, saved) {
+                this.imageBusy = true;
+                this.imageStatus = '';
+                this.imageError = '';
+                const result = await request();
+                this.imageBusy = false;
+                if (result.ok) {
+                    this.imageStatus = saved;
+                    router.reload({only: ['edition']});
+                } else {
+                    this.imageError = result.data?.errors?.image?.[0] || result.data?.errors?.number?.[0] || result.data?.message || 'The image could not be saved. Please try again.';
+                }
             },
             async enhance() {
                 await this.saveNow();

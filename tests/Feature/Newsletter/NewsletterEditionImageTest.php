@@ -5,6 +5,7 @@ namespace Tests\Feature\Newsletter;
 use App\Auth\AccountDeleter;
 use App\Models\NewsletterEdition;
 use App\Models\User;
+use App\Newsletter\Newsletter;
 use App\Newsletter\NewsletterProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-final class NewsletterDesignImageTest extends TestCase
+final class NewsletterEditionImageTest extends TestCase
 {
     use NewsletterHelpers;
     use RefreshDatabase;
@@ -35,7 +36,17 @@ final class NewsletterDesignImageTest extends TestCase
 
     protected function send(UploadedFile $file): TestResponse
     {
-        return $this->post('/settings/newsletter/design/image', ['image' => $file], ['Accept' => 'application/json']);
+        return $this->post('/newsletter/image', ['number' => Newsletter::current(auth()->user())->number, 'image' => $file], ['Accept' => 'application/json']);
+    }
+
+    protected function edition(): NewsletterEdition
+    {
+        return Newsletter::current($this->user);
+    }
+
+    protected function remove(?int $number = null): TestResponse
+    {
+        return $this->deleteJson('/newsletter/image', ['number' => $number ?? Newsletter::current(auth()->user())->number]);
     }
 
     /**
@@ -48,7 +59,7 @@ final class NewsletterDesignImageTest extends TestCase
 
     protected function base(): ?string
     {
-        return $this->user->newsletter()->sole()->design_image;
+        return $this->edition()->header_image;
     }
 
     public function test_upload_stores_the_image(): void
@@ -56,11 +67,12 @@ final class NewsletterDesignImageTest extends TestCase
         $response = $this->upload()->assertOk();
 
         $newsletter = $this->user->newsletter()->sole();
-        $this->assertStringStartsWith('newsletter-designs/' . $newsletter->public_id . '/', $newsletter->design_image);
-        $this->assertSame(1200, $newsletter->design_image_width);
-        $this->assertSame(400, $newsletter->design_image_height);
+        $edition = $this->edition();
+        $this->assertStringStartsWith('newsletter-designs/' . $newsletter->public_id . '/' . $edition->number . '-', $edition->header_image);
+        $this->assertSame(1200, $edition->header_image_width);
+        $this->assertSame(400, $edition->header_image_height);
         $this->assertCount(3, $this->files());
-        $this->assertStringContainsString($newsletter->design_image . '-1200.jpg', (string) $response->json('image'));
+        $this->assertStringContainsString($edition->header_image . '-1200.jpg', (string) $response->json('image'));
         // The public page's image is a different one
         $this->assertNull($newsletter->header_image);
         $this->assertSame([], Storage::disk('public')->allFiles('newsletter-headers'));
@@ -90,7 +102,7 @@ final class NewsletterDesignImageTest extends TestCase
         $this->assertNotSame($first, $this->base());
         $this->assertCount(2, $this->files());
 
-        $this->deleteJson('/settings/newsletter/design/image')->assertOk()->assertJsonPath('image', null);
+        $this->remove()->assertOk()->assertJsonPath('image', null);
         $this->assertNull($this->base());
         $this->assertSame([], $this->files());
     }
@@ -106,7 +118,7 @@ final class NewsletterDesignImageTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists($sent . '-1200.jpg'));
 
         // The replacement no sent edition shows goes on removal
-        $this->deleteJson('/settings/newsletter/design/image')->assertOk();
+        $this->remove()->assertOk();
         $this->assertCount(3, $this->files());
         $this->assertTrue(Storage::disk('public')->exists($sent . '-400.jpg'));
     }
@@ -114,10 +126,39 @@ final class NewsletterDesignImageTest extends TestCase
     public function test_a_draft_does_not_keep_files(): void
     {
         $this->upload()->assertOk();
-        NewsletterEdition::query()->create(['user_id' => $this->user->id, 'number' => 1, 'status' => 'draft', 'subject' => 'S', 'free_text' => '', 'html' => $this->base()]);
+        $this->edition()->update(['html' => $this->base()]);
 
-        $this->deleteJson('/settings/newsletter/design/image')->assertOk();
+        $this->remove()->assertOk();
         $this->assertSame([], $this->files());
+    }
+
+    public function test_a_sent_edition_is_refused(): void
+    {
+        $this->upload()->assertOk();
+        $before = $this->base();
+        $number = $this->markSent($this->user)->number;
+
+        $this->post('/newsletter/image', ['number' => $number, 'image' => UploadedFile::fake()->image('h.jpg', 1200, 400)], ['Accept' => 'application/json'])
+            ->assertJsonPath('errors.number.0', \App\Http\Controllers\NewsletterController::ALREADY_SENT);
+        $this->remove($number)->assertJsonPath('errors.number.0', \App\Http\Controllers\NewsletterController::ALREADY_SENT);
+
+        $this->assertSame($before, NewsletterEdition::query()->where('number', $number)->value('header_image'));
+        $this->assertCount(3, $this->files());
+    }
+
+    public function test_a_stale_or_unknown_edition_number_is_not_found(): void
+    {
+        $this->post('/newsletter/image', ['number' => 99, 'image' => UploadedFile::fake()->image('h.jpg', 1200, 400)], ['Accept' => 'application/json'])->assertNotFound();
+        $this->remove(99)->assertNotFound();
+        $this->assertSame([], $this->files());
+    }
+
+    public function test_a_new_draft_starts_without_an_image(): void
+    {
+        $this->upload()->assertOk();
+        $this->markSent($this->user);
+
+        $this->assertNull($this->edition()->header_image);
     }
 
     public function test_another_user_cannot_change_it(): void
@@ -127,12 +168,12 @@ final class NewsletterDesignImageTest extends TestCase
 
         $other = $this->actingAsUser(User::factory()->create());
         $this->upload()->assertNotFound();
-        $this->deleteJson('/settings/newsletter/design/image')->assertNotFound();
+        $this->remove()->assertNotFound();
         $this->assertNull($other->newsletter);
 
         NewsletterProfile::save($other, 'Other News', '', false);
         $this->upload()->assertOk();
-        $this->deleteJson('/settings/newsletter/design/image')->assertOk();
+        $this->remove()->assertOk();
         $this->assertSame($mine, $this->base());
         $this->assertCount(3, $this->files());
     }
@@ -141,7 +182,7 @@ final class NewsletterDesignImageTest extends TestCase
     {
         auth()->logout();
 
-        $this->post('/settings/newsletter/design/image', [], ['Accept' => 'application/json'])->assertUnauthorized();
+        $this->post('/newsletter/image', [], ['Accept' => 'application/json'])->assertUnauthorized();
     }
 
     public function test_deleting_the_account_removes_every_file(): void

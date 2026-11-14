@@ -43,20 +43,6 @@
                 <textarea v-model="form.tagline" rows="2" :maxlength="limits.max_text" class="ui-input w-full text-sm"></textarea>
             </label>
 
-            <div v-if="form.blocks.includes('header_image')" data-design-image>
-                <h4 class="font-bold mb-1 ">Header Image</h4>
-                <p class="mb-3 text-sm text-muted ">Shown at the top of edition mails, separate from the image of your public page. JPEG, PNG or WebP, at least {{ limits.image_min_width }} pixels wide, up to {{ limits.image_max_bytes / 1024 / 1024 }} MB. The recommended size is 1200 × 400 pixels. Photo metadata is removed. It is saved as soon as you upload it.</p>
-                <img v-if="design.image" :src="design.image" alt="Header image of edition mails" class="mb-3 max-h-48 w-auto max-w-full rounded-sm border border-control ">
-                <div class="flex flex-wrap items-center gap-3">
-                    <label class="ui-button border-ink cursor-pointer focus-within:outline focus-within:outline-2" :class="{'opacity-50 pointer-events-none': busy}">
-                        {{ design.image ? 'Replace' : 'Upload image' }}
-                        <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="busy" @change="uploadImage">
-                    </label>
-                    <button v-if="design.image" type="button" :disabled="busy" class="ui-button" @click="changeImage('DELETE', undefined, 'Image removed.')">Remove</button>
-                    <p class="text-sm" :class="imageError ? 'text-danger ' : 'text-muted '" role="status">{{ imageError || imageStatus }}</p>
-                </div>
-            </div>
-
             <div>
                 <h4 class="font-bold mb-1 ">Blocks</h4>
                 <p class="text-sm text-muted ">In the order of the mail. Drag a block by its handle or use the arrows to move it. Links are always shown.</p>
@@ -68,7 +54,7 @@
                             <p v-if="item.url === 'title'">Your newsletter's title, your name and the tagline.</p>
                             <p v-else-if="item.url === 'body'">The edition's text, written on the newsletter page.</p>
                             <p v-else-if="item.url === 'links'">The edition's links, shown as the template sets.</p>
-                            <p v-else-if="item.url === 'header_image'">The image above, when one is uploaded.</p>
+                            <p v-else-if="item.url === 'header_image'">Set on the newsletter page for each edition.</p>
                             <label v-else class="block">
                                 <span class="sr-only">{{ item.title }} text</span>
                                 <textarea v-model="form[item.url]" rows="2" :maxlength="limits.max_text" class="ui-input w-full text-sm"
@@ -103,17 +89,17 @@
 </template>
 <script>
     import SortableItems from "./SortableItems.vue";
-    import {requestForm, requestJson} from "../http";
+    import {requestJson} from "../http";
     import {DESIGN_BLOCKS, DESIGN_TEMPLATES, blockRows, designFormFrom, offBlocks, switchBlock} from "../newsletter";
 
     /**
-     * The design editor of the Newsletter menu: the template, the accent colour and tagline, the design's header image
-     * and the blocks with their order. The design is saved with Save design; the image as soon as it is uploaded.
+     * The design editor of the Newsletter menu: the template, the accent colour and tagline and the blocks with
+     * their order. The design is saved with Save design. The header image belongs to each edition.
      */
     export default {
         components: {SortableItems},
         props: {
-            // The saved design, with the header image's address or null
+            // The saved design
             design: Object,
             // The templates, blocks and limits the server accepts
             limits: Object,
@@ -128,8 +114,6 @@
                 blockNames: DESIGN_BLOCKS,
                 status: '',
                 error: '',
-                imageStatus: '',
-                imageError: '',
                 busy: false,
             };
         },
@@ -160,30 +144,6 @@
                 } else {
                     const errors = result.data?.errors;
                     this.error = (errors && Object.values(errors)[0]?.[0]) || result.data?.message || 'Saving failed. Please try again.';
-                }
-            },
-            async uploadImage(event) {
-                const input = event.target;
-                const file = input.files[0];
-                input.value = '';
-                if (!file) {
-                    return;
-                }
-                const body = new FormData();
-                body.append('image', file);
-                await this.changeImage('POST', body, 'Image saved.');
-            },
-            async changeImage(method, body, saved) {
-                this.busy = true;
-                this.imageStatus = '';
-                this.imageError = '';
-                const result = await requestForm(method, 'settings/newsletter/design/image', body);
-                this.busy = false;
-                if (result.ok) {
-                    this.imageStatus = saved;
-                    this.$emit('changed');
-                } else {
-                    this.imageError = result.data?.errors?.image?.[0] || result.data?.message || 'The image could not be saved. Please try again.';
                 }
             },
         },

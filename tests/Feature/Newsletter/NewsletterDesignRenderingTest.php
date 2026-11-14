@@ -69,9 +69,10 @@ final class NewsletterDesignRenderingTest extends TestCase
 
     protected function uploadImage(): string
     {
-        $this->post('/settings/newsletter/design/image', ['image' => UploadedFile::fake()->image('d.jpg', 1200, 400)], ['Accept' => 'application/json'])->assertOk();
+        $edition = Newsletter::current($this->user);
+        $this->post('/newsletter/image', ['number' => $edition->number, 'image' => UploadedFile::fake()->image('d.jpg', 1200, 400)], ['Accept' => 'application/json'])->assertOk();
 
-        return (string) $this->user->newsletter()->value('design_image');
+        return (string) $edition->fresh()->header_image;
     }
 
     public function test_default_blocks_in_order(): void
@@ -247,6 +248,31 @@ final class NewsletterDesignRenderingTest extends TestCase
         $this->assertStringContainsString('#111111', $sent);
         $this->assertStringContainsString('First footer', $sent);
         $this->get('/newsletter/editions/1')->assertOk();
+    }
+
+    public function test_each_edition_shows_its_own_image(): void
+    {
+        Queue::fake();
+        $this->recipient($this->user, 'a@example.com');
+        $this->addPost('https://example.com/a', ['title' => 'Post A']);
+        $this->design($this->user, ['design_blocks' => ['header_image', 'links']]);
+        $first = $this->uploadImage();
+
+        $this->get('/newsletter')->assertInertia(fn ($page) => $page->where('image_shown', true)->where('edition.image', fn ($src) => str_contains($src, $first)));
+        $this->assertStringContainsString($first, $this->get('/newsletter/preview')->assertOk()->getContent());
+
+        $this->postJson('/newsletter/send', ['edition_number' => 1])->assertOk();
+        $sent = $this->user->newsletterEditions()->where('number', 1)->sole();
+        $this->assertStringContainsString($first, $sent->html);
+
+        // The next draft starts empty, and its own image leaves the sent edition as it was
+        $this->get('/newsletter')->assertInertia(fn ($page) => $page->where('edition.number', 2)->where('edition.image', null));
+        $second = $this->uploadImage();
+        $this->assertNotSame($first, $second);
+        $this->assertSame($sent->html, $sent->fresh()->html);
+        $this->assertStringContainsString($first, $sent->fresh()->html);
+        $this->assertStringContainsString($second, $this->get('/newsletter/preview')->getContent());
+        $this->assertStringNotContainsString($first, $this->get('/newsletter/preview')->getContent());
     }
 
     public function test_archive_pages_of_old_and_new_editions(): void

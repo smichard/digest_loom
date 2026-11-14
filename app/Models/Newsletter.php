@@ -32,10 +32,6 @@ use Illuminate\Support\Str;
  * @property string|null $design_closing
  * @property string|null $design_footer
  * @property string $design_accent "#rrggbb"
- * @property string|null $design_image
- * @property string|null $design_image_ext
- * @property int|null $design_image_width
- * @property int|null $design_image_height
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
@@ -53,7 +49,7 @@ class Newsletter extends Model
     public const int PUBLIC_ID_LENGTH = 12;
     private const string PUBLIC_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'archive_layout', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext', 'design_template', 'design_blocks', 'design_tagline', 'design_closing', 'design_footer', 'design_accent', 'design_image', 'design_image_ext', 'design_image_width', 'design_image_height'];
+    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'archive_layout', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext', 'design_template', 'design_blocks', 'design_tagline', 'design_closing', 'design_footer', 'design_accent'];
 
     protected function casts(): array
     {

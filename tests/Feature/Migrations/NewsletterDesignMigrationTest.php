@@ -54,7 +54,7 @@ final class NewsletterDesignMigrationTest extends TestCase
     {
         $this->assertFalse(Schema::hasTable('newsletter_templates'));
         $this->assertFalse(Schema::hasColumn('newsletter_editions', 'template_id'));
-        $this->assertTrue(Schema::hasColumns('newsletters', ['design_template', 'design_blocks', 'design_tagline', 'design_closing', 'design_footer', 'design_accent', 'design_image', 'design_image_ext', 'design_image_width', 'design_image_height']));
+        $this->assertTrue(Schema::hasColumns('newsletters', ['design_template', 'design_blocks', 'design_tagline', 'design_closing', 'design_footer', 'design_accent']));
     }
 
     public function test_the_first_template_becomes_the_design(): void

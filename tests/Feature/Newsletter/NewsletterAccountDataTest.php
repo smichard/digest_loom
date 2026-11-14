@@ -55,7 +55,6 @@ final class NewsletterAccountDataTest extends TestCase
             'closing' => 'Bye',
             'footer' => 'Imprint: Example GmbH',
             'accent' => '#ff0000',
-            'image' => null,
         ], $data['design']);
         $this->assertArrayNotHasKey('templates', $data);
         $this->assertSame('cards', $data['editions'][0]['design']['template']);
@@ -95,13 +94,13 @@ final class NewsletterAccountDataTest extends TestCase
         $this->assertNull($this->get('/settings/account/export')->json('newsletter.header_image'));
 
         $this->post('/settings/newsletter/header-image', ['image' => \Illuminate\Http\UploadedFile::fake()->image('h.jpg', 900, 300)], ['Accept' => 'application/json'])->assertOk();
-        $this->post('/settings/newsletter/design/image', ['image' => \Illuminate\Http\UploadedFile::fake()->image('d.jpg', 1200, 400)], ['Accept' => 'application/json'])->assertOk();
+        $this->post('/newsletter/image', ['number' => \App\Newsletter\Newsletter::current($this->user)->number, 'image' => \Illuminate\Http\UploadedFile::fake()->image('d.jpg', 1200, 400)], ['Accept' => 'application/json'])->assertOk();
         $this->user->newsletterRecipients()->where('email', 'a@example.com')->update(['source' => 'signup', 'consent_source' => 'https://news.example/newsletter/x', 'consented_at' => '2026-11-12 10:00:00']);
 
         $data = $this->get('/settings/account/export')->assertOk()->json('newsletter');
 
         $this->assertMatchesRegularExpression('#^http://[^/]+/storage/newsletter-headers/[a-z0-9]{12}/[0-9a-f]{16}-800\.jpg$#', $data['header_image']);
-        $this->assertMatchesRegularExpression('#/storage/newsletter-designs/[a-z0-9]{12}/[0-9a-f]{16}-1200\.jpg$#', $data['design']['image']);
+        $this->assertMatchesRegularExpression('#/storage/newsletter-designs/[a-z0-9]{12}/[0-9]+-[0-9a-f]{16}-1200\.jpg$#', collect($data['editions'])->last()['header_image']);
         $this->assertSame('signup', $data['recipients'][0]['source']);
         $this->assertSame('https://news.example/newsletter/x', $data['recipients'][0]['consent_source']);
         $this->assertSame('2026-11-12T10:00:00+00:00', $data['recipients'][0]['consented_at']);

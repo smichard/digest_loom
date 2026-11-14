@@ -86,36 +86,6 @@ class NewsletterSettingsController extends Controller
     }
 
     /**
-     * Replace the design's header image. The newsletter must exist, so a user who has not saved a name yet gets a 404.
-     */
-    public function storeDesignImage(Request $request): JsonResponse
-    {
-        $user = $this->currentUser();
-        $newsletter = $user->newsletter ?? abort(404);
-        $file = $request->validate(['image' => ['required', 'file']])['image'];
-
-        $refused = NewsletterHeaderImage::design()->store($newsletter, (string) file_get_contents($file->getRealPath()));
-        if ($refused !== null) {
-            throw ValidationException::withMessages(['image' => $refused]);
-        }
-        $user->unsetRelation('newsletter');
-
-        return response()->json(NewsletterDesign::props($user));
-    }
-
-    /**
-     * Remove the design's header image. Its files stay while a sent edition shows them.
-     */
-    public function destroyDesignImage(): JsonResponse
-    {
-        $user = $this->currentUser();
-        NewsletterHeaderImage::design()->remove($user->newsletter ?? abort(404));
-        $user->unsetRelation('newsletter');
-
-        return response()->json(NewsletterDesign::props($user));
-    }
-
-    /**
      * Replace the author's profile picture. The newsletter must exist, so a user who has not saved a title yet gets a 404.
      */
     public function storeAuthorPicture(Request $request, NewsletterAuthorPicture $pictures): JsonResponse

@@ -14,6 +14,7 @@ use App\Models\NewsletterItem;
 use App\Models\NewsletterRecipient;
 use App\Newsletter\NewsletterAuthorPicture;
 use App\Newsletter\NewsletterDesign;
+use App\Newsletter\NewsletterHeaderImage;
 use App\Newsletter\NewsletterProfile;
 use App\Models\SharedPost;
 use App\Models\ShareText;
@@ -194,6 +195,7 @@ class AccountController extends Controller
                 'status' => $edition->status,
                 'subject' => $edition->subject,
                 'free_text' => $edition->free_text,
+                'header_image' => NewsletterHeaderImage::sources($edition)['src'] ?? null,
                 // A sent edition's design as it was sent (the template values before designs existed); a draft uses the newsletter's
                 'design' => $edition->snapshot['design'] ?? $edition->snapshot['template'] ?? null,
                 'sent_at' => $edition->sent_at?->toIso8601String(),

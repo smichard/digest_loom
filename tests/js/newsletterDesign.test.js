@@ -17,17 +17,13 @@ vi.mock('../../resources/js/http', () => ({
         requests.push({method, url, body: JSON.parse(JSON.stringify(body))});
         return {ok: true, data: {}};
     }),
-    requestForm: vi.fn(async (method, url) => {
-        requests.push({method, url});
-        return {ok: false, data: {errors: {image: ['The image must be at most 2 MB.']}}};
-    }),
 }));
 
 import NewsletterDesign from '../../resources/js/Parts/NewsletterDesign.vue';
 import {blockRows, offBlocks, switchBlock} from '../../resources/js/newsletter.js';
 
-const design = {template: 'list', blocks: ['title', 'body', 'links', 'footer'], tagline: '', closing: '', footer: 'Imprint', accent: '#2563eb', image: null};
-const limits = {templates: ['list', 'cards', 'grid'], blocks: ['header_image', 'title', 'body', 'links', 'closing', 'footer'], max_text: 2000, image_max_bytes: 2097152, image_min_width: 400};
+const design = {template: 'list', blocks: ['title', 'body', 'links', 'footer'], tagline: '', closing: '', footer: 'Imprint', accent: '#2563eb'};
+const limits = {templates: ['list', 'cards', 'grid'], blocks: ['header_image', 'title', 'body', 'links', 'closing', 'footer'], max_text: 2000};
 
 const mounted = [];
 function editor(props = {}) {
@@ -177,41 +173,12 @@ describe('blocks', () => {
 });
 
 describe('header image', () => {
-    const imageSection = wrapper => wrapper.find('[data-design-image]');
-
-    test('shown only while its block is on, above the block list', async () => {
-        const wrapper = editor();
-        expect(imageSection(wrapper).exists()).toBe(false);
-
-        await wrapper.find('li[data-off="header_image"] input').setValue(true);
-        expect(imageSection(wrapper).exists()).toBe(true);
-        expect(imageSection(wrapper).text()).toContain('Header Image');
-        expect(imageSection(wrapper).text()).toContain('1200 × 400 pixels');
-        const list = wrapper.find('ol').element;
-        expect(imageSection(wrapper).element.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-        await wrapper.find('input[aria-label="Show Header image"]').setValue(false);
-        expect(imageSection(wrapper).exists()).toBe(false);
-    });
-
-    test('a stored image shows with Replace and Remove', () => {
-        const wrapper = editor({design: {...design, blocks: ['header_image', 'links'], image: 'https://news.example/storage/d-1200.jpg'}});
-
-        expect(imageSection(wrapper).find('img').attributes('src')).toBe('https://news.example/storage/d-1200.jpg');
-        expect(imageSection(wrapper).text()).toContain('Replace');
-        expect(imageSection(wrapper).find('button').text()).toBe('Remove');
-    });
-
-    test('a refused upload shows the message', async () => {
+    test('has no upload control, only a row that says where the image is set', async () => {
         const wrapper = editor({design: {...design, blocks: ['header_image', 'links']}});
-        const input = imageSection(wrapper).find('input[type="file"]');
-        Object.defineProperty(input.element, 'files', {value: [new File(['x'], 'big.png', {type: 'image/png'})]});
 
-        await input.trigger('change');
-        await flushPromises();
-
-        expect(requests).toEqual([{method: 'POST', url: 'settings/newsletter/design/image'}]);
-        expect(imageSection(wrapper).find('[role="status"]').text()).toBe('The image must be at most 2 MB.');
-        expect(wrapper.emitted('changed')).toBeUndefined();
+        expect(wrapper.find('[data-design-image]').exists()).toBe(false);
+        expect(wrapper.find('input[type="file"]').exists()).toBe(false);
+        expect(wrapper.text()).not.toContain('Upload image');
+        expect(wrapper.find('li[data-url="header_image"]').text()).toContain('Set on the newsletter page for each edition.');
     });
 });

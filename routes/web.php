@@ -129,6 +129,8 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         });
         Route::middleware('throttle:write')->group(function () {
             Route::put('/newsletter', [NewsletterController::class, 'update']);
+            Route::post('/newsletter/image', [NewsletterController::class, 'storeImage']);
+            Route::delete('/newsletter/image', [NewsletterController::class, 'destroyImage']);
             Route::post('/newsletter/send', [NewsletterController::class, 'send']);
             Route::put('/newsletter/editions/{number}/published', [NewsletterController::class, 'publish'])->whereNumber('number');
             Route::post('/newsletter/enhance', [NewsletterController::class, 'enhance']);
@@ -141,8 +143,6 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             Route::post('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'storeAuthorPicture']);
             Route::delete('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'destroyAuthorPicture']);
             Route::put('/settings/newsletter/design', [NewsletterSettingsController::class, 'saveDesign']);
-            Route::post('/settings/newsletter/design/image', [NewsletterSettingsController::class, 'storeDesignImage']);
-            Route::delete('/settings/newsletter/design/image', [NewsletterSettingsController::class, 'destroyDesignImage']);
             Route::post('/settings/newsletter/recipients', [NewsletterSettingsController::class, 'storeRecipients']);
             Route::post('/settings/newsletter/recipients/{recipient}/resend', [NewsletterSettingsController::class, 'resendRecipient'])->whereNumber('recipient');
             Route::delete('/settings/newsletter/recipients/{recipient}', [NewsletterSettingsController::class, 'destroyRecipient'])->whereNumber('recipient');
