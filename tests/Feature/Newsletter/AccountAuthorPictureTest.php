@@ -7,10 +7,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\InteractsWithBilling;
 use Tests\TestCase;
 
 final class AccountAuthorPictureTest extends TestCase
 {
+    use InteractsWithBilling;
     use NewsletterHelpers;
     use RefreshDatabase;
 
@@ -94,9 +96,9 @@ final class AccountAuthorPictureTest extends TestCase
         $this->assertCount(2, $this->files());
     }
 
-    public function test_accounts_without_newsletters_get_a_404(): void
+    public function test_accounts_with_neither_newsletters_nor_the_favorites_page_get_a_404(): void
     {
-        config(['newsletter.enabled' => false]);
+        $this->enableBilling();
 
         $this->upload()->assertNotFound();
         $this->deleteJson('/settings/account/author-picture')->assertNotFound();

@@ -25,7 +25,7 @@ final class RouteProtectionTest extends TestCase
      * confirmation theirs, the unsubscribe links and Paddle's webhook their signature. A newsletter's archive is
      * public once its owner published it.
      */
-    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'newsletter/{id}/{name?}', 'newsletter/{id}/{name}/{edition}', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook', 'mcp'];
+    protected const array PUBLIC_ROUTES = ['newsletter/confirm/{token}', 'newsletter/unsubscribe/{recipient}', 'newsletter/{id}/{name?}', 'newsletter/{id}/{name}/{edition}', '{id}/favorites', '{id}/favorites.xml', 'login', 'favorites', 'up', 'health', 'auth/oidc/redirect', 'auth/oidc/callback', 'auth/email', 'auth/email/{token}', 'digest/unsubscribe/{user}/{digest?}', 'billing/paddle/webhook', 'mcp'];
 
     public static function protectedRoutes(): array
     {
@@ -78,6 +78,7 @@ final class RouteProtectionTest extends TestCase
             'newsletter save profile' => ['PUT', '/settings/newsletter/profile'],
             'newsletter menu' => ['GET', '/settings/newsletter'],
             'newsletter save design' => ['PUT', '/settings/newsletter/design'],
+            'favorites settings save' => ['PUT', '/settings/favorites'],
             'newsletter upload edition image' => ['POST', '/newsletter/image'],
             'newsletter remove edition image' => ['DELETE', '/newsletter/image'],
             'newsletter add recipients' => ['POST', '/settings/newsletter/recipients'],

@@ -7,10 +7,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Newsletter\NewsletterHelpers;
+use Tests\InteractsWithBilling;
 use Tests\TestCase;
 
 final class AccountAuthorTest extends TestCase
 {
+    use InteractsWithBilling;
     use NewsletterHelpers;
     use RefreshDatabase;
 
@@ -64,9 +66,10 @@ final class AccountAuthorTest extends TestCase
         $this->assertNull($this->user->fresh()->author_linkedin);
     }
 
-    public function test_accounts_without_newsletters_get_a_404(): void
+    public function test_accounts_with_neither_newsletters_nor_the_favorites_page_get_a_404(): void
     {
-        config(['newsletter.enabled' => false]);
+        // Starter has neither
+        $this->enableBilling();
 
         $this->save(['author_name' => 'Jane'])->assertNotFound();
         $this->assertNull($this->user->fresh()->author_name);
@@ -79,15 +82,21 @@ final class AccountAuthorTest extends TestCase
         $this->putJson('/settings/account/author', ['author_name' => 'Jane'])->assertUnauthorized();
     }
 
-    public function test_the_account_menu_has_the_details_only_with_newsletters(): void
+    public function test_the_account_menu_has_the_details_with_newsletters_or_the_favorites_page(): void
     {
         $this->user->update(['author_name' => 'Jane Doe', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe']);
 
         $this->get('/settings/account')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('account.author', ['author_name' => 'Jane Doe', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe', 'author_picture' => null]));
 
-        config(['newsletter.enabled' => false]);
+        $this->enableBilling();
         $this->get('/settings/account')->assertOk()->assertInertia(fn (Assert $page) => $page->where('account.author', null));
+
+        // The favorites page alone is enough: Pro has it, the newsletter is Publisher's
+        $this->subscribe($this->user, 'pro');
+        app(\App\Billing\Entitlements::class)->forget($this->user->id);
+        $this->get('/settings/account')->assertOk()->assertInertia(fn (Assert $page) => $page->where('account.author.author_name', 'Jane Doe'));
+        $this->save(['author_name' => 'Jane Q'])->assertOk();
     }
 
     /**

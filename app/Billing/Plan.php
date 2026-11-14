@@ -16,7 +16,7 @@ final readonly class Plan
 
     /**
      * @param array{feeds: int, starred: int, shared: int, ai_generations_per_day: int} $limits
-     * @param array{sharing: bool, ai: bool, digest: bool, newsletter: bool} $features
+     * @param array{sharing: bool, ai: bool, digest: bool, newsletter: bool, favorites_page: bool} $features
      */
     public function __construct(
         public string $name,
@@ -72,6 +72,9 @@ final readonly class Plan
             if ($this->has($feature)) {
                 $labels[] = $label;
             }
+        }
+        if ($this->has('favorites_page')) {
+            $labels[] = 'Public favorites page and feed';
         }
         if ($this->has('newsletter')) {
             $labels[] = 'Newsletter editions to recipients';
@@ -162,6 +165,11 @@ final readonly class Plan
         return 'The newsletter is part of ' . Billing::planLabel(self::PREMIUM) . '.';
     }
 
+    public static function favoritesPageMessage(): string
+    {
+        return 'The favorites page is part of ' . Billing::planName() . '.';
+    }
+
     /**
      * The upgrade note of a feature the plan lacks.
      */
@@ -171,6 +179,7 @@ final readonly class Plan
             'sharing' => self::sharingMessage(),
             'digest' => self::digestMessage(),
             'newsletter' => self::newsletterMessage(),
+            'favorites_page' => self::favoritesPageMessage(),
             default => self::aiMessage(),
         };
     }

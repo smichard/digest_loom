@@ -13,6 +13,7 @@ use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
 use App\Models\NewsletterRecipient;
 use App\Newsletter\NewsletterAuthorPicture;
+use App\Billing\Entitlements;
 use App\Newsletter\Newsletters;
 use App\Newsletter\NewsletterDesign;
 use App\Newsletter\NewsletterHeaderImage;
@@ -57,7 +58,7 @@ class AccountController extends Controller
 
     /**
      * Save the author's name and LinkedIn profile, the byline of the user's newsletter. Empty clears. Only for accounts
-     * that have newsletters; anyone else gets a 404.
+     * that have newsletters or the favorites page; anyone else gets a 404.
      */
     public function updateAuthor(Request $request): JsonResponse
     {
@@ -106,14 +107,23 @@ class AccountController extends Controller
     }
 
     /**
-     * The signed-in user, who must have newsletters: the author details are of no use otherwise.
+     * The signed-in user, who must have newsletters or the favorites page: the author details are of no use otherwise.
      */
     protected function authorUser(): User
     {
         $user = $this->currentUser();
-        abort_unless(Newsletters::availableFor($user), 404);
+        abort_unless(self::authorDetailsAvailable($user), 404);
 
         return $user;
+    }
+
+    /**
+     * Whether the user can set author details: they are the byline of the newsletter and of the favorites page, so an
+     * account needs a plan with either.
+     */
+    public static function authorDetailsAvailable(User $user): bool
+    {
+        return Newsletters::availableFor($user) || Entitlements::for($user)->has('favorites_page');
     }
 
     /**
@@ -147,7 +157,7 @@ class AccountController extends Controller
 
     /**
      * Download a copy of the signed-in user's data as JSON, including the digests, the history of sent
-     * digests, the subscription and the newsletter. Secrets (the AI API key, the feed token, sign-in and
+     * digests, the subscription, the newsletter and the favorites page's settings. Secrets (the AI API key, the feed token, sign-in and
      * session tokens) and image files are not part of it. The quotas keep it small enough to build in memory.
      */
     public function export(Request $request, AppSettings $settings): JsonResponse
@@ -208,6 +218,13 @@ class AccountController extends Controller
             ])->all(),
             'subscription' => $this->subscription($user->subscription()->first()),
             'newsletter' => $this->newsletter($user),
+            // Whether the page and its feed are public, the layout and the page's ID, null until the first save
+            'favorites_page' => $user->favoritesPage === null ? null : [
+                'id' => $user->favoritesPage->public_id,
+                'is_public' => $user->favoritesPage->is_public,
+                'feed_public' => $user->favoritesPage->feed_public,
+                'layout' => $user->favoritesPage->layout,
+            ],
         ];
 
         $name = Str::slug((string) config('app.name')) . '-export-' . now()->format('Y-m-d') . '.json';

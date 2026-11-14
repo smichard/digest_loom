@@ -102,7 +102,7 @@ final class PlanMenuTest extends TestCase
                     'tagline' => 'For readers who collect, connect, and share insights.',
                     'feeds_text' => 'Up to 50 feeds',
                     'includes' => 'Everything in Starter, plus',
-                    'features' => ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest'],
+                    'features' => ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Public favorites page and feed'],
                     'prices' => ['monthly' => '9.00 EUR', 'yearly' => '90.00 EUR'],
                     'recommended' => true,
                 ],
@@ -112,7 +112,7 @@ final class PlanMenuTest extends TestCase
                     'tagline' => 'Turn your curated insights into something worth following.',
                     'feeds_text' => 'Up to 150 feeds',
                     'includes' => 'Everything in Pro, plus',
-                    'features' => ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Newsletter editions to recipients', 'Public newsletter archive'],
+                    'features' => ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Public favorites page and feed', 'Newsletter editions to recipients', 'Public newsletter archive'],
                     'prices' => ['monthly' => '19.00 EUR', 'yearly' => '190.00 EUR'],
                     'recommended' => false,
                 ],
@@ -129,8 +129,8 @@ final class PlanMenuTest extends TestCase
 
         $this->get('/settings/plan')->assertInertia(fn (Assert $page) => $page
             ->where('plan.plans.0.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts'])
-            ->where('plan.plans.1.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest'])
-            ->where('plan.plans.2.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Newsletter editions to recipients', 'Public newsletter archive']));
+            ->where('plan.plans.1.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Public favorites page and feed'])
+            ->where('plan.plans.2.features', ['MCP Server', 'Article starring', 'Sharing with AI-generated texts', 'Personal email digest', 'Public favorites page and feed', 'Newsletter editions to recipients', 'Public newsletter archive']));
     }
 
     public function test_menu_works_without_paddles_prices(): void

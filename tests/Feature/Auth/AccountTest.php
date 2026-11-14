@@ -11,15 +11,16 @@ final class AccountTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_account_menu_shows_name_method_and_feed_url(): void
+    public function test_account_menu_shows_name_and_method_and_no_feed_url(): void
     {
-        $user = $this->actingAsUser(User::factory()->create(['name' => 'admin']));
+        $this->actingAsUser(User::factory()->create(['name' => 'admin']));
 
         $this->get('/settings/account')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('section', 'account')
             ->where('account.name', 'admin')
             ->where('account.method', 'Local account')
-            ->where('account.feed_url', url('favorites') . '?token=' . $user->feed_token));
+            // The personal feed lives in the Favorites menu
+            ->missing('account.feed_url'));
     }
 
     public function test_oidc_users_see_the_button_label_as_method(): void

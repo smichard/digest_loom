@@ -25,6 +25,7 @@ This project is a fork of [danb/rss](https://codeberg.org/danb/rss). On top of t
 - **Per-user data.** Every user who signs in has their own feeds, stars, share list and settings, including their own AI key.
 - **Starred posts.** Posts can be starred and found again under "Starred". Stars are stored on the server, so all of a user's devices see the same list (see [Starred Posts](#starred-posts)).
 - **Starred posts RSS feed.** Each user's starred posts are published as an RSS feed at a personal `/favorites?token=…` URL, including thumbnails.
+- **Public favorites page.** Pro and Publisher accounts can publish their starred articles on an optional public page with an optional public RSS feed (see [Favorites Page](#favorites-page)).
 - **Time filter.** Listings can be limited to the last 24 hours, 7 days or 30 days.
 - **Settings page.** Theme, dark background, auto-advance, the feed list and the AI provider are set per user in the browser at `/settings`. Changes are kept across container restarts (see [Settings](#settings)).
 - **Share list with AI-written social media posts.** Starred posts can be added to a share list, where an AI provider drafts a post for each network you share to (Bluesky, LinkedIn, Mastodon, Threads) that you can edit and hand to that network (see [Share List](#share-list)).
@@ -589,7 +590,7 @@ identity_providers:
 
 ### Starred posts feed and kiosks
 
-- Every user has a personal `/favorites?token=…` URL (Settings → Account), so feed readers and agents work without a session. See [Starred Posts RSS Feed](#starred-posts-rss-feed).
+- Every user has a personal `/favorites?token=…` URL (Settings → Favorites), so feed readers and agents work without a session. See [Starred Posts RSS Feed](#starred-posts-rss-feed).
 - Kiosk displays sign in once with "Stay signed in", see [Kiosk / Information Display](#kiosk--information-display).
 
 ### Forward-auth as an extra layer
@@ -706,7 +707,8 @@ The left pane lists the menus and the right side shows the selected one.
   - AI summary: a short overview of the listed posts, written by your AI provider from their titles, feeds and descriptions. Off for a new row, and only available once an AI provider is set up in AI. It costs one AI generation per digest sent, on your own key.
   - On: on for a new row. A digest can only be turned on with a verified email; until then the menu says "Add and confirm an email address in Account to receive digests." The unsubscribe link in a digest email turns off that digest.
   - Delete, and "Add digest" below the table, which is disabled at ten digests. Zero digests are fine.
-- **Account**: your name, how you signed in ("Local account" or the OIDC button label; accounts created by the removed email sign-in show "Email link"), your contact email, the newsletter author details (only for accounts that have newsletters), your time zone and the [starred posts feed](#starred-posts-rss-feed) URL. The **author details** are your name (up to 60 characters), a profile picture and a LinkedIn profile address (`https://…linkedin.com/in/…`), all optional and kept on the account, so no newsletter title is needed first. The picture follows the header image's rules (JPEG, PNG or WebP, at least 200 × 200 pixels), is cropped to a square, re-encoded without metadata into 96 and 256 pixels and stored under `author-pictures/<user ID>/`; pictures uploaded before the details moved to the account stay under `newsletter-authors/<newsletter ID>/` until they are replaced, removed or the account is deleted. The public page and each edition mail show them as a byline; an edition's public page shows the byline it was sent with. Account deletion removes the picture files and the data export lists the author fields.
+- **Favorites**: after Newsletter, for every account. The switch **Publish the favorites page** (off by default) puts your starred articles on a public page, the layout choice (**List**, **Cards** or **Two-column cards**, shown as icons with names; the arrow keys move between them) sets how the page looks, and the switch **Publish the public RSS feed** (only while the page is on) adds an RSS icon to the page and serves the feed without a token. One Save stores all three. The address of the page and of the feed appear with a copy button once the page has been turned on. Below them are your personal token feed URL with Copy and "Regenerate feed URL". On Starter the switches and layouts are replaced by "The favorites page is part of Pro." and the personal feed stays; the saved settings are kept and apply again after an upgrade.
+- **Account**: your name, how you signed in ("Local account" or the OIDC button label; accounts created by the removed email sign-in show "Email link"), your contact email, the author details (only for accounts that have newsletters or the favorites page) and your time zone. The [starred posts feed](#starred-posts-rss-feed) URL is in the Favorites menu. The **author details** are your name (up to 60 characters), a profile picture and a LinkedIn profile address (`https://…linkedin.com/in/…`), all optional and kept on the account, so no newsletter title is needed first. The picture follows the header image's rules (JPEG, PNG or WebP, at least 200 × 200 pixels), is cropped to a square, re-encoded without metadata into 96 and 256 pixels and stored under `author-pictures/<user ID>/`; pictures uploaded before the details moved to the account stay under `newsletter-authors/<newsletter ID>/` until they are replaced, removed or the account is deleted. The public page and each edition mail show them as a byline; an edition's public page shows the byline it was sent with. Account deletion removes the picture files and the data export lists the author fields.
   - Email: the account's contact email, marked "verified" or "not verified". Account email other than confirmations only goes to a verified address. OIDC accounts show the address from the provider with "Managed by" and the OIDC button label; it is verified when the provider says so and changes with the provider. The local account and email accounts can enter an address under "Add email" or "Change email" when [email](#email) is configured: "Send confirmation link" mails a link to the new address that is valid for 24 hours and works once. The email changes only when that link is opened and confirmed while signed in as the same account; entering another address makes the earlier link invalid. For an email account the confirmed address is also the one it signs in with, so an address another email account uses is refused. When a verified address is replaced, the old address is told which address replaced it.
   - Time zone: directly below the email, an IANA time zone such as `Europe/Berlin`, in which all your digest times are read. It starts at your browser's until you save; changing it applies to future due times and never sends a digest for a time that already passed in the old zone.
   - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, your saved settings (including the time zone), your digests (name, frequency, weekday, hour, tags, AI summary choice and on/off state) and your digest history (each delivery's digest name, period, status, number of posts, whether it had a summary and when it was sent). Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the feed token, the MCP token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.
@@ -766,7 +768,7 @@ Each user's starred posts are also published as an RSS feed, see [Starred Posts 
 
 ## Starred Posts RSS Feed
 
-Each user's starred posts are available as an RSS 2.0 feed at a personal URL with a token, for example `https://rss.example.com/favorites?token=…`. Copy it from Settings → Account.
+Each user's starred posts are available as an RSS 2.0 feed at a personal URL with a token, for example `https://rss.example.com/favorites?token=…`. Copy it from Settings → Favorites.
 Subscribe to it in another feed reader, a read-later service or an automation to pick up the posts you star. It works without signing in, so keep the URL private; "Regenerate feed URL" replaces the token and the old URL stops working at once.
 Every page announces it in its HTML head, so browsers and feed readers can find it. Without a valid token `/favorites` returns 404.
 
@@ -775,7 +777,19 @@ Every page announces it in its HTML head, so browsers and feed readers can find 
 - Each item contains the post's title, link, description, thumbnail image (as an enclosure and as `media:content`) and the name of its feed.
 - The item date is the time the post was starred, not when it was published, so a starred older article still shows up as new in feed readers.
 - Anyone who has the URL can read the feed, without signing in.
+- The token feed works on every plan and whether or not the [favorites page](#favorites-page) is public.
 - Feed readers usually keep items they have already fetched, so an unstarred post may stay in a reader even though it is gone from the feed.
+
+## Favorites Page
+
+Pro and Publisher accounts and installations without billing can publish their starred articles on a public page at `<APP_URL>/<id>/favorites`, where `<id>` is 12 random letters and digits made the first time the page is turned on and never changed (the numeric account ID is never in an address). It is off until the owner turns it on in Settings → Favorites, and anyone with the address can read it, so star with that in mind.
+
+- **Look:** the newsletter public pages' styling with the brand header and footer and the light/dark switch (the choice is remembered for all public pages), the heading "Favorites", the author block from Settings → Account (picture, name and a LinkedIn icon link, whichever are set; none when none is) and the articles, newest starred first, 30 per page with `Older` and `Newer` links. The sign-in name and email never appear.
+- **Layouts:** List (one line per article), Cards (one column with pictures and descriptions) and Two-column cards. A card without a picture shows a neutral placeholder. Articles link to the original in a new tab with `rel="noopener"`.
+- **Public feed:** with the feed switch on, `<APP_URL>/<id>/favorites.xml` serves the same RSS 2.0 feed as the token feed, without a token; its channel link is the page, and the page shows an RSS icon next to the LinkedIn icon. While the page is off the feed answers 404 whatever its switch says, and the switch keeps its value.
+- **Availability:** unknown IDs, a page or feed that is off, a suspended account and a plan without the page answer 404. Both routes run without a session, so they set no cookie, send `Cache-Control: no-cache` so a turn-off or an unstar is never served stale and are limited by `RATE_LIMIT_READ` per client IP. Put no authentication in front of `/<id>/favorites` and `/<id>/favorites.xml` if you want visitors and feed readers to reach them.
+- **Two feeds:** the secret `/favorites?token=…` feed is unchanged and independent: regenerating its token does not touch the public feed.
+- **Your data:** the account export lists whether the page and the feed are public, the layout and the page's ID; deleting the account deletes them.
 
 ## Share List
 
@@ -1059,6 +1073,8 @@ With billing on there are three plans:
 | `BILLING_FREE_PLAN_NAME` (Starter) | `PLAN_FREE_FEEDS` (3) | `PLAN_FREE_STARRED` (500) / `PLAN_FREE_SHARED` (20) | Yes | Only with `PLAN_FREE_SHARING=true` (AI texts also need `PLAN_FREE_AI=true`) | Only with `PLAN_FREE_DIGEST=true` | No |
 | `BILLING_PLAN_NAME` (Pro) | `PLAN_PAID_FEEDS` (50) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes | Yes | Yes | No |
 | `BILLING_PREMIUM_PLAN_NAME` (Publisher) | `PLAN_PREMIUM_FEEDS` (150) | `LIMIT_STARRED_PER_USER` / `LIMIT_SHARED_PER_USER` | Yes | Yes | Yes | Yes, when [newsletters](#newsletter) are enabled |
+
+Pro and Publisher, like installations without billing, also include the [favorites page](#favorites-page) and its public feed; Starter does not.
 
 `0` as a feed limit means unlimited. The daily AI generation limit is `LIMIT_AI_GENERATIONS_PER_DAY` on every plan with AI. The paid plans' features are fixed, so they match what the Paddle catalog sells; only the free plan has switches.
 

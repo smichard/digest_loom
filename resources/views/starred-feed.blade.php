@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
 <channel>
     <title>{{ $title }}</title>
-    <link>{{ url('starred') }}</link>
+    <link>{{ $link ?? url('starred') }}</link>
     <description>Starred posts</description>
     <lastBuildDate>{{ $buildDate }}</lastBuildDate>
     <atom:link href="{{ $selfUrl }}" rel="self" type="application/rss+xml"/>

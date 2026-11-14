@@ -349,6 +349,7 @@
                     <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
                 </div>
             </form>
+            <FavoritesSettings v-if="section === 'favorites' && favorites" :favorites="favorites"/>
             <NewsletterSettings v-if="section === 'newsletter' && newsletter_menu" :menu="newsletter_menu"/>
             <p v-if="section === 'newsletter' && newsletter_upgrade" class="max-w-xl rounded-sm border border-control px-3 py-2 text-sm text-ink ">
                 {{ newsletter_upgrade }} <Link href="settings/plan" class="font-bold underline">See plans</Link>
@@ -449,21 +450,6 @@
                 </form>
 
                 <div>
-                    <label for="feed-url" class="block font-bold mb-1 ">Starred posts feed</label>
-                    <p class="text-sm text-muted mb-2">Your personal URL of the starred posts RSS feed. It works without signing in, so treat it like a password.</p>
-                    <div class="flex gap-2">
-                        <input id="feed-url" type="text" :value="feedUrl" readonly
-                               class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
-                               @focus="$event.target.select()">
-                        <button type="button" class="ui-button" @click="copyFeedUrl">Copy</button>
-                    </div>
-                    <div class="mt-3 flex items-center gap-4">
-                        <button type="button" :disabled="saving" class="ui-button" @click="regenerateFeedUrl">Regenerate feed URL</button>
-                        <p v-if="message" class="text-sm" :class="messageIsError ? 'text-danger ' : 'text-muted '" role="status">{{ message }}</p>
-                    </div>
-                </div>
-
-                <div>
                     <h3 class="font-bold mb-1 ">Your data</h3>
                     <p class="text-sm text-muted mb-2">A JSON file with your account, feeds, starred posts, share list and settings. Your AI API key and other secrets are left out.</p>
                     <!-- A plain link, so the browser downloads the file -->
@@ -501,6 +487,7 @@ import {X} from 'lucide-vue-next';
     import NewsletterSettings from "../Parts/NewsletterSettings.vue";
     import {accountTimezone, deleteAccount, signOut} from "../account";
     import AccountAuthor from "../Parts/AccountAuthor.vue";
+    import FavoritesSettings from "../Parts/FavoritesSettings.vue";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
     import {browserTimeZone, canAddDigest, digestErrors, digestPayload, digestRowsFrom, hourLabel, newDigestRow, WEEKDAYS} from "../digest";
     import {billingNote, checkoutHref, currentPlanText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
@@ -515,6 +502,7 @@ import {X} from 'lucide-vue-next';
         {section: 'ai', label: 'AI', href: 'settings/ai'},
         {section: 'digest', label: 'Digest', href: 'settings/digest'},
         {section: 'newsletter', label: 'Newsletter', href: 'settings/newsletter'},
+        {section: 'favorites', label: 'Favorites', href: 'settings/favorites'},
         {section: 'plan', label: 'Plan', href: 'settings/plan'},
         {section: 'account', label: 'Account', href: 'settings/account'},
         // Not a settings menu: the admin console, for administrators only
@@ -580,7 +568,7 @@ import {X} from 'lucide-vue-next';
     }
 
     export default {
-        components: {X, McpBlock, AccountAuthor, NewsletterSettings, TagSelect, TagsHint, AppShell, StateMessage, SubNav},
+        components: {X, McpBlock, AccountAuthor, FavoritesSettings, NewsletterSettings, TagSelect, TagsHint, AppShell, StateMessage, SubNav},
         props: {
             section: String,
             general: Object,
@@ -608,6 +596,11 @@ import {X} from 'lucide-vue-next';
             },
             // The Newsletter menu's values, only on that menu
             newsletter_menu: {
+                type: Object,
+                default: null,
+            },
+            // The Favorites menu's values, only on that menu
+            favorites: {
                 type: Object,
                 default: null,
             },
@@ -641,7 +634,6 @@ import {X} from 'lucide-vue-next';
                 providerOptions: PROVIDER_OPTIONS,
                 aiForm: aiFormFrom(this.ai),
                 socialForm: socialFormFrom(this.social),
-                feedUrl: this.account?.feed_url || '',
                 emailForm: {email: '', message: '', error: '', busy: false},
                 timezoneForm: {timezone: this.account ? accountTimezone(this.account, browserTimeZone()) : 'UTC', message: '', error: '', busy: false},
                 deleteForm: {confirm: '', error: '', busy: false},
@@ -901,16 +893,6 @@ import {X} from 'lucide-vue-next';
                 }
             },
             signOut,
-            async copyFeedUrl() {
-                try {
-                    await navigator.clipboard.writeText(this.feedUrl);
-                    this.message = 'Copied.';
-                    this.messageIsError = false;
-                } catch {
-                    this.message = 'Copying failed. Select the URL and copy it.';
-                    this.messageIsError = true;
-                }
-            },
             async changeEmail() {
                 this.emailForm.busy = true;
                 const result = await requestJson('PUT', 'settings/account/email', {email: this.emailForm.email});
@@ -932,15 +914,6 @@ import {X} from 'lucide-vue-next';
                 this.deleteForm.busy = true;
                 this.deleteForm.error = await deleteAccount(this.deleteForm.confirm);
                 this.deleteForm.busy = false;
-            },
-            async regenerateFeedUrl() {
-                this.saving = true;
-                const result = await requestJson('POST', 'settings/account/feed-token');
-                this.saving = false;
-                this.showResult(result, 'New feed URL created. The old one no longer works.');
-                if (result.ok) {
-                    this.feedUrl = result.data.feed_url;
-                }
             },
         },
     }

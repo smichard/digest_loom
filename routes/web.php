@@ -7,6 +7,8 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\DigestUnsubscribeController;
+use App\Http\Controllers\FavoritesPageController;
+use App\Http\Controllers\FavoritesSettingsController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoginController;
@@ -67,6 +69,13 @@ Route::middleware(['throttle:read', 'newsletter.available'])->withoutMiddleware(
     Route::get('/newsletter/{id}/{name}/{edition}', [NewsletterArchiveController::class, 'edition'])->where('id', '[a-z0-9]{12}')->where('edition', 'edition_[1-9][0-9]*');
 });
 
+// An account's public favorites page and its optional feed. Like the archive they run without the session; the first
+// segment is the page's 12-character random ID, which no other route has in that place
+Route::middleware('throttle:read')->withoutMiddleware('web')->group(function () {
+    Route::get('/{id}/favorites', [FavoritesPageController::class, 'page'])->where('id', '[a-z0-9]{12}');
+    Route::get('/{id}/favorites.xml', [FavoritesPageController::class, 'feed'])->where('id', '[a-z0-9]{12}');
+});
+
 // Paddle's webhook checks its own signature over the raw body, so it works without a session or CSRF token. It is
 // 404 unless billing is active
 Route::post('/billing/paddle/webhook', BillingWebhookController::class)->middleware('throttle:read')->withoutMiddleware(PreventRequestForgery::class);
@@ -87,7 +96,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::get('/settings/feeds/opml', [SettingsController::class, 'exportOpml']);
         Route::get('/settings/account/email/{token}', [AccountEmailController::class, 'show']);
         Route::get('/settings/account/export', [AccountController::class, 'export']);
-        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'social', 'ai', 'digest', 'newsletter', 'plan', 'account']);
+        Route::get('/settings/{section?}', [SettingsController::class, 'show'])->whereIn('section', ['general', 'feeds', 'social', 'ai', 'digest', 'newsletter', 'favorites', 'plan', 'account']);
         Route::get('/f/{feed}', [PostViewController::class, 'feed']);
         Route::get('/feed', [FeedController::class, 'get']);
         // 404 unless billing is active
@@ -109,6 +118,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::delete('/settings/account', [AccountController::class, 'destroy']);
         Route::put('/settings/account/email', [AccountEmailController::class, 'update']);
         Route::put('/settings/account/timezone', [AccountController::class, 'updateTimezone']);
+        Route::put('/settings/favorites', [FavoritesSettingsController::class, 'update']);
         Route::put('/settings/account/author', [AccountController::class, 'updateAuthor']);
         Route::post('/settings/account/author-picture', [AccountController::class, 'storeAuthorPicture']);
         Route::delete('/settings/account/author-picture', [AccountController::class, 'destroyAuthorPicture']);

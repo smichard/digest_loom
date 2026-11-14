@@ -94,6 +94,8 @@ class SettingsController extends Controller
             // Only on the Newsletter menu itself, and there the upgrade note instead when the plan has no newsletters
             'newsletter_menu' => $section === 'newsletter' && $newsletterNote === null ? $this->newsletterMenu() : null,
             'newsletter_upgrade' => $section === 'newsletter' ? $newsletterNote : null,
+            // Only on the Favorites menu itself
+            'favorites' => $section === 'favorites' ? FavoritesSettingsController::props(Auth::user()) : null,
             // Whether the Plan menu is shown; its values (with Paddle's prices) only on the Plan menu itself
             'billing' => Billing::active(),
             'plan' => $section === 'plan' ? $this->plan() : null,
@@ -493,7 +495,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * @return array{name: string, method: string, email: string|null, email_verified: bool, email_editable: bool, email_managed_by: string|null, feed_url: string, author: array{author_name: string, author_linkedin: string, author_picture: string|null}|null}|null
+     * @return array{name: string, method: string, email: string|null, email_verified: bool, email_editable: bool, email_managed_by: string|null, author: array{author_name: string, author_linkedin: string, author_picture: string|null}|null}|null
      */
     protected function account(): ?array
     {
@@ -516,9 +518,8 @@ class SettingsController extends Controller
             // A new address needs a confirmation mail, so it can only be entered when mail is configured
             'email_editable' => (bool) config('mail.configured') && AccountEmailController::editable($user),
             'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
-            'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
-            // The byline's details, edited only by accounts that have newsletters
-            'author' => Newsletters::availableFor($user) ? AccountController::authorProps($user) : null,
+            // The byline's details, edited only by accounts that have newsletters or the favorites page
+            'author' => AccountController::authorDetailsAvailable($user) ? AccountController::authorProps($user) : null,
             // Null until saved, so the menu suggests the browser's; every digest time is read in this zone
             'timezone' => (new AppSettings($user))->savedTimezone(),
             'timezones' => DateTimeZone::listIdentifiers(),

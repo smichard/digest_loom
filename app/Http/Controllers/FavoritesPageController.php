@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Billing\Entitlements;
+use App\Config\PublicStorage;
+use App\Favorites\StarredFeedItems;
+use App\Models\FavoritesPage;
+use App\Models\StarredPost;
+use App\Newsletter\NewsletterProfile;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * An account's public page of starred posts at /<id>/favorites and its optional public feed at /<id>/favorites.xml.
+ * Both run without the session, are checked on every request and answer 404 for anything that isn't public: an unknown
+ * ID, a page or feed that is off, a suspended account or a plan without the page. No account detail but the author
+ * details from the Account menu is ever shown.
+ */
+class FavoritesPageController extends Controller
+{
+    protected const string CACHE = 'no-cache';
+    protected const int DESCRIPTION_LENGTH = 200;
+
+    public function page(Request $request, string $id): Response
+    {
+        $page = $this->resolve($id);
+        $posts = $page->user->starredPosts()->orderByDesc('starred_at')->orderByDesc('id')
+            ->paginate(FavoritesPage::PER_PAGE)->withPath((string) $page->url());
+        abort_if($posts->currentPage() > 1 && $posts->isEmpty(), 404);
+
+        return response()->view('newsletter.favorites', [
+            'name' => 'Favorites',
+            'image' => null,
+            'meta' => [
+                'title' => 'Favorites',
+                'description' => 'Articles worth reading, picked by hand.',
+                'canonical' => (string) $page->url() . ($posts->currentPage() > 1 ? '?page=' . $posts->currentPage() : ''),
+                'type' => 'website',
+            ],
+            'author' => NewsletterProfile::author($page->user),
+            'feedUrl' => $page->feed_public ? $page->feedUrl() : null,
+            'layout' => $page->layout,
+            'articles' => $posts->getCollection()->map(fn (StarredPost $post) => $this->article($post))->all(),
+            'newer' => $posts->previousPageUrl(),
+            'older' => $posts->nextPageUrl(),
+        ])->header('Cache-Control', self::CACHE);
+    }
+
+    public function feed(string $id): Response
+    {
+        $page = $this->resolve($id);
+        abort_unless($page->feed_public, 404);
+
+        return response()
+            ->view('starred-feed', [
+                'title' => config('app.name') . ' – Favorites',
+                'link' => $page->url(),
+                'selfUrl' => $page->feedUrl(),
+                'items' => StarredFeedItems::for($page->user),
+                'buildDate' => StarredFeedItems::buildDate($page->user),
+            ])
+            ->header('Content-Type', 'application/rss+xml; charset=UTF-8')
+            ->header('Cache-Control', self::CACHE);
+    }
+
+    /**
+     * The page with this ID while it is public, its account isn't suspended and its plan includes the page. Anything else
+     * is 404, so a hidden page reveals nothing.
+     */
+    protected function resolve(string $id): FavoritesPage
+    {
+        $page = FavoritesPage::query()->with('user')->where('public_id', $id)->where('is_public', true)->first();
+        abort_if($page === null, 404);
+        abort_unless(!$page->user->isSuspended() && Entitlements::for($page->user)->has('favorites_page'), 404);
+
+        return $page;
+    }
+
+    /**
+     * What the page shows of a starred post.
+     * @return array{title: string, url: string, source: string, starred_at: Carbon, description: string, picture: string|null}
+     */
+    protected function article(StarredPost $post): array
+    {
+        return [
+            'title' => $post->title,
+            'url' => $post->url,
+            'source' => (string) ($post->feed['name'] ?? ''),
+            'starred_at' => Carbon::createFromTimestamp($post->starred_at),
+            'description' => Str::limit(trim((string) preg_replace('/\s+/u', ' ', $post->description)), self::DESCRIPTION_LENGTH, '…', true),
+            'picture' => $post->thumbnail ? PublicStorage::bucketUrl($post->thumbnail) ?? asset('storage/' . $post->thumbnail) : null,
+        ];
+    }
+}

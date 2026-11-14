@@ -44,6 +44,7 @@ use Illuminate\Support\Str;
  * @property-read int|null $feeds_count With withCount('feeds') or loadCount
  * @property-read int|null $starred_posts_count With withCount('starredPosts') or loadCount
  * @property-read Newsletter|null $newsletter
+ * @property-read FavoritesPage|null $favoritesPage
  */
 class User extends Authenticatable
 {
@@ -160,6 +161,15 @@ class User extends Authenticatable
     public function newsletter(): HasOne
     {
         return $this->hasOne(Newsletter::class);
+    }
+
+    /**
+     * The settings of the user's public favorites page, once saved.
+     * @return HasOne<FavoritesPage, $this>
+     */
+    public function favoritesPage(): HasOne
+    {
+        return $this->hasOne(FavoritesPage::class);
     }
 
     /**

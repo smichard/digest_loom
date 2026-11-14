@@ -5,33 +5,7 @@
         <p v-if="!named" class="text-sm text-muted ">Save a title first, then change the design.</p>
 
         <form v-else class="space-y-6" novalidate @submit.prevent="save">
-            <fieldset>
-                <legend class="font-bold mb-2 ">Template</legend>
-                <div class="grid max-w-md grid-cols-3 gap-3">
-                    <label v-for="template in templates" :key="template.key" class="flex-col cursor-pointer">
-                        <input type="radio" name="newsletter-design-template" :value="template.key" v-model="form.template" class="peer sr-only">
-                        <span class="block w-full rounded-sm border-2 border-control bg-surface p-2 text-muted peer-checked:border-accent peer-checked:text-accent-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring hover:bg-hover " aria-hidden="true">
-                            <svg viewBox="0 0 48 36" class="block h-auto w-full" fill="currentColor">
-                                <template v-if="template.key === 'list'">
-                                    <rect v-for="row in 4" :key="row" x="4" :y="row * 8 - 4" width="3" height="4" rx="1"/>
-                                    <rect v-for="row in 4" :key="'line' + row" x="10" :y="row * 8 - 3" width="34" height="2" rx="1" opacity="0.6"/>
-                                </template>
-                                <template v-else-if="template.key === 'cards'">
-                                    <rect v-for="row in 2" :key="row" x="8" :y="row * 17 - 14" width="32" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-                                    <rect v-for="row in 2" :key="'image' + row" x="8" :y="row * 17 - 14" width="32" height="7" rx="2" opacity="0.6"/>
-                                </template>
-                                <template v-else>
-                                    <template v-for="cell in 4" :key="cell">
-                                        <rect :x="cell % 2 ? 4 : 26" :y="cell <= 2 ? 3 : 20" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-                                        <rect :x="cell % 2 ? 4 : 26" :y="cell <= 2 ? 3 : 20" width="18" height="7" rx="2" opacity="0.6"/>
-                                    </template>
-                                </template>
-                            </svg>
-                        </span>
-                        <span class="mt-1 block text-center text-sm text-ink ">{{ template.name }}</span>
-                    </label>
-                </div>
-            </fieldset>
+            <LayoutPicker v-model="form.template" :options="templates" legend="Template" name="newsletter-design-template"/>
 
             <label class="flex items-center gap-2">
                 <span class="font-bold ">Accent colour</span>
@@ -89,6 +63,7 @@
     </section>
 </template>
 <script>
+    import LayoutPicker from "./LayoutPicker.vue";
     import SortableItems from "./SortableItems.vue";
     import {requestJson} from "../http";
     import {DESIGN_BLOCKS, DESIGN_TEMPLATES, blockRows, designFormFrom, offBlocks, switchBlock} from "../newsletter";
@@ -98,7 +73,7 @@
      * their order. The design is saved with Save design. The header image belongs to each edition.
      */
     export default {
-        components: {SortableItems},
+        components: {LayoutPicker, SortableItems},
         props: {
             // The saved design
             design: Object,

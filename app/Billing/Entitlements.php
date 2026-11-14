@@ -85,14 +85,16 @@ class Entitlements
                 'ai' => (bool) config('billing.free.ai'),
                 'digest' => (bool) config('billing.free.digest'),
                 'newsletter' => false,
+                'favorites_page' => false,
             ]),
             Plan::PRO, Plan::PREMIUM => new Plan($name, [...$limits, 'feeds' => (int) config("billing.{$name}.feeds")], [
                 'sharing' => true,
                 'ai' => true,
                 'digest' => true,
                 'newsletter' => $name === Plan::PREMIUM,
+                'favorites_page' => true,
             ]),
-            default => new Plan(Plan::SELF_HOSTED, $limits, ['sharing' => true, 'ai' => true, 'digest' => true, 'newsletter' => true]),
+            default => new Plan(Plan::SELF_HOSTED, $limits, ['sharing' => true, 'ai' => true, 'digest' => true, 'newsletter' => true, 'favorites_page' => true]),
         };
     }
 
