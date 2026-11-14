@@ -171,18 +171,22 @@ final class NewsletterPublicPageTest extends TestCase
         foreach ([$this->archive($this->user), $this->archive($this->user, 1)] as $path) {
             $response = $this->get($path)->assertOk();
             $response->assertDontSee('<b>name</b>', false);
-            $response->assertDontSee('<script', false);
+            $response->assertDontSee('<script>alert', false);
             $response->assertSee('A &quot;quoted&quot; &lt;b&gt;name&lt;/b&gt;', false);
         }
     }
 
-    public function test_pages_have_no_script(): void
+    public function test_pages_work_without_scripts(): void
     {
         $this->editions(2);
 
         foreach ([$this->archive($this->user), $this->archive($this->user, 2)] as $path) {
-            $this->get($path)->assertOk()->assertDontSee('<script', false);
+            $html = (string) $this->get($path)->assertOk()->getContent();
+            // The toggle is hidden until the script shows it, and the operator's theme is set on the page
+            $this->assertStringContainsString('<button type="button" hidden data-theme-toggle', $html);
+            $this->assertMatchesRegularExpression('#<html lang="en" data-theme="(light|dark|system)"#', $html);
         }
+        $this->get($this->archive($this->user))->assertSee('name="email"', false);
     }
 
     public function test_a_large_archive_is_paged_newest_first(): void
@@ -249,7 +253,8 @@ final class NewsletterPublicPageTest extends TestCase
         // As sent, minus the unsubscribe link, and nothing that loads from elsewhere (only the brand's Get started link leaves)
         $response->assertDontSee('Unsubscribe');
         $response->assertDontSee('[[newsletter-unsubscribe]]');
-        $this->assertDoesNotMatchRegularExpression('/<(script|link|iframe)\b/i', preg_replace('/<link rel="canonical"[^>]*>/', '', $response->getContent()));
+        $this->assertDoesNotMatchRegularExpression('/<(link|iframe)\b/i', preg_replace('/<link rel="canonical"[^>]*>/', '', $response->getContent()));
+        $this->assertSame(1, preg_match_all('/<script\b/i', $response->getContent()), 'only the theme switch script');
         $this->assertDoesNotMatchRegularExpression('/\b(?:src|href)="https?:\/\/(?!news\.example|digestloom\.app")/i', (string) $response->getContent());
         $this->assertSame([], $response->headers->getCookies());
     }
@@ -309,7 +314,9 @@ final class NewsletterPublicPageTest extends TestCase
         $layout = (string) file_get_contents(resource_path('views/newsletter/layout.blade.php'));
 
         $this->assertStringContainsString("@vite(['resources/css/app.css'])", $layout);
-        $this->assertStringNotContainsString('resources/js', $layout);
+        // The only script is the theme switch's
+        $this->assertStringNotContainsString('resources/js/app.js', $layout);
+        $this->assertStringContainsString('resources/js/public-theme.js', $layout);
         $this->assertStringContainsString("@import './custom.css';", (string) file_get_contents(resource_path('css/app.css')));
     }
 
@@ -323,7 +330,42 @@ final class NewsletterPublicPageTest extends TestCase
 
         $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()
             ->assertSee('Jane Doe')
-            ->assertSee('<a href="https://www.linkedin.com/in/jane-doe" target="_blank" rel="noopener"', false)
+            ->assertSee('<a href="https://www.linkedin.com/in/jane-doe" target="_blank" rel="noopener" aria-label="LinkedIn"', false)
             ->assertSee('newsletter-authors/abc/0123-256.jpg', false);
+    }
+
+    public function test_the_linkedin_link_is_an_icon_without_visible_text(): void
+    {
+        $id = $this->user->newsletter()->sole()->public_id;
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true, 'Jane Doe', 'https://www.linkedin.com/in/jane-doe');
+
+        $html = (string) $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<a href="https://www.linkedin.com/in/jane-doe"[^>]*class="[^"]*size-11[^"]*focus-visible:outline-2[^"]*"[^>]*><svg[^>]*aria-hidden="true"[^>]*><path d="M416 32H31.9[^"]*"/></svg>\s*</a>#', $html);
+        $this->assertStringNotContainsString('>LinkedIn<', $html);
+    }
+
+    public function test_every_public_page_has_the_theme_toggle_and_one_external_script(): void
+    {
+        $this->editions(2);
+        $id = $this->user->newsletter()->sole()->public_id;
+
+        foreach ([$this->archive($this->user), $this->archive($this->user, 2), "/newsletter/{$id}/running-on-clouds"] as $path) {
+            $html = (string) $this->get($path)->assertOk()->getContent();
+            $this->assertStringContainsString('data-theme-toggle', $html);
+            $this->assertMatchesRegularExpression('#<button type="button" hidden data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"#', $html);
+            $this->assertSame(1, preg_match_all('#<script src="[^"]*public-theme[^"]*"></script>#', $html));
+            // No inline script
+            $this->assertSame(0, preg_match_all('#<script(?![^>]*\bsrc=)[^>]*>#i', $html));
+        }
+    }
+
+    public function test_the_toggle_is_over_the_header_image_when_there_is_one(): void
+    {
+        $this->image();
+        $html = (string) $this->get($this->archive($this->user))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<header class="relative">', $html);
+        $this->assertStringContainsString('data-theme-toggle', $html);
     }
 }

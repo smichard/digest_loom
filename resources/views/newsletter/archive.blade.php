@@ -17,7 +17,7 @@
             <span class="font-bold">{{ $author['name'] }}</span>
 @endif
 @if ($author['linkedin'] !== null)
-            <a href="{{ $author['linkedin'] }}" target="_blank" rel="noopener" class="underline hover:no-underline">LinkedIn</a>
+            <a href="{{ $author['linkedin'] }}" target="_blank" rel="noopener" aria-label="LinkedIn" class="inline-flex size-11 items-center justify-center rounded-button align-middle hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.icon-linkedin')</a>
 @endif
         </p>
     </div>

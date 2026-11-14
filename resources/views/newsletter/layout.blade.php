@@ -1,5 +1,5 @@
 {{-- The public newsletter pages' layout: the app's stylesheet (which includes custom.css, so operators can restyle it)
-     and no script. $meta has title, description, canonical, type and optionally image; everything is escaped. The
+     and one small script for the theme switch. $meta has title, description, canonical, type and optionally image; everything is escaped. The
      top is the header image when $image is set, else the brand header; the brand footer ends every page --}}
 @php
     $theme = \App\Config\AppSettings::normalizeTheme(config('app.theme')) ?? 'system';
@@ -33,11 +33,20 @@
 @if (!app()->runningUnitTests())
     @vite(['resources/css/app.css'])
 @endif
+{{-- A plain blocking same-origin script, so the stored theme applies before the first paint --}}
+@if (!app()->runningUnitTests() && \Illuminate\Support\Facades\Vite::isRunningHot())
+    @vite(['resources/js/public-theme.js'])
+@elseif (!app()->runningUnitTests())
+    <script src="{{ \Illuminate\Support\Facades\Vite::asset('resources/js/public-theme.js') }}"></script>
+@else
+    <script src="/build/assets/public-theme.js"></script>
+@endif
 </head>
 <body class="flex min-h-full flex-col bg-page text-ink ">
 @if ($image !== null)
-<header>
+<header class="relative">
     <img src="{{ $image['src'] }}" srcset="{{ $image['srcset'] }}" sizes="100vw" width="{{ $image['width'] }}" height="{{ $image['height'] }}" alt="{{ $name }}" loading="lazy" class="block w-full max-h-72 object-cover">
+    @include('newsletter.partials.theme-toggle', ['class' => 'absolute right-4 top-4 bg-page'])
 </header>
 @else
 @include('newsletter.partials.header')

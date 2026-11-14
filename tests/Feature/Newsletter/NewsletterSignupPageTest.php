@@ -78,7 +78,7 @@ final class NewsletterSignupPageTest extends TestCase
         $response->assertSee('name="source" value="overview"', false);
         $response->assertSee('You confirm by email first');
         $response->assertDontSee('Privacy policy');
-        $response->assertDontSee('<script', false);
+        $this->assertSame(0, preg_match('#<script(?![^>]*\bsrc=)#i', (string) $response->getContent()), 'no inline script');
         $this->assertSame([], $response->headers->getCookies());
     }
 
