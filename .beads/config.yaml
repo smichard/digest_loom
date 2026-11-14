@@ -72,4 +72,6 @@
 # - github.token    → use GITHUB_TOKEN env var instead
 
 sync:
-    # remote: "git+https://codeberg.org/danb/rss"
+    remote: "git+ssh://git@gitlab.com/smichard/digest_loom.git"
+
+# remote: "git+https://codeberg.org/danb/rss"
