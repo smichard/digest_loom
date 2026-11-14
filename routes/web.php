@@ -101,6 +101,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::delete('/starred', [StarredPostController::class, 'destroy']);
         Route::post('/starred/import', [StarredPostController::class, 'import']);
         Route::post('/share', [SharePostController::class, 'store']);
+        Route::post('/share/links', [SharePostController::class, 'storeLink']);
         Route::put('/share', [SharePostController::class, 'update']);
         Route::delete('/share', [SharePostController::class, 'destroy']);
         Route::post('/share/retry', [SharePostController::class, 'retry']);

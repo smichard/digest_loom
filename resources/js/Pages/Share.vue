@@ -3,7 +3,28 @@
         <template #sidebar>
             <div class="md:max-w-xs w-full">
                 <div class="mb-3 md:mb-8">
-                    <h2 class="font-bold mb-2 ">Share List</h2>
+                    <div class="mb-2 flex items-center justify-between gap-3">
+                        <h2 class="font-bold ">Share List</h2>
+                        <button v-if="!plan_required" type="button" class="ui-button" @click="showAddLink">
+                            <Plus class="size-4 shrink-0" />
+                            Add link
+                        </button>
+                    </div>
+
+                    <form v-if="addingLink" class="mb-3" @submit.prevent="addLink">
+                        <label for="share-link-url" class="sr-only">Link URL</label>
+                        <input id="share-link-url" ref="linkUrl" v-model="linkUrl" type="text" inputmode="url"
+                               autocomplete="url" placeholder="https://…" :disabled="linkBusy"
+                               class="ui-input w-full text-sm"
+                               :aria-invalid="linkError ? 'true' : null"
+                               :aria-describedby="linkError ? 'share-link-error' : null">
+                        <p v-if="linkError" id="share-link-error" class="mt-1 text-sm text-danger " role="alert">{{ linkError }}</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <button type="submit" class="ui-button" :disabled="linkBusy">{{ linkBusy ? 'Adding…' : 'Add' }}</button>
+                            <button type="button" class="ui-button" :disabled="linkBusy" @click="cancelAddLink">Cancel</button>
+                        </div>
+                    </form>
+
                     <p class="text-sm text-muted ">Each post gets a text for each network selected in <Link href="settings/social" class="underline hover:text-ink ">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
                     <p v-if="generations.limit > 0" class="mt-3 text-sm text-muted ">{{ generations.left }} of {{ generations.limit }} generations left today</p>
                     <p v-if="generations.next_in" class="text-sm text-muted ">Next generation available in {{ waitTime(generations.next_in) }}</p>
@@ -73,7 +94,7 @@
     </AppShell>
 </template>
 <script>
-import {Trash2} from 'lucide-vue-next';
+import {Plus, Trash2} from 'lucide-vue-next';
     import {reactive} from "vue";
     import {router} from "@inertiajs/vue3";
     import Post from "../Parts/Post.vue";
@@ -91,7 +112,7 @@ import {Trash2} from 'lucide-vue-next';
     }
 
     export default {
-        components: {Trash2, Post, AppShell},
+        components: {Plus, Trash2, Post, AppShell},
         props: {
             posts: Array,
             // The selected networks, in display order
@@ -122,6 +143,11 @@ import {Trash2} from 'lucide-vue-next';
                 // Local state per post URL and network: the text being edited and its save timer
                 texts: reactive({}),
                 pollTimer: null,
+                // The Add link form under the heading: whether it is shown, the URL, busy state and error
+                addingLink: false,
+                linkUrl: '',
+                linkBusy: false,
+                linkError: '',
             };
         },
         computed: {
@@ -166,6 +192,33 @@ import {Trash2} from 'lucide-vue-next';
             }
         },
         methods: {
+            showAddLink() {
+                this.addingLink = true;
+                this.linkError = '';
+                this.$nextTick(() => this.$refs.linkUrl?.focus());
+            },
+            cancelAddLink() {
+                this.addingLink = false;
+                this.linkUrl = '';
+                this.linkError = '';
+            },
+            // Add a link whose title, description and image the server fetches from the page
+            async addLink() {
+                if (this.linkBusy) {
+                    return;
+                }
+                this.linkBusy = true;
+                this.linkError = '';
+                const result = await requestJson('POST', 'share/links', {url: this.linkUrl});
+                this.linkBusy = false;
+                if (result.ok) {
+                    this.addingLink = false;
+                    this.linkUrl = '';
+                    router.reload({only: ['posts', 'generations']});
+                    return;
+                }
+                this.linkError = result.data?.errors?.url?.[0] || result.data?.message || 'Adding the link failed. Please try again.';
+            },
             entry(post) {
                 return this.entries[post.url];
             },

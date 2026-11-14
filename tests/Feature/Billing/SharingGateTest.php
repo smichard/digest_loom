@@ -6,6 +6,7 @@ use App\Jobs\GenerateShareTextJob;
 use App\Models\ShareText;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\InteractsWithBilling;
@@ -82,6 +83,18 @@ final class SharingGateTest extends TestCase
         $this->assertSame(1, $this->user->sharedPosts()->count());
         $this->assertSame($before, ShareText::query()->get()->toArray());
         Queue::assertNotPushed(GenerateShareTextJob::class);
+    }
+
+    public function test_adding_a_link_is_refused(): void
+    {
+        Http::fake();
+
+        $this->postJson('/share/links', ['url' => 'https://example.com/article'])
+            ->assertUnprocessable()
+            ->assertExactJson(['message' => 'The share list is part of Pro.', 'limit' => 'plan']);
+
+        $this->assertSame(0, $this->user->sharedPosts()->count());
+        Http::assertNothingSent();
     }
 
     public function test_removing_still_works(): void

@@ -87,6 +87,20 @@ class SharePostController extends Controller
     }
 
     /**
+     * Add a link the reader entered, with the title, description and image of the linked page.
+     */
+    public function storeLink(Request $request, AppSettings $settings): Response
+    {
+        $url = $request->validate(['url' => ['required', 'string', 'max:2048', 'url:http,https']])['url'];
+
+        if ($this->sharedPosts->addLink($this->currentUser(), $url, $settings) === AddResult::AlreadyShared) {
+            throw ValidationException::withMessages(['url' => 'Already in the share list.']);
+        }
+
+        return response()->noContent();
+    }
+
+    /**
      * Save an edited text. Only a generated text can be edited, so generation can't overwrite an edit.
      */
     public function update(Request $request): Response

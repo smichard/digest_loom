@@ -6,18 +6,21 @@ use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
 use App\Limits\Quota;
 use App\Limits\QuotaExceeded;
+use App\Models\SharedPost;
 use App\Models\ShareText;
 use App\Models\StarredPost;
 use App\Models\User;
+use App\Rss\PostThumbnailFetcher;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The rules for adding starred posts to a user's share list and removing them again.
+ * The rules for adding starred posts and links to a user's share list and removing them again.
  */
 class SharedPosts
 {
     public function __construct(
         protected Quota $quota,
+        protected PostThumbnailFetcher $fetcher,
     ) {
     }
 
@@ -28,9 +31,9 @@ class SharedPosts
      */
     public function add(User $user, string $url, AppSettings $settings): AddResult
     {
-        $this->quota->ensureFeature($user, 'sharing');
-        if ($user->sharedPosts()->where('url', $url)->exists()) {
-            return AddResult::AlreadyShared;
+        $duplicate = $this->checkCanAdd($user, $url);
+        if ($duplicate) {
+            return $duplicate;
         }
 
         $starred = $user->starredPosts()->where('url', $url)->first();
@@ -50,24 +53,39 @@ class SharedPosts
             'feeds' => $starred->feeds,
             'shared_at' => time(),
         ]);
+        $this->generateTexts($post, $user, $settings);
 
-        // Without generation on add a missing text is the "not generated yet" state, generated later on request
-        if (!$settings->generateOnAdd()) {
-            return AddResult::Added;
-        }
+        return AddResult::Added;
+    }
 
-        // Each text is one generation. Over the limit, or on a plan without AI, a text is still added, as failed with
-        // the reason and a Retry button
-        foreach ($settings->shareNetworks() as $network) {
-            try {
-                $this->quota->useGeneration($user);
-            } catch (QuotaExceeded $exception) {
-                $post->texts()->create(['network' => $network, 'status' => ShareText::FAILED, 'error' => $exception->getMessage()]);
-                continue;
-            }
-            $text = $post->texts()->create(['network' => $network, 'status' => ShareText::PENDING]);
-            GenerateShareTextJob::dispatch($text->id);
+    /**
+     * Add a link the reader entered, with the title, description and image of the linked page.
+     * A page that can't be read, or has no metadata, still adds the link with its host as the title.
+     * @throws QuotaExceeded
+     */
+    public function addLink(User $user, string $url, AppSettings $settings): AddResult
+    {
+        $duplicate = $this->checkCanAdd($user, $url);
+        if ($duplicate) {
+            return $duplicate;
         }
+        $this->quota->ensureCanShare($user);
+
+        $host = (string) parse_url($url, PHP_URL_HOST) ?: $url;
+        $metadata = $this->fetcher->fetchMetadataForUrl($url);
+
+        $post = $user->sharedPosts()->create([
+            'url' => $url,
+            'title' => $metadata['title'] !== '' ? $metadata['title'] : $host,
+            'description' => $metadata['description'],
+            'published_at' => 0,
+            'thumbnail' => $metadata['image'] ? $this->storeThumbnail($user, $url, $metadata['image']) : '',
+            'source' => '',
+            'feed' => ['name' => $host, 'color' => '', 'url' => '', 'tags' => [], 'favicon' => ''],
+            'feeds' => [],
+            'shared_at' => time(),
+        ]);
+        $this->generateTexts($post, $user, $settings);
 
         return AddResult::Added;
     }
@@ -88,6 +106,57 @@ class SharedPosts
         $post->delete();
 
         return true;
+    }
+
+    /**
+     * The plan and duplicate checks both add paths share. Returns why the entry can't be added, or null to go ahead.
+     * @throws QuotaExceeded
+     */
+    protected function checkCanAdd(User $user, string $url): ?AddResult
+    {
+        $this->quota->ensureFeature($user, 'sharing');
+        if ($user->sharedPosts()->where('url', $url)->exists()) {
+            return AddResult::AlreadyShared;
+        }
+
+        return null;
+    }
+
+    /**
+     * Start one text generation per selected network, unless generation on add is switched off.
+     * @throws QuotaExceeded
+     */
+    protected function generateTexts(SharedPost $post, User $user, AppSettings $settings): void
+    {
+        // Without generation on add a missing text is the "not generated yet" state, generated later on request
+        if (!$settings->generateOnAdd()) {
+            return;
+        }
+
+        // Each text is one generation. Over the limit, or on a plan without AI, a text is still added, as failed with
+        // the reason and a Retry button
+        foreach ($settings->shareNetworks() as $network) {
+            try {
+                $this->quota->useGeneration($user);
+            } catch (QuotaExceeded $exception) {
+                $post->texts()->create(['network' => $network, 'status' => ShareText::FAILED, 'error' => $exception->getMessage()]);
+                continue;
+            }
+            $text = $post->texts()->create(['network' => $network, 'status' => ShareText::PENDING]);
+            GenerateShareTextJob::dispatch($text->id);
+        }
+    }
+
+    /**
+     * Store the fetched page image. The file name includes the user ID, so removing an entry never deletes
+     * another user's copy. Returns the path, or '' when the file could not be written.
+     * @param array{extension: string, data: string} $image
+     */
+    protected function storeThumbnail(User $user, string $url, array $image): string
+    {
+        $path = 'shared/' . $user->id . '-' . sha1($url) . '.' . $image['extension'];
+
+        return Storage::disk('public')->put($path, $image['data']) ? $path : '';
     }
 
     /**

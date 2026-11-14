@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Config\AppSettings;
 use App\Jobs\GenerateShareTextJob;
+use App\Models\NewsletterItem;
 use App\Models\SharedPost;
 use App\Models\ShareText;
 use App\Models\StarredPost;
@@ -128,6 +129,44 @@ final class SharePostControllerTest extends TestCase
         $entry = SharedPost::query()->sole();
         Storage::disk('public')->assertMissing('starred/abc.jpg');
         Storage::disk('public')->assertExists($entry->thumbnail);
+    }
+
+    public function test_a_manual_entry_is_added_to_the_newsletter_with_its_metadata(): void
+    {
+        config(['newsletter.enabled' => true, 'mail.configured' => true, 'app.url' => 'https://news.example']);
+        Http::fake([
+            'example.com/*' => Http::response('<meta property="og:title" content="Cats &amp; dogs"><meta property="og:description" content="About the article"><meta property="og:image" content="https://exampleb.com/image.png">'),
+            'exampleb.com/*' => Http::response(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==')),
+        ]);
+        $this->postJson('/share/links', ['url' => 'https://example.com/article'])->assertNoContent();
+
+        $this->postJson('/newsletter/items', ['url' => 'https://example.com/article'])->assertNoContent();
+
+        $item = NewsletterItem::query()->sole();
+        $this->assertEquals('Cats & dogs', $item->title);
+        $this->assertEquals('About the article', $item->description);
+        $this->assertEquals('example.com', $item->feed_name);
+        $this->assertEquals('newsletter/' . $this->user->id . '-' . sha1('https://example.com/article') . '.png', $item->thumbnail);
+        Storage::disk('public')->assertExists($item->thumbnail);
+    }
+
+    public function test_removing_a_manual_entry_deletes_its_thumbnail_and_allows_adding_it_again(): void
+    {
+        Http::fake([
+            'example.com/*' => Http::response('<title>Article</title><meta property="og:image" content="https://exampleb.com/image.png">'),
+            'exampleb.com/*' => Http::response(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==')),
+        ]);
+        $this->postJson('/share/links', ['url' => 'https://example.com/article'])->assertNoContent();
+        $entry = SharedPost::query()->sole();
+        Storage::disk('public')->assertExists($entry->thumbnail);
+
+        $this->deleteJson('/share', ['url' => 'https://example.com/article'])->assertNoContent();
+
+        $this->assertEquals(0, SharedPost::query()->count());
+        $this->assertEmpty(Storage::disk('public')->allFiles());
+
+        $this->postJson('/share/links', ['url' => 'https://example.com/article'])->assertNoContent();
+        $this->assertEquals(1, SharedPost::query()->count());
     }
 
     public function test_edit_saves_the_text_of_a_generated_entry(): void
