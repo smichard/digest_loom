@@ -42,7 +42,7 @@ class AccountDeleter
         );
         $newsletter = $user->newsletter;
         $thumbnails = array_merge($thumbnails, NewsletterHeaderImage::paths($newsletter?->header_image, $newsletter?->header_image_ext, (int) $newsletter?->header_image_width));
-        $thumbnails = array_merge($thumbnails, NewsletterAuthorPicture::paths($newsletter?->author_picture, $newsletter?->author_picture_ext));
+        $thumbnails = array_merge($thumbnails, NewsletterAuthorPicture::paths($user->author_picture, $user->author_picture_ext));
         $notify = config('mail.configured') && $user->email !== null && $user->email_verified_at !== null ? $user->email : null;
 
         DB::transaction(function () use ($user, $feedIds, $alongside): void {

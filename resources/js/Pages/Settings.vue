@@ -432,6 +432,8 @@
                     <p v-if="emailForm.error || emailForm.message" class="mt-1 text-sm" :class="emailForm.error ? 'text-danger ' : 'text-muted '" role="status">{{ emailForm.error || emailForm.message }}</p>
                 </form>
 
+                <AccountAuthor v-if="account.author" :author="account.author"/>
+
                 <form novalidate @submit.prevent="saveTimezone">
                     <label for="account-timezone" class="block font-bold mb-1 ">Time zone</label>
                     <p class="text-sm text-muted mb-2">Digest times are read in this time zone.</p>
@@ -498,6 +500,7 @@ import {X} from 'lucide-vue-next';
     import McpBlock from "../Parts/McpBlock.vue";
     import NewsletterSettings from "../Parts/NewsletterSettings.vue";
     import {accountTimezone, deleteAccount, signOut} from "../account";
+    import AccountAuthor from "../Parts/AccountAuthor.vue";
     import {importSummary, MAX_OPML_BYTES, parseOpml} from "../opml";
     import {browserTimeZone, canAddDigest, digestErrors, digestPayload, digestRowsFrom, hourLabel, newDigestRow, WEEKDAYS} from "../digest";
     import {billingNote, checkoutHref, currentPlanText, pollUntil, priceText, returnNotice, STILL_ACTIVATING, usageText} from "../plan";
@@ -577,7 +580,7 @@ import {X} from 'lucide-vue-next';
     }
 
     export default {
-        components: {X, McpBlock, NewsletterSettings, TagSelect, TagsHint, AppShell, StateMessage, SubNav},
+        components: {X, McpBlock, AccountAuthor, NewsletterSettings, TagSelect, TagsHint, AppShell, StateMessage, SubNav},
         props: {
             section: String,
             general: Object,

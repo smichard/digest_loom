@@ -20,6 +20,10 @@ use Illuminate\Support\Str;
  * @property string $name
  * @property string|null $email
  * @property Carbon|null $email_verified_at
+ * @property string|null $author_name The newsletter byline's name
+ * @property string|null $author_linkedin
+ * @property string|null $author_picture The picture's stored base path, in newsletter-authors/ or author-pictures/
+ * @property string|null $author_picture_ext
  * @property string $auth_provider
  * @property string $auth_subject
  * @property string $feed_token
@@ -61,7 +65,7 @@ class User extends Authenticatable
         'ai_generations_per_day' => 'limit_ai_per_day',
     ];
 
-    protected $fillable = ['name', 'email', 'email_verified_at', 'auth_provider', 'auth_subject', 'feed_token', 'last_login_at'];
+    protected $fillable = ['name', 'email', 'email_verified_at', 'auth_provider', 'auth_subject', 'feed_token', 'last_login_at', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext'];
     protected $hidden = ['remember_token', 'feed_token'];
 
     protected function casts(): array

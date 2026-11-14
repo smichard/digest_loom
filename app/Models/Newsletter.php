@@ -22,10 +22,6 @@ use Illuminate\Support\Str;
  * @property string|null $header_image_ext
  * @property int|null $header_image_width
  * @property int|null $header_image_height
- * @property string|null $author_name
- * @property string|null $author_linkedin
- * @property string|null $author_picture
- * @property string|null $author_picture_ext
  * @property string $design_template "list", "cards" or "grid"
  * @property list<string>|null $design_blocks The enabled blocks in their order, null for the default
  * @property string|null $design_tagline
@@ -48,7 +44,7 @@ class Newsletter extends Model
     public const int PUBLIC_ID_LENGTH = 12;
     private const string PUBLIC_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'archive_layout', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext', 'design_template', 'design_blocks', 'design_tagline', 'design_footer', 'design_accent'];
+    protected $fillable = ['user_id', 'name', 'introduction', 'archive_public', 'archive_layout', 'header_image', 'header_image_ext', 'header_image_width', 'header_image_height', 'design_template', 'design_blocks', 'design_tagline', 'design_footer', 'design_accent'];
 
     protected function casts(): array
     {

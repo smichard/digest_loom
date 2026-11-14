@@ -56,7 +56,7 @@ class NewsletterRenderer
                 'closing' => (string) $edition->secondary_text,
                 'image' => $image === null ? null : ['src' => $image['src'], 'width' => $image['width'], 'height' => $image['height']],
             ],
-            'author' => NewsletterProfile::author($newsletter, true),
+            'author' => NewsletterProfile::author($edition->user, true),
             'items' => $edition->items()->get()->map(fn (NewsletterItem $item) => [
                 'url' => $item->url,
                 'title' => $item->title,

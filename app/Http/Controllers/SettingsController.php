@@ -493,7 +493,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * @return array{name: string, method: string, email: string|null, email_verified: bool, email_editable: bool, email_managed_by: string|null, feed_url: string}|null
+     * @return array{name: string, method: string, email: string|null, email_verified: bool, email_editable: bool, email_managed_by: string|null, feed_url: string, author: array{author_name: string, author_linkedin: string, author_picture: string|null}|null}|null
      */
     protected function account(): ?array
     {
@@ -517,6 +517,8 @@ class SettingsController extends Controller
             'email_editable' => (bool) config('mail.configured') && AccountEmailController::editable($user),
             'email_managed_by' => $user->auth_provider === User::OIDC ? $oidcLabel : null,
             'feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
+            // The byline's details, edited only by accounts that have newsletters
+            'author' => Newsletters::availableFor($user) ? AccountController::authorProps($user) : null,
             // Null until saved, so the menu suggests the browser's; every digest time is read in this zone
             'timezone' => (new AppSettings($user))->savedTimezone(),
             'timezones' => DateTimeZone::listIdentifiers(),

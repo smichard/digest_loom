@@ -4,14 +4,15 @@ namespace App\Newsletter;
 
 use App\Config\PublicStorage;
 use App\Mail\MailUrl;
-use App\Models\Newsletter;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A newsletter owner's profile picture. The upload is checked by size and content, never by file name, cropped to a
- * centred square, re-encoded without metadata into the sizes in SIZES and stored on the public disk as
- * newsletter-authors/<id>/<random>-<size>.<ext>. The random part changes on every upload, so caches never serve an old
- * picture.
+ * An account's profile picture, the byline's picture of its newsletter. The upload is checked by size and content,
+ * never by file name, cropped to a centred square, re-encoded without metadata into the sizes in SIZES and stored on
+ * the public disk as author-pictures/<user id>/<random>-<size>.<ext>. The random part changes on every upload, so
+ * caches never serve an old picture. Pictures uploaded before the details moved to the account are still in
+ * newsletter-authors/<newsletter id>/ (the stored base path says where), and are deleted when replaced or removed.
  */
 final class NewsletterAuthorPicture
 {
@@ -24,10 +25,10 @@ final class NewsletterAuthorPicture
     private const array TYPES = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
 
     /**
-     * Replace the newsletter's picture. Returns why the picture was refused, or null when it is stored and the old
+     * Replace the account's picture. Returns why the picture was refused, or null when it is stored and the old
      * files are gone.
      */
-    public function store(Newsletter $newsletter, string $bytes): ?string
+    public function store(User $user, string $bytes): ?string
     {
         if (strlen($bytes) > self::MAX_BYTES) {
             return 'The picture must be at most 4 MB.';
@@ -59,7 +60,7 @@ final class NewsletterAuthorPicture
             imagesavealpha($square, true);
         }
 
-        $base = 'newsletter-authors/' . $newsletter->public_id . '/' . bin2hex(random_bytes(8));
+        $base = 'author-pictures/' . $user->id . '/' . bin2hex(random_bytes(8));
         $disk = Storage::disk('public');
         foreach (self::SIZES as $size) {
             $scaled = imagescale($square, $size, $size);
@@ -71,8 +72,8 @@ final class NewsletterAuthorPicture
             }
         }
 
-        $old = [$newsletter->author_picture, $newsletter->author_picture_ext];
-        $newsletter->update(['author_picture' => $base, 'author_picture_ext' => $ext]);
+        $old = [$user->author_picture, $user->author_picture_ext];
+        $user->update(['author_picture' => $base, 'author_picture_ext' => $ext]);
         $this->deleteFiles(...$old);
 
         return null;
@@ -81,10 +82,10 @@ final class NewsletterAuthorPicture
     /**
      * Delete the picture and its files.
      */
-    public function remove(Newsletter $newsletter): void
+    public function remove(User $user): void
     {
-        $old = [$newsletter->author_picture, $newsletter->author_picture_ext];
-        $newsletter->update(['author_picture' => null, 'author_picture_ext' => null]);
+        $old = [$user->author_picture, $user->author_picture_ext];
+        $user->update(['author_picture' => null, 'author_picture_ext' => null]);
         $this->deleteFiles(...$old);
     }
 
@@ -104,9 +105,9 @@ final class NewsletterAuthorPicture
     /**
      * The address of the largest stored picture, relative to the site, or null without one.
      */
-    public static function url(Newsletter $newsletter): ?string
+    public static function url(User $user): ?string
     {
-        $path = self::paths($newsletter->author_picture, $newsletter->author_picture_ext)[1] ?? null;
+        $path = self::paths($user->author_picture, $user->author_picture_ext)[1] ?? null;
 
         return $path === null ? null : PublicStorage::bucketUrl($path) ?? asset('storage/' . $path);
     }
@@ -114,9 +115,9 @@ final class NewsletterAuthorPicture
     /**
      * The address of the picture for a mail, which needs an absolute one. Null without a picture.
      */
-    public static function mailUrl(Newsletter $newsletter): ?string
+    public static function mailUrl(User $user): ?string
     {
-        $path = self::paths($newsletter->author_picture, $newsletter->author_picture_ext)[1] ?? null;
+        $path = self::paths($user->author_picture, $user->author_picture_ext)[1] ?? null;
 
         return $path === null ? null : PublicStorage::bucketUrl($path) ?? MailUrl::to('storage/' . $path);
     }

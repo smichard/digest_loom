@@ -129,7 +129,7 @@ class NewsletterArchiveController extends Controller
             ...$this->layout($newsletter),
             'meta' => $this->meta($newsletter, $newsletter->name, $newsletter->introduction, $overview . ($page > 1 ? '?page=' . $page : ''), 'website'),
             'introduction' => self::paragraphs($newsletter->introduction),
-            'author' => NewsletterProfile::author($newsletter),
+            'author' => NewsletterProfile::author($newsletter->user),
             'editions' => $editions->getCollection()->map(fn (NewsletterEdition $edition) => [
                 'number' => $edition->number,
                 'subject' => $edition->subject,

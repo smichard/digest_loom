@@ -13,6 +13,7 @@ use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
 use App\Models\NewsletterRecipient;
 use App\Newsletter\NewsletterAuthorPicture;
+use App\Newsletter\Newsletters;
 use App\Newsletter\NewsletterDesign;
 use App\Newsletter\NewsletterHeaderImage;
 use App\Newsletter\NewsletterProfile;
@@ -39,6 +40,7 @@ use Illuminate\Validation\ValidationException;
  */
 class AccountController extends Controller
 {
+    public const string LINKEDIN_MESSAGE = 'Enter your LinkedIn profile address, like https://www.linkedin.com/in/your-name.';
     public const string CANCEL_FAILED = 'Your subscription could not be cancelled. Try again in a moment.';
 
     /**
@@ -51,6 +53,80 @@ class AccountController extends Controller
         $user->forceFill(['feed_token' => User::newFeedToken()])->save();
 
         return response()->json(['feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token])]);
+    }
+
+    /**
+     * Save the author's name and LinkedIn profile, the byline of the user's newsletter. Empty clears. Only for accounts
+     * that have newsletters; anyone else gets a 404.
+     */
+    public function updateAuthor(Request $request): JsonResponse
+    {
+        $user = $this->authorUser();
+        $data = $request->validate([
+            'author_name' => ['nullable', 'string', 'max:' . Newsletter::MAX_AUTHOR_NAME],
+            'author_linkedin' => ['nullable', 'string', 'max:200', 'regex:' . Newsletter::LINKEDIN_PATTERN],
+        ], [
+            'author_name.max' => 'The name can have at most ' . Newsletter::MAX_AUTHOR_NAME . ' characters.',
+            'author_linkedin.max' => self::LINKEDIN_MESSAGE,
+            'author_linkedin.regex' => self::LINKEDIN_MESSAGE,
+        ]);
+        $user->update([
+            'author_name' => trim($data['author_name'] ?? '') ?: null,
+            'author_linkedin' => trim($data['author_linkedin'] ?? '') ?: null,
+        ]);
+
+        return response()->json(self::authorProps($user));
+    }
+
+    /**
+     * Replace the author's profile picture. It needs no saved newsletter title.
+     */
+    public function storeAuthorPicture(Request $request, NewsletterAuthorPicture $pictures): JsonResponse
+    {
+        $user = $this->authorUser();
+        $file = $request->validate(['picture' => ['required', 'file']])['picture'];
+
+        $refused = $pictures->store($user, (string) file_get_contents($file->getRealPath()));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['picture' => $refused]);
+        }
+
+        return response()->json(self::authorProps($user));
+    }
+
+    /**
+     * Remove the author's profile picture and its files.
+     */
+    public function destroyAuthorPicture(NewsletterAuthorPicture $pictures): JsonResponse
+    {
+        $user = $this->authorUser();
+        $pictures->remove($user);
+
+        return response()->json(self::authorProps($user));
+    }
+
+    /**
+     * The signed-in user, who must have newsletters: the author details are of no use otherwise.
+     */
+    protected function authorUser(): User
+    {
+        $user = $this->currentUser();
+        abort_unless(Newsletters::availableFor($user), 404);
+
+        return $user;
+    }
+
+    /**
+     * What the Account menu shows of the author details.
+     * @return array{author_name: string, author_linkedin: string, author_picture: string|null}
+     */
+    public static function authorProps(User $user): array
+    {
+        return [
+            'author_name' => $user->author_name ?? '',
+            'author_linkedin' => $user->author_linkedin ?? '',
+            'author_picture' => NewsletterAuthorPicture::url($user),
+        ];
     }
 
     /**
@@ -184,9 +260,9 @@ class AccountController extends Controller
             'id' => $newsletter?->public_id,
             'introduction' => $newsletter?->introduction,
             'header_image' => $newsletter === null ? null : NewsletterProfile::headerImageUrl($newsletter),
-            'author_name' => $newsletter?->author_name,
-            'author_linkedin' => $newsletter?->author_linkedin,
-            'author_picture' => $newsletter === null ? null : NewsletterAuthorPicture::url($newsletter),
+            'author_name' => $user->author_name,
+            'author_linkedin' => $user->author_linkedin,
+            'author_picture' => NewsletterAuthorPicture::url($user),
             'archive_public' => (bool) $newsletter?->archive_public,
             'archive_layout' => $newsletter->archive_layout ?? Newsletter::LAYOUT_LIST,
             'design' => NewsletterDesign::props($user),

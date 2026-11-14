@@ -22,31 +22,6 @@
                     <textarea v-model="profileForm.introduction" rows="4" maxlength="1000" aria-describedby="newsletter-description-count" class="ui-input w-full text-sm"></textarea>
                     <span id="newsletter-description-count" class="block text-sm" :class="counter.over ? 'text-danger ' : 'text-muted '">{{ counter.label }}</span>
                 </label>
-                <label class="block">
-                    <span class="block font-bold mb-1 ">Your name <span class="font-normal text-sm text-muted ">(optional, shown as the author)</span></span>
-                    <input type="text" v-model="profileForm.author_name" maxlength="60" autocomplete="name" class="ui-input w-full">
-                </label>
-                <div>
-                    <h4 id="newsletter-author-picture" class="font-bold mb-1 ">Profile picture <span class="font-normal text-sm text-muted ">(optional)</span></h4>
-                    <p class="mb-2 text-sm text-muted ">Shown next to your name, cropped to a square. JPEG, PNG or WebP, at least 200 × 200 pixels, up to 4 MB. Photo metadata is removed. It is saved as soon as you upload it.</p>
-                    <p v-if="!menu.profile.public_id" class="text-sm text-muted ">Save a title first, then add a picture.</p>
-                    <template v-else>
-                        <img v-if="menu.profile.author_picture" :src="menu.profile.author_picture" :alt="'Profile picture of ' + (menu.profile.author_name || menu.profile.name)" class="mb-3 h-24 w-24 rounded-full border border-control object-cover ">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <label class="ui-button border-ink cursor-pointer focus-within:outline focus-within:outline-2" :class="{'opacity-50 pointer-events-none': busy}">
-                                {{ menu.profile.author_picture ? 'Replace' : 'Upload picture' }}
-                                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="busy" @change="uploadPicture">
-                            </label>
-                            <button v-if="menu.profile.author_picture" type="button" :disabled="busy" @click="removePicture"
-                                    class="ui-button">Remove</button>
-                            <p class="text-sm" :class="pictureError ? 'text-danger ' : 'text-muted '" role="status">{{ pictureError || pictureStatus }}</p>
-                        </div>
-                    </template>
-                </div>
-                <label class="block">
-                    <span class="block font-bold mb-1 ">LinkedIn profile <span class="font-normal text-sm text-muted ">(optional)</span></span>
-                    <input type="url" v-model="profileForm.author_linkedin" maxlength="200" placeholder="https://www.linkedin.com/in/your-name" class="ui-input w-full">
-                </label>
                 <label class="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" class="ui-switch" v-model="profileForm.archive_public">
                     <span class="font-bold ">Publish public page</span>
@@ -162,15 +137,11 @@
                 profileForm: {
                     name: this.menu.profile.name,
                     introduction: this.menu.profile.introduction,
-                    author_name: this.menu.profile.author_name,
-                    author_linkedin: this.menu.profile.author_linkedin,
                     archive_public: this.menu.profile.archive_public,
                     archive_layout: this.menu.profile.archive_layout,
                 },
                 profileStatus: '',
                 profileError: '',
-                pictureStatus: '',
-                pictureError: '',
                 imageStatus: '',
                 imageError: '',
                 copyStatus: '',
@@ -230,33 +201,6 @@
                     this.reload();
                 } else {
                     this.imageError = result.data?.errors?.image?.[0] || result.data?.message || 'The image could not be saved. Please try again.';
-                }
-            },
-            async uploadPicture(event) {
-                const input = event.target;
-                const file = input.files[0];
-                input.value = '';
-                if (!file) {
-                    return;
-                }
-                const body = new FormData();
-                body.append('picture', file);
-                await this.changePicture('POST', body, 'Picture saved.');
-            },
-            async removePicture() {
-                await this.changePicture('DELETE', undefined, 'Picture removed.');
-            },
-            async changePicture(method, body, saved) {
-                this.busy = true;
-                this.pictureStatus = '';
-                this.pictureError = '';
-                const result = await requestForm(method, 'settings/newsletter/author-picture', body);
-                this.busy = false;
-                if (result.ok) {
-                    this.pictureStatus = saved;
-                    this.reload();
-                } else {
-                    this.pictureError = result.data?.errors?.picture?.[0] || result.data?.message || 'The picture could not be saved. Please try again.';
                 }
             },
             async copyAddress() {

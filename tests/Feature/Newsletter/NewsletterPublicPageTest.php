@@ -144,7 +144,7 @@ final class NewsletterPublicPageTest extends TestCase
     public function test_the_gallery_shows_cards_with_the_first_link_picture_or_the_placeholder(): void
     {
         $this->editions(3, [3]);
-        NewsletterProfile::save($this->user, 'Running On Clouds', 'Hi', true, null, null, 'gallery');
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Hi', true, 'gallery');
         DB::table('newsletter_editions')->where('number', 2)->update(['snapshot' => json_encode(['items' => [
             ['title' => 'No picture', 'picture' => null],
             ['title' => 'With picture', 'picture' => 'https://news.example/storage/newsletter/p.jpg'],
@@ -325,8 +325,9 @@ final class NewsletterPublicPageTest extends TestCase
         $id = $this->user->newsletter()->sole()->public_id;
         $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()->assertDontSee('LinkedIn');
 
-        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true, 'Jane Doe', 'https://www.linkedin.com/in/jane-doe');
-        $this->user->newsletter()->sole()->update(['author_picture' => 'newsletter-authors/abc/0123', 'author_picture_ext' => 'jpg']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true);
+        $this->user->update(['author_name' => 'Jane Doe', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe']);
+        $this->user->update(['author_picture' => 'newsletter-authors/abc/0123', 'author_picture_ext' => 'jpg']);
 
         $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()
             ->assertSee('Jane Doe')
@@ -337,7 +338,8 @@ final class NewsletterPublicPageTest extends TestCase
     public function test_the_linkedin_link_is_an_icon_without_visible_text(): void
     {
         $id = $this->user->newsletter()->sole()->public_id;
-        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true, 'Jane Doe', 'https://www.linkedin.com/in/jane-doe');
+        NewsletterProfile::save($this->user, 'Running On Clouds', 'Notes on the cloud.', true);
+        $this->user->update(['author_name' => 'Jane Doe', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe']);
 
         $html = (string) $this->get("/newsletter/{$id}/running-on-clouds")->assertOk()->getContent();
 

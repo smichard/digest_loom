@@ -346,7 +346,8 @@ final class NewsletterRenderingTest extends TestCase
         $this->assertStringNotContainsString('By ', $html);
         $this->assertStringNotContainsString('LinkedIn', $text);
 
-        NewsletterProfile::save($this->user, 'Running On Clouds', '', true, 'Jane <Doe>', 'https://www.linkedin.com/in/jane-doe');
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true);
+        $this->user->update(['author_name' => 'Jane <Doe>', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe']);
         ['html' => $html, 'text' => $text] = $this->render();
         $this->assertStringContainsString('By <a href="https://www.linkedin.com/in/jane-doe"', $html);
         $this->assertStringContainsString('Jane &lt;Doe&gt;</a>', $html);
@@ -357,7 +358,8 @@ final class NewsletterRenderingTest extends TestCase
     public function test_the_byline_with_a_name_only_has_no_link_or_picture(): void
     {
         $this->addPost('https://example.com/a', ['title' => 'Post A']);
-        NewsletterProfile::save($this->user, 'Running On Clouds', '', true, 'Jane Doe');
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true);
+        $this->user->update(['author_name' => 'Jane Doe']);
 
         ['html' => $html] = $this->render();
 
@@ -369,8 +371,9 @@ final class NewsletterRenderingTest extends TestCase
     public function test_the_byline_picture_is_an_absolute_address(): void
     {
         $this->addPost('https://example.com/a', ['title' => 'Post A']);
-        NewsletterProfile::save($this->user, 'Running On Clouds', '', true, 'Jane Doe');
-        $this->user->newsletter()->sole()->update(['author_picture' => 'newsletter-authors/abc/0123', 'author_picture_ext' => 'jpg']);
+        NewsletterProfile::save($this->user, 'Running On Clouds', '', true);
+        $this->user->update(['author_name' => 'Jane Doe']);
+        $this->user->update(['author_picture' => 'newsletter-authors/abc/0123', 'author_picture_ext' => 'jpg']);
 
         ['html' => $html] = $this->render();
 

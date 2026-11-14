@@ -109,6 +109,9 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::delete('/settings/account', [AccountController::class, 'destroy']);
         Route::put('/settings/account/email', [AccountEmailController::class, 'update']);
         Route::put('/settings/account/timezone', [AccountController::class, 'updateTimezone']);
+        Route::put('/settings/account/author', [AccountController::class, 'updateAuthor']);
+        Route::post('/settings/account/author-picture', [AccountController::class, 'storeAuthorPicture']);
+        Route::delete('/settings/account/author-picture', [AccountController::class, 'destroyAuthorPicture']);
         Route::post('/settings/account/email/{token}', [AccountEmailController::class, 'confirm']);
         Route::put('/settings', [SettingsController::class, 'update']);
         Route::put('/settings/feeds', [SettingsController::class, 'updateFeeds']);
@@ -141,8 +144,6 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             Route::put('/settings/newsletter/profile', [NewsletterSettingsController::class, 'saveProfile']);
             Route::post('/settings/newsletter/header-image', [NewsletterSettingsController::class, 'storeHeaderImage']);
             Route::delete('/settings/newsletter/header-image', [NewsletterSettingsController::class, 'destroyHeaderImage']);
-            Route::post('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'storeAuthorPicture']);
-            Route::delete('/settings/newsletter/author-picture', [NewsletterSettingsController::class, 'destroyAuthorPicture']);
             Route::put('/settings/newsletter/design', [NewsletterSettingsController::class, 'saveDesign']);
             Route::post('/settings/newsletter/recipients', [NewsletterSettingsController::class, 'storeRecipients']);
             Route::post('/settings/newsletter/recipients/{recipient}/resend', [NewsletterSettingsController::class, 'resendRecipient'])->whereNumber('recipient');
