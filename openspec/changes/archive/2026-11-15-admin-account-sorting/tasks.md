@@ -16,7 +16,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the whole suite and the static checks: `./vendor/bin/phpunit`, `npm test`, `npm run build`, `./vendor/bin/phpstan analyse`, `./vendor/bin/php-cs-fixer fix --dry-run --diff`, and `openspec validate admin-account-sorting --strict`. Verify the new ordering cases also pass on PostgreSQL as the `phpunit-pgsql` job of `.github/workflows/tests.yml` runs them.
+- [x] 4.1 Run the whole suite and the static checks: `./vendor/bin/phpunit`, `npm test`, `npm run build`, `./vendor/bin/phpstan analyse`, `./vendor/bin/php-cs-fixer fix --dry-run --diff`, and `openspec validate admin-account-sorting --strict`. Verify the new ordering cases also pass on PostgreSQL as the `phpunit-pgsql` job of `.github/workflows/tests.yml` runs them.
 
 ## Workflow follow-up
 

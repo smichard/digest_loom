@@ -11,7 +11,7 @@
 - [x] 2.1 Add `GET /admin/sign-ins` inside the admin group, gated on `OidcClient::isConfigured()`, an `oidc` prop from `AdminController::render()`, the menu item in `Admin.vue`, and a `SignIns` part showing the count, the table and the three limit statements; verify feature tests for the configured case (oldest first, count) and the unconfigured case (no tab, 404) plus a JS test of the tab's helpers in `admin.js`.
 - [x] 2.2 Add `GET /admin/sign-ins/export` returning the CSV with quoted cells, formula-leading values neutralised and `Cache-Control: no-store`; verify a feature test checks the headers, the header row, the row order and that an email or name starting with `=` comes out prefixed with an apostrophe.
 - [x] 2.3 Add `DELETE /admin/sign-ins` and `DELETE /admin/sign-ins/{cleanup}`, both filtered by the no-live-account guard, deleting the rows and writing one `sign_in_removed` audit entry with `count` and `provider_user_ids`; verify tests mark one entry, mark all (an entry for a live identity stays), and assert the audit entry has no target account, name or email.
-- [ ] 2.4 Wire the per-row and bulk actions in the tab with `requestJson`, reloading from the returned remaining count; verify a JS test of the action state and a browser check that marking a row removes it without a page reload.
+- [x] 2.4 Wire the per-row and bulk actions in the tab with `requestJson`, reloading from the returned remaining count; verify a JS test of the action state and a browser check that marking a row removes it without a page reload.
 
 ## 3. Documentation
 
@@ -21,7 +21,7 @@
 ## 4. Integration
 
 - [x] 4.1 Run `php artisan test` and the JS suite; verify no new failures beyond the two known local-only ones (CheckoutTest pay URL and MailConfiguredTest).
-- [ ] 4.2 Check the flow against the local OIDC instance: sign in through the test realm, delete the account, open the `Sign-ins` tab, download the CSV and mark the entry; verify the row disappears, the audit log shows only the provider user ID, and no request reaches the identity provider.
+- [x] 4.2 Check the flow against the local OIDC instance: sign in through the test realm, delete the account, open the `Sign-ins` tab, download the CSV and mark the entry; verify the row disappears, the audit log shows only the provider user ID, and no request reaches the identity provider.
 
 ## Workflow follow-up
 

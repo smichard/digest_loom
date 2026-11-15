@@ -37,10 +37,10 @@ This SHALL be evaluated on every request.
 - **THEN** the left pane shows an `Admin` link, which non-admins don't see
 
 ### Requirement: Account list
-The console SHALL list accounts, 50 per page, newest first, searchable by name or email. Each entry SHALL show:
+The console SHALL list accounts, 50 per page, newest first unless another sort is requested, searchable by name or email. Each entry SHALL show:
 - name, email and whether it is verified, sign-in method
 - plan (when billing is active)
-- created and last sign-in dates
+- created and last sign-in dates, and the number of calendar days since the last sign-in
 - number of feeds and stars
 - status: active, suspended or admin
 
@@ -53,6 +53,58 @@ It SHALL NOT show the content of a user's feeds, stars, share list or settings.
 #### Scenario: No content
 - **WHEN** an admin opens an account's entry
 - **THEN** they see its counts but not the feed names, starred titles or share texts
+
+#### Scenario: Days since the last sign-in
+- **WHEN** an account signed in earlier today, another signed in yesterday and a third never signed in
+- **THEN** the `Days ago` column shows `0`, `1` and `Never` for them
+
+#### Scenario: Days are calendar days
+- **WHEN** an account signed in just before midnight in the installation's time zone and the console is opened just after it
+- **THEN** `Days ago` is `0` until the date changes, not a fraction of 24 hours
+
+### Requirement: Sortable column headers
+Every column header of the account list SHALL sort the whole searched list, not only the rows of the page shown. The first press SHALL sort ascending and each further press on the same header SHALL toggle between descending and ascending. The header of the sorted column SHALL show its direction.
+
+#### Scenario: Toggle
+- **WHEN** an admin presses `Name` and presses it again
+- **THEN** the accounts are listed by name ascending, then descending
+
+#### Scenario: The whole list
+- **WHEN** the accounts span several pages and an admin sorts by last sign-in
+- **THEN** the oldest sign-in of every account is on the first page, not only of the accounts that were on the page before
+
+#### Scenario: Other column
+- **WHEN** `Name` is sorted descending and an admin presses `Stars`
+- **THEN** the accounts are listed by stars ascending, and only `Stars` shows a direction
+
+### Requirement: The sort survives reloading, paging and searching
+The sort and its direction SHALL be part of the page's address, so that reloading the page, opening another page of the list or searching keep them.
+
+#### Scenario: Kept while searching and paging
+- **WHEN** an admin sorts by stars and then searches or opens the next page
+- **THEN** the results stay sorted by stars, and the header still shows the direction
+
+### Requirement: Unknown sort falls back to newest first
+A sort the console does not know SHALL be ignored, so the list is newest first as without a sort.
+
+#### Scenario: Unknown sort
+- **WHEN** the address asks for a column the console does not sort by
+- **THEN** the list is newest first and no header shows a direction
+
+### Requirement: Order of each column
+Each column SHALL sort by the value it shows. Name and email sort alphabetically, ignoring case, accounts without an email last. Sign-in sorts by method. Plan sorts from free over Pro to Premium, subscribed or complimentary. Created and last sign-in sort chronologically, days ago from fewest to most days, feeds and stars by number. Status sorts active, admin, then suspended.
+
+#### Scenario: Never signed in
+- **WHEN** an admin sorts by last sign-in or by `Days ago`, ascending or descending
+- **THEN** the accounts that never signed in are listed after all others
+
+#### Scenario: Plan
+- **WHEN** an admin sorts by plan and the accounts have the free plan, a complimentary Pro plan, a Pro subscription and a Premium subscription
+- **THEN** the free accounts come first, then the Pro ones, then the Premium ones
+
+#### Scenario: Status
+- **WHEN** an admin sorts by status
+- **THEN** active accounts come first, then administrators, then suspended accounts
 
 ### Requirement: Admin actions
 On an account other than their own, an administrator SHALL be able to:
@@ -91,7 +143,7 @@ A limit override set by an administrator SHALL replace that one limit of the use
 - **THEN** the user can star up to 2000 posts while keeping the free plan's other limits
 
 ### Requirement: Audit log
-Every admin action SHALL be recorded with the time, the administrator's name and email, the target account's ID, name and email at that time, the action, the reason or the old and new values, and the admin's IP. The console SHALL show the log newest first. Entries SHALL be kept when the target or the admin account is deleted, and SHALL NOT be editable or deletable through the application.
+Every admin action SHALL be recorded with the time, the administrator's name and email, the target account's ID, name and email at that time, the action, the reason or the old and new values, and the admin's IP. An action with no target account SHALL record empty target fields. The console SHALL show the log newest first. Entries SHALL be kept when the target or the admin account is deleted, and SHALL NOT be editable or deletable through the application.
 
 #### Scenario: Recorded suspension
 - **WHEN** admin `ops@example.com` suspends `spam@example.net` with reason "Bulk sign-ups"
@@ -100,6 +152,25 @@ Every admin action SHALL be recorded with the time, the administrator's name and
 #### Scenario: After deletion
 - **WHEN** an admin deletes an account
 - **THEN** the log keeps the deletion entry with the deleted account's name and email
+
+#### Scenario: No target account
+- **WHEN** an admin marks sign-ins as removed at the identity provider
+- **THEN** the log shows one entry per marking with the time, the admin, `sign_in_removed` and empty target fields
+
+### Requirement: Sign-ins to remove tab
+While OIDC is configured, the console SHALL have a `Sign-ins` tab listing the pending cleanup entries oldest first with their name, email, provider user ID, last sign-in and deletion time, and the number of entries. It SHALL offer the list as a CSV download, and marking one entry or every listed entry as removed. Without OIDC the tab SHALL be absent and its endpoints SHALL answer 404.
+
+#### Scenario: Configured
+- **WHEN** OIDC is configured and two entries are pending
+- **THEN** the tab lists both oldest first and shows that there are two, and the CSV contains both
+
+#### Scenario: Nothing pending
+- **WHEN** OIDC is configured and no entry is pending
+- **THEN** the tab is shown and says there is nothing to remove
+
+#### Scenario: Not configured
+- **WHEN** OIDC is not configured
+- **THEN** the console has no `Sign-ins` tab and its endpoints answer 404
 
 ### Requirement: Backups page when backups are configured
 When backups are configured, the console SHALL have a `Backups` tab with the newest 50 backup, verification and restore runs (kind, status, start, duration, size, backup name, error) and the stored backups (name, size, creation time), newest first. When the storage can't be reached, the tab SHALL show the storage error instead of the stored backups and still list the runs. It SHALL NOT show the passphrase or the storage credentials.
