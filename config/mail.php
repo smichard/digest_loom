@@ -118,7 +118,8 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        // An empty value counts as unset, as in mail.configured: an empty From would make every send fail
+        'address' => env('MAIL_FROM_ADDRESS') ?: 'hello@example.com',
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Digest Loom')),
     ],
 

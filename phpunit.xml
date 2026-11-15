@@ -16,12 +16,16 @@
         <ini name="memory_limit" value="512M"/>
         <env name="APP_NAME" value="RSS"/>
         <env name="APP_ENV" value="testing"/>
+        <!-- Public pages and feeds build absolute links on APP_URL, which must not come from a local .env -->
+        <env name="APP_URL" value="http://localhost"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="CACHE_DRIVER" value="array"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="MAIL_MAILER" value="array"/>
+        <!-- Mail stays off in tests, whatever a local .env says; tests that need it set mail.configured -->
+        <env name="MAIL_FROM_ADDRESS" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
