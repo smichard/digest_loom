@@ -6,6 +6,7 @@ use App\Auth\Admins;
 use App\Auth\LoginMethods;
 use App\Auth\OidcClient;
 use App\Auth\OidcException;
+use App\Models\SignInCleanup;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -58,13 +59,17 @@ class OidcController extends Controller
         }
 
         // Created on the first admitted login; name, email and its verification follow the provider on every login
+        $authSubject = $claims['iss'] . '|' . $claims['sub'];
         $user = User::query()->firstOrNew([
             'auth_provider' => User::OIDC,
-            'auth_subject' => $claims['iss'] . '|' . $claims['sub'],
+            'auth_subject' => $authSubject,
         ]);
         if ($user->isSuspended()) {
             return $this->refuse(User::SUSPENDED_MESSAGE);
         }
+        // The identity is back, so it must not stay on the operator's list of seats to remove
+        SignInCleanup::query()->where('auth_subject', $authSubject)->delete();
+
         $email = $this->stringClaim($claims, 'email');
         $user->fill([
             'name' => $this->stringClaim($claims, 'name') ?? $this->stringClaim($claims, 'preferred_username') ?? $email ?? $claims['sub'],

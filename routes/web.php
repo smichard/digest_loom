@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountEmailController;
 use App\Http\Controllers\AdminBackupController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminSignInController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\DigestUnsubscribeController;
@@ -169,6 +170,9 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             // 404 unless backups are configured
             Route::get('/backups', [AdminBackupController::class, 'show']);
             Route::get('/backups/stored', [AdminBackupController::class, 'stored']);
+            // 404 unless OIDC is configured
+            Route::get('/sign-ins', [AdminSignInController::class, 'index']);
+            Route::get('/sign-ins/export', [AdminSignInController::class, 'export']);
         });
         Route::middleware('throttle:write')->group(function () {
             Route::post('/users/{user}/suspend', [AdminController::class, 'suspend'])->whereNumber('user');
@@ -180,6 +184,8 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             Route::delete('/users/{user}/limits/{limit}', [AdminController::class, 'clearLimit'])->whereNumber('user')->whereIn('limit', array_keys(User::LIMIT_OVERRIDES));
             Route::delete('/users/{user}', [AdminController::class, 'destroy'])->whereNumber('user');
             Route::post('/backups', [AdminBackupController::class, 'store']);
+            Route::delete('/sign-ins', [AdminSignInController::class, 'destroyAll']);
+            Route::delete('/sign-ins/{cleanup}', [AdminSignInController::class, 'destroy'])->whereNumber('cleanup');
         });
     });
 });

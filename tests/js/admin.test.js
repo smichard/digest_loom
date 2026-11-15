@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test, vi} from 'vitest';
-import {accountAction, accountStatus, auditDetails, consoleHref, dateText, durationText, limitText, loadStoredBackups, sizeText} from '../../resources/js/admin.js';
+import {accountAction, accountStatus, auditDetails, consoleHref, dateText, durationText, limitText, loadStoredBackups, markSignInsRemoved, signInCountText, sizeText, waitingText} from '../../resources/js/admin.js';
 
 describe('accountStatus', () => {
     test('suspended wins over admin', () => {
@@ -71,6 +71,54 @@ describe('accountAction', () => {
 
         expect(await accountAction('DELETE', 1, '', {confirm: 'admin'}))
             .toEqual({ok: false, account: null, error: "You can't suspend or delete your own account here."});
+    });
+});
+
+describe('sign-in cleanup', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    test('waiting time', () => {
+        const now = Date.parse('2026-11-15T12:00:00Z');
+        expect(waitingText('2026-11-15T07:00:00Z', now)).toBe('today');
+        expect(waitingText('2026-11-14T11:00:00Z', now)).toBe('1 day');
+        expect(waitingText('2026-11-10T09:00:00Z', now)).toBe('5 days');
+        expect(waitingText(null, now)).toBe('');
+    });
+
+    test('the count line', () => {
+        expect(signInCountText(0)).toBe('Nothing to remove.');
+        expect(signInCountText(1)).toBe('1 identity to remove.');
+        expect(signInCountText(3)).toBe('3 identities to remove.');
+    });
+
+    test('marking all sends one request and returns what remains', async () => {
+        vi.stubGlobal('document', {cookie: ''});
+        const fetch = vi.fn(async () => ({ok: true, status: 200, json: async () => ({remaining: 0})}));
+        vi.stubGlobal('fetch', fetch);
+
+        expect(await markSignInsRemoved()).toEqual({ok: true, remaining: 0, error: ''});
+        const [path, options] = fetch.mock.calls[0];
+        expect(path).toBe('admin/sign-ins');
+        expect(options.method).toBe('DELETE');
+    });
+
+    test('marking one names the entry', async () => {
+        vi.stubGlobal('document', {cookie: ''});
+        const fetch = vi.fn(async () => ({ok: true, status: 200, json: async () => ({remaining: 2})}));
+        vi.stubGlobal('fetch', fetch);
+
+        expect(await markSignInsRemoved(5)).toEqual({ok: true, remaining: 2, error: ''});
+        expect(fetch.mock.calls[0][0]).toBe('admin/sign-ins/5');
+    });
+
+    test('a refusal returns the first reason and no count', async () => {
+        vi.stubGlobal('document', {cookie: ''});
+        const body = {message: 'x', errors: {sign_in: ['This identity still has an account.']}};
+        vi.stubGlobal('fetch', vi.fn(async () => ({ok: false, status: 404, json: async () => body})));
+
+        expect(await markSignInsRemoved(5)).toEqual({ok: false, remaining: null, error: 'This identity still has an account.'});
     });
 });
 

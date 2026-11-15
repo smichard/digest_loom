@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\SignInCleanup;
 use App\Models\User;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -138,6 +139,35 @@ final class OidcLoginTest extends TestCase
         $user = User::query()->sole();
         $this->assertEquals([User::OIDC, self::ISSUER . '|user-1', 'Alice Reader', 'alice@example.com'], [$user->auth_provider, $user->auth_subject, $user->name, $user->email]);
         Http::assertSent(fn (Request $request) => $request->url() === self::ISSUER . '/token' && $request['code_verifier'] !== null && $request['code'] === 'the-code');
+    }
+
+    public function test_a_returning_sign_in_clears_the_cleanup_entry(): void
+    {
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+        $alice = User::query()->sole();
+        $this->deleteJson('/settings/account', ['confirm' => $alice->name])->assertOk();
+        $this->assertSame(1, SignInCleanup::query()->count());
+
+        Auth::forgetGuards();
+        $this->flushSession();
+        $this->signInThroughProvider()->assertRedirect(url('/'));
+
+        $this->assertSame(0, SignInCleanup::query()->count());
+        $this->assertSame(1, User::query()->count());
+    }
+
+    public function test_a_refused_sign_in_keeps_the_cleanup_entry(): void
+    {
+        SignInCleanup::query()->create([
+            'auth_subject' => self::ISSUER . '|user-1',
+            'provider_user_id' => 'user-1',
+        ]);
+
+        $this->signInThroughProvider(['groups' => ['other']])
+            ->assertRedirect(url('login'))
+            ->assertSessionHas('login_error');
+
+        $this->assertSame(1, SignInCleanup::query()->count());
     }
 
     public function test_email_verified_by_the_provider_is_stored_as_verified(): void

@@ -31,6 +31,7 @@ class AdminAuditEntry extends Model
     public const string LIMIT_CLEARED = 'limit_cleared';
     public const string DELETED = 'deleted';
     public const string BACKUP_REQUESTED = 'backup_requested';
+    public const string SIGN_IN_REMOVED = 'sign_in_removed';
 
     protected $table = 'admin_audit_log';
 

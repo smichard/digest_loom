@@ -176,6 +176,8 @@
                 <Pager :page="audit.page" :last-page="audit.last_page" :href="page => consoleHref('audit', {page})" />
             </div>
 
+            <SignIns v-if="tab === 'sign-ins' && signIns" :sign-ins="signIns" />
+
             <div v-if="tab === 'backups' && backupState" class="pb-8 space-y-8">
                 <div>
                     <div class="flex flex-wrap items-center gap-4">
@@ -250,6 +252,7 @@
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "../Parts/InlineConfirm.vue";
     import Pager from "../Parts/Pager.vue";
+    import SignIns from "../Parts/SignIns.vue";
     import {requestJson} from "../http";
     import {pollUntil} from "../plan";
     import {accountAction, accountStatus, auditDetails, BACKUP_REQUESTED, consoleHref, dateText, durationText, limitText, LIMITS, loadStoredBackups, RESTORE_DRILL_URL, SIGN_IN_METHODS, sizeText} from "../admin";
@@ -269,15 +272,19 @@
     }
 
     export default {
-        components: {InlineConfirm, Pager, AppShell, SubNav},
+        components: {InlineConfirm, Pager, SignIns, AppShell, SubNav},
         props: {
             tab: String,
             billing: Boolean,
             // Whether backups are configured, which shows the Backups tab
             backups: Boolean,
+            // Whether OIDC is configured, which shows the Sign-ins tab
+            oidc: Boolean,
             search: {type: String, default: ''},
             accounts: {type: Object, default: null},
             audit: {type: Object, default: null},
+            // The Sign-ins tab: the pending cleanup entries
+            signIns: {type: Object, default: null},
             // The Backups tab: the newest runs and whether a backup is requested or running
             backupState: {type: Object, default: null},
         },
@@ -303,6 +310,7 @@
                 return [
                     {tab: 'accounts', label: 'Accounts', href: consoleHref('accounts')},
                     {tab: 'audit', label: 'Audit log', href: consoleHref('audit')},
+                    ...(this.oidc ? [{tab: 'sign-ins', label: 'Sign-ins', href: consoleHref('sign-ins')}] : []),
                     ...(this.backups ? [{tab: 'backups', label: 'Backups', href: consoleHref('backups')}] : []),
                 ];
             },

@@ -7,6 +7,9 @@ import {NOT_SAVED, requestJson} from './http.js';
 export const BACKUP_REQUESTED = 'The backup will start within a minute.';
 export const RESTORE_DRILL_URL = 'https://github.com/smichard/rss-reader#restore-drill';
 
+/** The Sign-ins tab's CSV, through the page's <base> like the other console paths */
+export const SIGN_INS_EXPORT = 'admin/sign-ins/export';
+
 export const SIGN_IN_METHODS = {local: 'Local', oidc: 'OIDC', email: 'Email link'};
 
 /** The limits an admin can override, in display order */
@@ -104,6 +107,40 @@ export function durationText(start, end) {
     }
     const seconds = Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 1000));
     return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
+/** "3 days" since an ISO time, for how long a cleanup entry has waited; "today" or "1 day" at the start. */
+export function waitingText(iso, now = Date.now()) {
+    if (!iso) {
+        return '';
+    }
+    const days = Math.max(0, Math.floor((now - Date.parse(iso)) / 86400000));
+    if (days === 0) {
+        return 'today';
+    }
+    return days === 1 ? '1 day' : `${days} days`;
+}
+
+/** The Sign-ins tab's count line: nothing to remove, or how many identities are waiting. */
+export function signInCountText(total) {
+    if (total === 0) {
+        return 'Nothing to remove.';
+    }
+    return total === 1 ? '1 identity to remove.' : `${total} identities to remove.`;
+}
+
+/**
+ * Mark one entry, or every listed one without an ID, as removed at the provider.
+ * Resolves to {ok, remaining, error}: how many entries are left, or the first reason the server gave.
+ * @param {Number|null} id
+ */
+export async function markSignInsRemoved(id = null) {
+    const result = await requestJson('DELETE', id === null ? 'admin/sign-ins' : `admin/sign-ins/${id}`, {});
+    if (result.ok) {
+        return {ok: true, remaining: result.data?.remaining ?? 0, error: ''};
+    }
+    const errors = Object.values(result.data?.errors || {});
+    return {ok: false, remaining: null, error: errors[0]?.[0] || result.data?.message || NOT_SAVED};
 }
 
 /**

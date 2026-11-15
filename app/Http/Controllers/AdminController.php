@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Auth\AccountDeleter;
+use App\Auth\OidcClient;
 use App\Backups\Backups;
 use App\Billing\Billing;
 use App\Billing\BillingException;
 use App\Billing\Entitlements;
 use App\Models\AdminAuditEntry;
+use App\Models\SignInCleanup;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,6 +100,8 @@ class AdminController extends Controller
             // Without billing the plan column and the complimentary plan action are hidden
             'billing' => Billing::active(),
             'backups' => Backups::configured(),
+            // Without OIDC the Sign-ins tab and its endpoints are hidden
+            'oidc' => OidcClient::isConfigured(),
             ...$props,
         ]);
     }
@@ -216,7 +220,7 @@ class AdminController extends Controller
         }
 
         try {
-            $deleter->delete($user, fn () => AdminAuditEntry::record($admin, $user, AdminAuditEntry::DELETED, [], $request->ip()));
+            $deleter->delete($user, fn () => AdminAuditEntry::record($admin, $user, AdminAuditEntry::DELETED, [], $request->ip()), SignInCleanup::BY_ADMIN);
         } catch (BillingException $exception) {
             Log::warning('Account not deleted by admin: its subscription could not be cancelled', ['user_id' => $user->id, 'error' => $exception->getMessage()]);
             throw ValidationException::withMessages(['subscription' => AccountController::CANCEL_FAILED]);
