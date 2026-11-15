@@ -20,7 +20,7 @@ Digests SHALL be available only when `DIGEST_ENABLED=true` and transactional ema
 When digests are available, the settings page SHALL offer a `Digest` menu with a table of the user's digests, one row each, and an "Add digest" button below it. A row SHALL have:
 
 - a name
-- "daily" or "weekly", with a weekday for weekly
+- a frequency of "daily", "weekdays" or "weekly", listed in that order, with a weekday for weekly
 - the delivery hour (00:00 to 23:00)
 - the tags whose feeds it lists, chosen from the tags of the user's feeds and shown as removable chips, or no tag for all feeds on the home page; the choice SHALL be made in a dropdown that opens over the page without moving the table rows, lets the user tick several tags while it stays open, and closes on a click outside it or on `Escape`
 - "AI summary", which is off for a new row and can be switched on only when the user's AI provider is set up
@@ -32,6 +32,10 @@ All rows SHALL be edited in place and saved together with one Save. A hint near 
 #### Scenario: Weekly on Monday
 - **WHEN** a user in `Europe/Berlin` saves a weekly digest, Monday, 07:00
 - **THEN** that digest is next due on the next Monday at 07:00 Berlin time
+
+#### Scenario: Weekdays
+- **WHEN** a user saves a weekdays digest at 07:00
+- **THEN** the row shows "Weekdays" and no weekday select, and the digest is next due on the next Monday to Friday at 07:00 in the account time zone
 
 #### Scenario: AI not set up
 - **WHEN** a user without an AI provider opens the Digest menu
@@ -66,7 +70,7 @@ All rows SHALL be edited in place and saved together with one Save. A hint near 
 - **THEN** it closes, and after `Escape` the `Choose tags` button has the focus
 
 ### Requirement: Digests are delivered on schedule, once per period
-Each digest SHALL be due on its own schedule, in the account time zone, and SHALL be sent within 15 minutes after its due time. Each digest SHALL be sent at most once per period, even if the scheduler or queue runs twice or restarts.
+Each digest SHALL be due on its own schedule, in the account time zone, and SHALL be sent within 15 minutes after its due time. Each digest SHALL be sent at most once per period, even if the scheduler or queue runs twice or restarts. A weekdays digest SHALL be due Monday to Friday only, at its hour, and SHALL have no due time on Saturday or Sunday.
 
 #### Scenario: Due time
 - **WHEN** a daily digest is due at 07:00 and the scheduler runs at 07:00 and 07:15
@@ -79,6 +83,14 @@ Each digest SHALL be due on its own schedule, in the account time zone, and SHAL
 #### Scenario: Two digests
 - **WHEN** a user has a daily digest at 07:00 and a weekly digest on Saturday at 09:00
 - **THEN** each is sent at its own time, and on a Saturday the user gets both, as separate emails
+
+#### Scenario: Weekdays rhythm
+- **WHEN** a weekdays digest is due at 07:00 and the scheduler runs from Friday to Monday
+- **THEN** it is sent on Friday and on Monday, and not on Saturday or Sunday
+
+#### Scenario: Weekdays saved on a weekend
+- **WHEN** a user saves a weekdays digest on a Saturday
+- **THEN** nothing is sent for the Friday that passed, and the first digest is the next Monday
 
 #### Scenario: Time zone changed
 - **WHEN** a user changes the account time zone, and a due time of a digest lies between the old and the new local time
@@ -106,6 +118,10 @@ A digest SHALL list up to 30 posts first seen since the previous send of that di
 #### Scenario: Digests do not share a period
 - **WHEN** a user has two digests and one of them was sent a day ago
 - **THEN** the other digest's posts are counted from its own previous send, not from that one
+
+#### Scenario: Monday covers the weekend
+- **WHEN** a weekdays digest is sent on Monday and posts arrived on Saturday and Sunday
+- **THEN** the Monday digest lists those posts, counted from Friday's due time
 
 ### Requirement: No empty digests
 When no post qualifies for a period, no email SHALL be sent, and the next digest SHALL cover the posts since the last digest that was sent.

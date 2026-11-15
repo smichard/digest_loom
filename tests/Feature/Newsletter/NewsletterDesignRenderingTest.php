@@ -180,9 +180,11 @@ final class NewsletterDesignRenderingTest extends TestCase
 
         ['html' => $html] = $this->render();
 
-        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;<br />' . "\n" . 'line two', $html);
+        // The raw HTML is an escaped block, and the line after it a paragraph
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        $this->assertStringContainsString('<p style="margin: 0 0 12px;">line two</p>', $html);
         $this->assertStringContainsString('&lt;b&gt;bye&lt;/b&gt;&lt;!--unsubscribe--&gt;', $html);
-        $this->assertStringContainsString('&lt;a href=&quot;javascript:x&quot;&gt;f&lt;/a&gt;', $html);
+        $this->assertStringContainsString('&lt;a href="javascript:x"&gt;f&lt;/a&gt;', $html);
         $this->assertSame(1, substr_count($html, '<!--unsubscribe-->'));
         $this->assertStringNotContainsString('<script', $html);
     }

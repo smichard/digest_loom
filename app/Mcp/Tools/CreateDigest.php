@@ -39,7 +39,7 @@ class CreateDigest extends ReaderTool
                 'tags.*' => ['string', 'max:100'],
                 'ai_summary' => ['nullable', 'boolean'],
             ], [
-                'frequency.in' => 'The accepted frequencies are ' . implode(' and ', AppSettings::DIGEST_FREQUENCIES) . '.',
+                'frequency.in' => 'The accepted frequencies are ' . implode(', ', AppSettings::DIGEST_FREQUENCIES) . '.',
                 'weekday.between' => 'The weekday is a number from 1 (Monday) to 7 (Sunday).',
                 'hour.between' => 'The hour is a number from 0 to 23.',
             ]);
@@ -103,7 +103,7 @@ class CreateDigest extends ReaderTool
     {
         return [
             'name' => $schema->string()->min(1)->max(50)->required()->description('A name that no other digest of the user has, 1 to 50 characters.'),
-            'frequency' => $schema->string()->enum(AppSettings::DIGEST_FREQUENCIES)->description('daily or weekly. Default daily.'),
+            'frequency' => $schema->string()->enum(AppSettings::DIGEST_FREQUENCIES)->description('daily, weekdays or weekly. Default daily.'),
             'weekday' => $schema->integer()->min(1)->max(7)->description('For weekly digests: 1 = Monday to 7 = Sunday.'),
             'hour' => $schema->integer()->min(0)->max(23)->required()->description('Hour of the day to send at, 0 to 23, in the account time zone.'),
             'tags' => $schema->array()->items($schema->string())->description('Only the feeds with any of these tags (see list_tags). Without tags the digest lists the feeds shown on the home page.'),

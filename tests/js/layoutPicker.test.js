@@ -39,6 +39,17 @@ describe('layout picker', () => {
         wrapper.unmount();
     });
 
+    test('the options keep their size and wrap instead of shrinking', () => {
+        const wrapper = picker({options: [...options, {key: 'grid', name: 'Grid', icon: 'four-column'}]});
+        const row = wrapper.find('fieldset > div');
+
+        expect(row.classes()).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'gap-3']));
+        expect(row.classes()).not.toContain('grid-cols-3');
+        expect(row.classes()).not.toContain('max-w-md');
+        expect(wrapper.findAll('label').every(label => label.classes().includes('w-32') && label.classes().includes('shrink-0'))).toBe(true);
+        wrapper.unmount();
+    });
+
     test('choosing an option emits its key', async () => {
         const wrapper = picker();
 

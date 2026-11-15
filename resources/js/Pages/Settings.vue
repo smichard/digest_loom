@@ -290,6 +290,7 @@
                                     <div class="flex flex-wrap gap-2">
                                         <select v-model="row.frequency" aria-label="Frequency" class="ui-input">
                                             <option value="daily">Daily</option>
+                                            <option value="weekdays">Weekdays</option>
                                             <option value="weekly">Weekly</option>
                                         </select>
                                         <select v-if="row.frequency === 'weekly'" v-model.number="row.weekday" aria-label="Weekday" class="ui-input">

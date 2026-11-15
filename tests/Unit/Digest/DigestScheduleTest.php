@@ -88,6 +88,46 @@ final class DigestScheduleTest extends TestCase
         $this->assertDue('2026-11-07 06:00', DigestSchedule::latestDue('weekly', 6, 7, self::BERLIN, self::utc('2026-11-13 12:00')));
     }
 
+    public function test_weekdays_on_a_working_day(): void
+    {
+        // 2026-11-11 is a Wednesday
+        $this->assertDue('2026-11-11 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-11-11 06:14')));
+        // Before the hour it is yesterday's, here Tuesday the 10th
+        $this->assertDue('2026-11-10 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-11-11 05:59')));
+    }
+
+    public function test_weekdays_skip_the_weekend(): void
+    {
+        // Friday is the 13th, Saturday the 14th and Sunday the 15th
+        $this->assertDue('2026-11-13 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-11-13 06:00')));
+        $this->assertDue('2026-11-13 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-11-14 12:00')));
+        $this->assertDue('2026-11-13 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-11-15 23:00')));
+    }
+
+    public function test_weekdays_monday_before_the_hour_give_friday(): void
+    {
+        // 2026-11-09 is a Monday
+        $this->assertDue('2026-11-06 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-11-09 05:59')));
+        $this->assertDue('2026-11-09 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-11-09 06:00')));
+    }
+
+    public function test_weekdays_across_daylight_saving(): void
+    {
+        // 2026-10-25 is a Sunday: from that Monday, 07:00 Berlin is 06:00 UTC again
+        $this->assertDue('2026-10-23 05:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-10-25 12:00')));
+        $this->assertDue('2026-10-26 06:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2026-10-26 06:00')));
+        // 2027-03-28 is a Sunday too: 07:00 Berlin is 05:00 UTC the Monday after
+        $this->assertDue('2027-03-29 05:00', DigestSchedule::latestDue('weekdays', 1, 7, self::BERLIN, self::utc('2027-03-29 05:00')));
+    }
+
+    public function test_weekdays_previous_period_follows_the_working_week(): void
+    {
+        // Monday's period starts where Friday's ended
+        $this->assertDue('2026-11-06 06:00', DigestSchedule::previous('weekdays', 7, self::BERLIN, self::utc('2026-11-09 06:00')));
+        $this->assertDue('2026-11-09 06:00', DigestSchedule::previous('weekdays', 7, self::BERLIN, self::utc('2026-11-10 06:00')));
+        $this->assertDue('2026-11-10 06:00', DigestSchedule::previous('weekdays', 7, self::BERLIN, self::utc('2026-11-11 06:00')));
+    }
+
     public function test_the_local_date_decides_the_day(): void
     {
         // 23:30 UTC on Sunday is already Monday 08:30 in Tokyo

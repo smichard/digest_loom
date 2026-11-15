@@ -3,6 +3,7 @@
 namespace App\Newsletter;
 
 use App\Config\PublicStorage;
+use App\Markdown;
 use App\Http\Controllers\NewsletterArchiveController;
 use App\Mail\MailUrl;
 use App\Models\NewsletterEdition;
@@ -80,18 +81,24 @@ class NewsletterRenderer
             'url' => preg_match('#^https?://#i', (string) $item['url']) ? $item['url'] : null,
         ], $snapshot['items']);
         $image = is_array($design['image']) && preg_match('#^https?://#i', (string) ($design['image']['src'] ?? '')) ? $design['image'] : null;
+        // A colour that isn't #rrggbb never reaches a style attribute
+        $accent = preg_match('/^#[0-9a-f]{6}$/i', (string) $design['accent']) ? $design['accent'] : NewsletterDesign::DEFAULT['accent'];
         $data = [
             'subject' => $edition->subject,
             'title' => (string) $design['title'],
-            // A colour that isn't #rrggbb never reaches a style attribute
-            'accent' => preg_match('/^#[0-9a-f]{6}$/i', (string) $design['accent']) ? $design['accent'] : NewsletterDesign::DEFAULT['accent'],
+            'accent' => $accent,
             'layout' => in_array($design['template'], NewsletterDesign::TEMPLATES, true) ? $design['template'] : NewsletterDesign::LIST,
             'image' => $image,
+            // The text part keeps the source, the HTML part the rendered Markdown
             'paragraphs' => self::paragraphs($edition->free_text),
+            'bodyHtml' => Markdown::mail($edition->free_text, $accent),
             'author' => $snapshot['author'] ?? null,
             'tagline' => self::paragraphs((string) $design['tagline']),
+            'taglineHtml' => Markdown::mail((string) $design['tagline'], $accent),
             'closing' => self::paragraphs((string) $design['closing']),
+            'closingHtml' => Markdown::mail((string) $design['closing'], $accent),
             'footer' => self::paragraphs((string) $design['footer']),
+            'footerHtml' => Markdown::mail((string) $design['footer'], $accent),
             'items' => $items,
             'unsubscribeUrl' => self::UNSUBSCRIBE,
             'date' => now()->format('F j, Y'),

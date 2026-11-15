@@ -74,6 +74,15 @@ final class DigestSettingsTest extends TestCase
         $this->assertNotNull($first->schedule_saved_at);
     }
 
+    public function test_a_weekdays_digest_is_saved_without_a_weekday(): void
+    {
+        $this->saveDigests([$this->row(['frequency' => 'weekdays', 'weekday' => 4, 'hour' => 8])])->assertNoContent();
+
+        $digest = $this->user->digests()->sole();
+        // The weekday select is hidden for weekdays, so the default is stored
+        $this->assertSame(['weekdays', 1, 8], [$digest->frequency, $digest->weekday, $digest->hour]);
+    }
+
     public function test_zero_rows_are_allowed_and_delete_everything(): void
     {
         $this->digest();

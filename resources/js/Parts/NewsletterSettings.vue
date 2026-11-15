@@ -19,7 +19,8 @@
                 </div>
                 <label class="block">
                     <span class="block font-bold mb-1 ">Description <span class="font-normal text-sm text-muted ">(optional, shown on your public page and in link previews)</span></span>
-                    <textarea v-model="profileForm.introduction" rows="4" maxlength="1000" aria-describedby="newsletter-description-count" class="ui-input w-full text-sm"></textarea>
+                    <MarkdownField id="newsletter-description" v-model="profileForm.introduction" field="description" label="Description"
+                                   :rows="4" :maxlength="1000" describedby="newsletter-description-count"/>
                     <span id="newsletter-description-count" class="block text-sm" :class="counter.over ? 'text-danger ' : 'text-muted '">{{ counter.label }}</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">
@@ -127,10 +128,11 @@
     import {router} from "@inertiajs/vue3";
     import NewsletterDesign from "./NewsletterDesign.vue";
     import {requestForm, requestJson} from "../http";
+    import MarkdownField from "./MarkdownField.vue";
     import {RECIPIENT_STATUS, copyText, descriptionCounter, newsletterAddresses, newsletterUrlName, recipientOrigin, sortedResults} from "../newsletter";
 
     export default {
-        components: {NewsletterDesign},
+        components: {MarkdownField, NewsletterDesign},
         props: {
             // The Newsletter menu's values: the name and archive, the design, recipients and the limits
             menu: Object,

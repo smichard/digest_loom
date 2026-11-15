@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Billing\Entitlements;
 use App\Mail\MailUrl;
+use App\Markdown;
 use App\Models\Newsletter;
 use App\Models\NewsletterEdition;
 use App\Newsletter\NewsletterHeaderImage;
@@ -127,8 +128,8 @@ class NewsletterArchiveController extends Controller
 
         return response()->view('newsletter.archive', [
             ...$this->layout($newsletter),
-            'meta' => $this->meta($newsletter, $newsletter->name, $newsletter->introduction, $overview . ($page > 1 ? '?page=' . $page : ''), 'website'),
-            'introduction' => self::paragraphs($newsletter->introduction),
+            'meta' => $this->meta($newsletter, $newsletter->name, Markdown::plain($newsletter->introduction), $overview . ($page > 1 ? '?page=' . $page : ''), 'website'),
+            'introduction' => Markdown::web($newsletter->introduction),
             'author' => NewsletterProfile::author($newsletter->user),
             'editions' => $editions->getCollection()->map(fn (NewsletterEdition $edition) => [
                 'number' => $edition->number,
@@ -262,16 +263,5 @@ class NewsletterArchiveController extends Controller
     protected function canonical(Newsletter $newsletter, ?int $number = null): RedirectResponse
     {
         return redirect()->to(self::url($newsletter, $number), 301)->header('Cache-Control', self::CACHE);
-    }
-
-    /**
-     * The introduction's paragraphs, split on blank lines like the edition's free text.
-     * @return string[]
-     */
-    protected static function paragraphs(string $text): array
-    {
-        $parts = preg_split('/\R\s*\R/u', trim(str_replace("\r\n", "\n", $text))) ?: [];
-
-        return array_values(array_filter(array_map('trim', $parts), fn (string $part) => $part !== ''));
     }
 }

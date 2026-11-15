@@ -171,6 +171,32 @@ final class SendDigestsCommandTest extends TestCase
         $this->assertSame(['2026-11-16 06:00'], $this->periods($user));
     }
 
+    public function test_weekdays_digest_is_sent_monday_to_friday(): void
+    {
+        $user = $this->subscriber(['frequency' => 'weekdays'], '2026-11-01 12:00');
+
+        // 2026-11-06 is a Friday, the 7th a Saturday, the 8th a Sunday and the 9th a Monday
+        $this->runAt('2026-11-06 06:00');
+        $this->runAt('2026-11-07 06:00');
+        $this->runAt('2026-11-08 06:00');
+        $this->runAt('2026-11-09 06:00');
+
+        $this->assertSame(['2026-11-06 06:00', '2026-11-09 06:00'], $this->periods($user));
+    }
+
+    public function test_weekdays_saved_on_a_weekend_starts_on_monday(): void
+    {
+        // Saved on Saturday 2026-11-14, so Friday's digest is not sent late
+        $user = $this->subscriber(['frequency' => 'weekdays'], '2026-11-14 10:00');
+
+        $this->runAt('2026-11-14 10:15');
+        $this->runAt('2026-11-15 12:00');
+        $this->assertSame([], $this->periods($user));
+
+        $this->runAt('2026-11-16 06:00');
+        $this->assertSame(['2026-11-16 06:00'], $this->periods($user));
+    }
+
     public function test_turned_on_after_todays_hour_starts_tomorrow(): void
     {
         $user = $this->subscriber(savedAt: '2026-11-09 09:00');

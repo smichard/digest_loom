@@ -53,11 +53,11 @@
     @include('newsletter.partials.theme-toggle', ['class' => 'absolute right-4 top-4 bg-page'])
 </header>
 @else
-@include('newsletter.partials.header')
+@include('newsletter.partials.header', ['wide' => $wide ?? false])
 @endif
 <main class="mx-auto w-full {{ ($wide ?? false) ? '' : 'max-w-3xl ' }}flex-1 px-4 py-8">
 @yield('content')
 </main>
-@include('newsletter.partials.footer')
+@include('newsletter.partials.footer', ['wide' => $wide ?? false])
 </body>
 </html>

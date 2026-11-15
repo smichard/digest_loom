@@ -54,7 +54,8 @@ final class NewsletterTextEnhancerTest extends TestCase
             return true;
         });
         $this->assertStringContainsString('Keep the language', NewsletterTextEnhancer::SYSTEM_PROMPT);
-        $this->assertStringContainsString('Add no links', NewsletterTextEnhancer::SYSTEM_PROMPT);
+        $this->assertStringContainsString('Add no new links', NewsletterTextEnhancer::SYSTEM_PROMPT);
+        $this->assertStringContainsString('Keep the Markdown formatting', NewsletterTextEnhancer::SYSTEM_PROMPT);
         $this->assertStringContainsString('Never add facts', NewsletterTextEnhancer::SYSTEM_PROMPT);
         $this->assertStringContainsString('roughly as long', NewsletterTextEnhancer::SYSTEM_PROMPT);
     }

@@ -66,6 +66,18 @@ final class DigestToolsTest extends TestCase
         $this->assertSame(1, $user->digests()->where('name', 'Daily')->value('weekday'));
     }
 
+    public function test_a_weekdays_digest_is_created_and_listed(): void
+    {
+        $user = $this->proWithEmail();
+
+        $this->callTool($user, CreateDigest::class, ['name' => 'Working week', 'frequency' => 'weekdays', 'hour' => 8])
+            ->assertStructuredContentPaths(['digest.frequency' => 'weekdays', 'digest.weekday' => null]);
+
+        $this->callTool($user, ListDigests::class, [])
+            ->assertStructuredContentPath('digests.0.frequency', 'weekdays');
+        $this->assertSame(1, $user->digests()->sole()->weekday);
+    }
+
     public function test_starter_is_refused_with_the_plan_message(): void
     {
         $this->enableBilling();
@@ -138,7 +150,7 @@ final class DigestToolsTest extends TestCase
         $user = $this->proWithEmail();
 
         $this->callTool($user, CreateDigest::class, ['name' => 'Morning', 'hour' => 24])->assertHasErrors(['The hour is a number from 0 to 23.']);
-        $this->callTool($user, CreateDigest::class, ['name' => 'Morning', 'hour' => 7, 'frequency' => 'monthly'])->assertHasErrors(['The accepted frequencies are daily and weekly.']);
+        $this->callTool($user, CreateDigest::class, ['name' => 'Morning', 'hour' => 7, 'frequency' => 'monthly'])->assertHasErrors(['The accepted frequencies are daily, weekdays, weekly.']);
         $this->callTool($user, CreateDigest::class, ['name' => 'Morning', 'hour' => 7, 'frequency' => 'weekly', 'weekday' => 8])->assertHasErrors(['The weekday is a number from 1 (Monday) to 7 (Sunday).']);
         $this->callTool($user, CreateDigest::class, ['name' => '   ', 'hour' => 7])->assertHasErrors(['The name field is required.']);
         $this->callTool($user, CreateDigest::class, ['name' => str_repeat('a', 51), 'hour' => 7])->assertHasErrors();

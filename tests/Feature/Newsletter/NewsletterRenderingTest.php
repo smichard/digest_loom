@@ -168,7 +168,7 @@ final class NewsletterRenderingTest extends TestCase
 
         ['html' => $html] = $this->render();
 
-        $this->assertStringContainsString('Hi all<br />' . "\n" . 'line two</p>', $html);
+        $this->assertStringContainsString('Hi all<br>' . "\n" . 'line two</p>', $html);
         $this->assertStringContainsString('<p style="margin: 0 0 12px;">Second paragraph</p>', $html);
     }
 
@@ -187,11 +187,29 @@ final class NewsletterRenderingTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
         $this->assertStringContainsString('&lt;b&gt;T&lt;/b&gt;', $html);
         $this->assertStringContainsString('&lt;i&gt;title&lt;/i&gt;', $html);
-        $this->assertDoesNotMatchRegularExpression('/(href|src)="javascript:/i', $html);
-        $this->assertStringContainsString('&lt;a href=&quot;javascript:x&quot;&gt;f&lt;/a&gt;', $html);
+        // Raw HTML is escaped, so the quotes of its attributes stay literal text
+        $this->assertDoesNotMatchRegularExpression('/<(?:a|img)\b[^>]*(?:href|src)="javascript:/i', $html);
+        $this->assertStringContainsString('&lt;a href="javascript:x"&gt;f&lt;/a&gt;', $html);
         $this->assertMailSafe($html);
         // The text part shows the input as it was typed
         $this->assertStringContainsString('<script>alert(1)</script>', $text);
+    }
+
+    public function test_markdown_in_the_prose_fields(): void
+    {
+        $this->design($this->user, ['design_footer' => 'A **bold** footer']);
+        Newsletter::current($this->user)->update(['free_text' => "A **bold** word and a [link](https://example.com/a)\n\n- one\n- two"]);
+
+        ['html' => $html, 'text' => $text] = $this->render();
+
+        $this->assertStringContainsString('<strong style="font-weight: bold;">bold</strong>', $html);
+        $this->assertStringContainsString('<a style="color: #ff0000; text-decoration: underline;" href="https://example.com/a" target="_blank" rel="noopener noreferrer">link</a>', $html);
+        $this->assertStringContainsString('<ul style="margin: 0 0 12px; padding-left: 20px;">', $html);
+        $this->assertStringContainsString('<li style="margin: 0 0 4px;">one</li>', $html);
+        $this->assertStringContainsString('<strong style="font-weight: bold;">bold</strong> footer', $html);
+        // The text part keeps the source
+        $this->assertStringContainsString('A **bold** word and a [link](https://example.com/a)', $text);
+        $this->assertStringContainsString('A **bold** footer', $text);
     }
 
     public function test_plain_text_part(): void

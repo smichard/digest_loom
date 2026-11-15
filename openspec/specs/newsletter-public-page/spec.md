@@ -7,7 +7,7 @@ Lets a newsletter owner present the newsletter on its public page with a header 
 ## Requirements
 
 ### Requirement: The owner writes a short description
-The Newsletter settings menu SHALL have a multi-line description field, which is the newsletter's introduction, with a live character count against its limit of 1000 characters. It SHALL be plain text with its line breaks kept. A new save over the limit SHALL be refused with a message naming the limit. A longer text saved before this limit SHALL be kept and shown until it is edited. An empty description SHALL be left out of the page.
+The Newsletter settings menu SHALL have a multi-line description field, which is the newsletter's introduction, with a live character count against its limit of 1000 characters. It SHALL accept the Markdown subset of `markdown-text`. A new save over the limit SHALL be refused with a message naming the limit. A longer text saved before this limit SHALL be kept and shown until it is edited. An empty description SHALL be left out of the page.
 
 #### Scenario: Counter
 - **WHEN** the owner has typed 120 characters
@@ -28,6 +28,13 @@ The Newsletter settings menu SHALL have a multi-line description field, which is
 #### Scenario: Empty
 - **WHEN** the description is empty
 - **THEN** the public page shows no description block
+
+### Requirement: The description is rendered as Markdown
+The public page SHALL render the description in the web context, and its meta description SHALL be the text without the Markdown syntax.
+
+#### Scenario: Markdown
+- **WHEN** the description is `Notes on **the cloud**`
+- **THEN** the public page shows "the cloud" in bold, and the page's meta description says "Notes on the cloud"
 
 ### Requirement: The owner uploads a header image
 The Newsletter settings menu SHALL let the owner upload a header image in JPEG, PNG or WebP of at most 2 MB, showing the recommended size 1200×400 pixels, a preview, and `Replace` and `Remove` actions. Other types, larger files, files whose content is not the declared image type and images below 400 pixels wide SHALL be refused with a message. Only the newsletter's owner SHALL be able to change it.
@@ -170,6 +177,17 @@ Every public page, which is the newsletter overview, each edition, the sign-up p
 - **WHEN** the name and icons don't fit on one line
 - **THEN** the icons wrap as a group, each still at least 44 by 44 pixels
 
+### Requirement: The author icons sit close together
+When both icons are shown, the RSS icon SHALL sit closer to the LinkedIn icon, at about half the gap the two touch targets would otherwise leave.
+
+#### Scenario: Icons close together
+- **WHEN** the author block shows both the LinkedIn and the RSS icon
+- **THEN** the visible gap between the two marks is about half of what the two touch targets leave, and each icon is still separately clickable
+
+#### Scenario: RSS icon alone
+- **WHEN** the author block shows the RSS icon without a LinkedIn profile
+- **THEN** the icon keeps its place and is not pulled towards the name
+
 ### Requirement: The owner gives their name
 The Account menu SHALL have an optional text field "Your name" for accounts that have newsletters, directly below the email, of at most 60 characters. A longer name SHALL be refused with a message naming the limit. An empty field SHALL clear the name. The Newsletter settings menu SHALL NOT have this field.
 
@@ -190,19 +208,11 @@ The Account menu SHALL have an optional text field "Your name" for accounts that
 - **THEN** it shows no name, profile picture or LinkedIn field
 
 ### Requirement: The owner uploads a profile picture
-Below the name field, the Account menu SHALL let the owner upload a profile picture in JPEG, PNG or WebP of at most 2 MB, with a preview and `Replace` and `Remove` actions. The picture SHALL be at least 200 pixels wide and high, shown cropped to a square, and stored without its photo metadata. Other types, larger files, files whose content is not the declared image type and smaller images SHALL be refused with a message. Only the account's owner SHALL be able to change it. It SHALL NOT need a saved newsletter title.
+Below the name field, the Account menu SHALL let the owner upload a profile picture in JPEG, PNG or WebP of at most 2 MB, with a preview and `Replace` and `Remove` actions. The picture SHALL be shown cropped to a square and stored without its photo metadata. Only the account's owner SHALL be able to change it. It SHALL NOT need a saved newsletter title.
 
 #### Scenario: Upload
 - **WHEN** the owner uploads a 600×800 JPEG of 300 KB
 - **THEN** the menu shows a square preview and the public page shows the picture
-
-#### Scenario: Wrong type
-- **WHEN** the owner uploads a GIF or a text file named `x.jpg`
-- **THEN** it is refused with a message and the earlier picture stays
-
-#### Scenario: Too small
-- **WHEN** the owner uploads a 150×150 PNG
-- **THEN** it is refused with "The picture must be at least 200 pixels wide and high." and nothing changes
 
 #### Scenario: Remove
 - **WHEN** the owner presses `Remove`
@@ -211,6 +221,17 @@ Below the name field, the Account menu SHALL let the owner upload a profile pict
 #### Scenario: Before a title
 - **WHEN** the owner has not saved a newsletter title yet and uploads a picture in the Account menu
 - **THEN** the picture is saved and appears on the public page once the newsletter has one
+
+### Requirement: A profile picture must be a large enough image
+The picture SHALL be at least 200 pixels wide and high. Other types, larger files, files whose content is not the declared image type and smaller images SHALL be refused with a message.
+
+#### Scenario: Wrong type
+- **WHEN** the owner uploads a GIF or a text file named `x.jpg`
+- **THEN** it is refused with a message and the earlier picture stays
+
+#### Scenario: Too small
+- **WHEN** the owner uploads a 150×150 PNG
+- **THEN** it is refused with "The picture must be at least 200 pixels wide and high." and nothing changes
 
 ### Requirement: The owner gives a LinkedIn profile
 Below the profile picture, the Account menu SHALL have an optional field for a LinkedIn profile address. Only an `https://` address on `linkedin.com` or one of its subdomains, with a path starting `/in/`, SHALL be accepted, up to 200 characters; anything else SHALL be refused with "Enter your LinkedIn profile address, like https://www.linkedin.com/in/your-name." An empty field SHALL clear it.
