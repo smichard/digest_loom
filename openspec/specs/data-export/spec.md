@@ -48,7 +48,7 @@ The export SHALL contain a format version, the export time, and the following:
 - **THEN** the export lists both digests with their settings
 
 ### Requirement: Secrets stay out of the export
-The export SHALL NOT contain the AI API key, the feed token, or any session or sign-in token, and SHALL NOT include image files.
+The export SHALL NOT contain the AI API key or any session or sign-in token, and SHALL NOT include image files.
 
 #### Scenario: Saved API key
 - **WHEN** a user with a saved AI API key downloads their data

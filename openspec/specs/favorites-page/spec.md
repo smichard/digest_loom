@@ -6,11 +6,11 @@ Lets an account owner publish their starred articles on a public page that looks
 ## Requirements
 
 ### Requirement: The Favorites menu holds the page settings
-The settings page SHALL have a `Favorites` menu, directly below `Feeds`, for every account. It SHALL contain, top to bottom: the switch that publishes the page with the page's address, the layout choice, the switch that publishes the RSS feed with the feed's address, and the personal feed URL with a copy button and a "Regenerate feed URL" button. The two switches SHALL be usable independently of each other. Each public address SHALL be shown with a copy button while its switch is saved on, and the page's address SHALL also have an "Open page" link that opens the page in a new tab. The texts SHALL name the page as a web page and both feeds as RSS feeds for feed readers. On a plan without the page the switches and the layout choice SHALL be replaced by the upgrade note, and the personal feed URL SHALL stay.
+The settings page SHALL have a `Favorites` menu, directly below `Feeds`, for every account. It SHALL contain, top to bottom: the switch that publishes the page with the page's address, the layout choice, and the switch that publishes the RSS feed with the feed's address. The two switches SHALL be usable independently of each other. Each public address SHALL be shown with a copy button while its switch is saved on, and the page's address SHALL also have an "Open page" link that opens the page in a new tab. The texts SHALL name the page as a web page and the public feed as an RSS feed for feed readers. On a plan without the page the switches and the layout choice SHALL be replaced by the upgrade note.
 
 #### Scenario: Menu order
 - **WHEN** a Pro user opens `/settings/favorites`
-- **THEN** it shows the page switch, the three layouts, the feed switch and the personal feed URL, in this order
+- **THEN** it shows the page switch, the three layouts and the feed switch, in this order
 
 #### Scenario: Switches are independent
 - **WHEN** a Pro user with the page switch off opens the menu
@@ -30,11 +30,11 @@ The settings page SHALL have a `Favorites` menu, directly below `Feeds`, for eve
 
 #### Scenario: Labels
 - **WHEN** a Pro user opens the menu
-- **THEN** the page is described as a public web page, and the public and personal feeds are described as RSS feeds for feed readers
+- **THEN** the page is described as a public web page, and the public feed is described as an RSS feed for feed readers
 
 #### Scenario: Starter
 - **WHEN** a Starter user opens `/settings/favorites`
-- **THEN** it shows "The favorites page is part of Pro." with a link to the Plan menu, and the personal feed URL with its buttons
+- **THEN** it shows "The favorites page is part of Pro." with a link to the Plan menu and nothing else
 
 ### Requirement: The page is part of the paid plans
 The favorites page and its public feed SHALL be part of the Pro and Publisher plans and of installations without billing, and SHALL NOT be part of Starter. On a plan without it, requests to change the settings SHALL be refused with "The favorites page is part of Pro.", the page and the public feed SHALL answer 404, and the saved settings SHALL be kept and apply again after an upgrade.

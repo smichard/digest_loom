@@ -17,14 +17,14 @@ A suspended account SHALL be refused by every sign-in method (local, OIDC and em
 - **THEN** the response is the usual "Check your inbox" message and no link is sent
 
 ### Requirement: Suspension ends existing access
-When an account is suspended, its open sessions and remember cookies SHALL stop working on their next request. Its `/favorites` URL SHALL return 404, and no digest or other email except the account deletion notice SHALL be sent to it.
+When an account is suspended, its open sessions and remember cookies SHALL stop working on their next request. Its public favorites page and feed SHALL return 404, and no digest or other email except the account deletion notice SHALL be sent to it.
 
 #### Scenario: Open session
 - **WHEN** a user is browsing and an admin suspends them
 - **THEN** their next page request lands on the login page with "This account is suspended."
 
 #### Scenario: Starred feed
-- **WHEN** a feed reader requests a suspended account's `/favorites?token=…`
+- **WHEN** a feed reader requests a suspended account's public `/<id>/favorites.xml`
 - **THEN** it gets a 404
 
 ### Requirement: Suspension keeps the data
