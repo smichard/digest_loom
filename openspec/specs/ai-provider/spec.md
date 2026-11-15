@@ -39,10 +39,10 @@ The AI menu SHALL have an API key field. A saved key SHALL never be sent to the 
 - **THEN** no key is saved and the menu shows that no key is set
 
 ### Requirement: Instructions with a default
-The Social Media menu SHALL have an `Instructions` section with one tab per selected network, in alphabetical order. Each tab SHALL hold that network's instructions, which every generation of a text for that network uses as the system prompt. Until a network's instructions are saved, its tab SHALL show that network's default instructions, which are also used. Each tab SHALL offer a way to return to its default. Instructions of a deselected network SHALL be kept.
+The Social Networks menu SHALL have an `Instructions` section with one tab per selected network, in alphabetical order. Each tab SHALL hold that network's instructions, which every generation of a text for that network uses as the system prompt. Until a network's instructions are saved, its tab SHALL show that network's default instructions, which are also used. Each tab SHALL offer a way to return to its default. Instructions of a deselected network SHALL be kept.
 
 #### Scenario: One tab per selected network
-- **WHEN** LinkedIn and Threads are selected and a reader opens the Social Media menu
+- **WHEN** LinkedIn and Threads are selected and a reader opens the Social Networks menu
 - **THEN** the `Instructions` section shows the tabs `LinkedIn` and `Threads`, and ticking `Bluesky` adds a `Bluesky` tab without a reload
 
 #### Scenario: Default instructions
@@ -67,15 +67,15 @@ The Social Media menu SHALL have an `Instructions` section with one tab per sele
 - **THEN** no custom Threads instructions are saved, the Threads default is shown and used, and the other networks' instructions are unchanged
 
 #### Scenario: Existing custom prompt
-- **WHEN** a user saved custom instructions before this change and opens the Social Media menu
+- **WHEN** a user saved custom instructions before this change and opens the Social Networks menu
 - **THEN** the LinkedIn tab shows those instructions and they are used for LinkedIn texts
 
 ### Requirement: AI settings are saved on the server
-Saving the Social Media menu SHALL store the selected networks, the Mastodon instance and each network's instructions, and saving the AI menu SHALL store the provider, endpoint, model and key, in the application's persistent storage, so they apply on every device and survive a container restart. Invalid input SHALL be rejected with an error next to the field and nothing saved.
+Saving the Social Networks menu SHALL store the selected networks, the Mastodon instance and each network's instructions, and saving the AI menu SHALL store the provider, endpoint, model and key, in the application's persistent storage, so they apply on every device and survive a container restart. Invalid input SHALL be rejected with an error next to the field and nothing saved.
 
 #### Scenario: Restart
 - **WHEN** AI settings are saved and the container is recreated with the same storage volume
-- **THEN** the Social Media menu shows the same networks, Mastodon instance and instructions, and the AI menu shows the same provider, endpoint, model and that a key is saved
+- **THEN** the Social Networks menu shows the same networks, Mastodon instance and instructions, and the AI menu shows the same provider, endpoint, model and that a key is saved
 
 #### Scenario: Unknown provider
 - **WHEN** a save request names a provider other than the four offered
@@ -83,14 +83,14 @@ Saving the Social Media menu SHALL store the selected networks, the Mastodon ins
 
 #### Scenario: Saved values survive the move
 - **WHEN** a user saved a provider, model, key and networks before the AI menu existed, and the application is updated
-- **THEN** the AI menu shows that provider and model with "key saved", the Social Media menu shows those networks and instructions, and nothing is entered again
+- **THEN** the AI menu shows that provider and model with "key saved", the Social Networks menu shows those networks and instructions, and nothing is entered again
 
 #### Scenario: Saving one menu keeps the other's values
 - **WHEN** a user saves the AI menu with a new model
-- **THEN** the selected networks, the Mastodon instance and the instructions are unchanged, and the reverse holds when the Social Media menu is saved
+- **THEN** the selected networks, the Mastodon instance and the instructions are unchanged, and the reverse holds when the Social Networks menu is saved
 
 ### Requirement: The API key is bound to its endpoint
-The effective endpoint SHALL be the fixed URL for `OpenAI`, `Anthropic` and `OpenRouter`, and the entered endpoint without a trailing slash for `OpenAI compatible`. When a save of the Social Media menu changes the effective endpoint and carries no new API key, the saved key SHALL be removed. When the save carries a new key, the new key SHALL be saved. When the effective endpoint does not change, the saved key SHALL be kept as before.
+The effective endpoint SHALL be the fixed URL for `OpenAI`, `Anthropic` and `OpenRouter`, and the entered endpoint without a trailing slash for `OpenAI compatible`. When a save of the Social Networks menu changes the effective endpoint and carries no new API key, the saved key SHALL be removed. When the save carries a new key, the new key SHALL be saved. When the effective endpoint does not change, the saved key SHALL be kept as before.
 
 #### Scenario: Endpoint changed without a new key
 - **WHEN** a key is saved for `OpenAI` and a reader switches to `OpenAI compatible` with endpoint `https://evil.example/v1`, leaves the key field empty and saves
@@ -117,7 +117,7 @@ The effective endpoint SHALL be the fixed URL for `OpenAI`, `Anthropic` and `Ope
 - **THEN** the saved key is unchanged
 
 ### Requirement: The settings page warns before the key is removed
-When a key is saved, the key field is empty, "Remove saved key" is not ticked and the provider or endpoint in the form gives a different effective endpoint than the saved one, the Social Media menu SHALL show a note that saving removes the saved key unless a new one is entered. After saving, the menu SHALL show whether a key is still saved.
+When a key is saved, the key field is empty, "Remove saved key" is not ticked and the provider or endpoint in the form gives a different effective endpoint than the saved one, the Social Networks menu SHALL show a note that saving removes the saved key unless a new one is entered. After saving, the menu SHALL show whether a key is still saved.
 
 #### Scenario: Warning shown
 - **WHEN** a key is saved and a reader selects a provider with a different effective endpoint

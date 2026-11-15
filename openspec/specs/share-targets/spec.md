@@ -5,11 +5,11 @@ Lets a reader choose the social networks they share to, and hands each share tex
 
 ## Requirements
 
-### Requirement: Networks are selected in the Social Media menu
-The Social Media menu SHALL show a checkbox for each supported network at the top of the menu, in alphabetical order from top to bottom: `Bluesky`, `LinkedIn`, `Mastodon`, `Threads`. The selection SHALL be saved on the server per user with the rest of the menu. Until a selection is saved, only `LinkedIn` SHALL be selected. Saving with no network selected SHALL be rejected with an error next to the checkboxes and nothing saved.
+### Requirement: Networks are selected in the Social Networks menu
+The Social Networks menu SHALL show a checkbox for each supported network at the top of the menu, in alphabetical order from top to bottom: `Bluesky`, `LinkedIn`, `Mastodon`, `Threads`. The selection SHALL be saved on the server per user with the rest of the menu. Until a selection is saved, only `LinkedIn` SHALL be selected. Saving with no network selected SHALL be rejected with an error next to the checkboxes and nothing saved.
 
 #### Scenario: Default selection
-- **WHEN** a user who never saved a network selection opens the Social Media menu
+- **WHEN** a user who never saved a network selection opens the Social Networks menu
 - **THEN** the checkboxes `Bluesky`, `LinkedIn`, `Mastodon` and `Threads` are shown in that order at the top of the menu, and only `LinkedIn` is ticked
 
 #### Scenario: Save a selection
@@ -25,11 +25,11 @@ The Social Media menu SHALL show a checkbox for each supported network at the to
 - **THEN** it is rejected and the saved settings are unchanged
 
 #### Scenario: Selection is per user
-- **WHEN** user A selects `Bluesky` only and user B opens the Social Media menu
+- **WHEN** user A selects `Bluesky` only and user B opens the Social Networks menu
 - **THEN** user B's selection is unchanged
 
 ### Requirement: Mastodon needs an instance address
-When `Mastodon` is ticked, the Social Media menu SHALL show a field for the Mastodon instance address directly below the checkboxes. The field SHALL be required while `Mastodon` is selected. It SHALL accept only an `https` URL made of a host and an optional port, with an optional trailing slash that is removed. A path, query, fragment or user info SHALL be rejected. The saved address SHALL be kept when `Mastodon` is unticked.
+When `Mastodon` is ticked, the Social Networks menu SHALL show a field for the Mastodon instance address directly below the checkboxes. The field SHALL be required while `Mastodon` is selected. It SHALL accept only an `https` URL made of a host and an optional port, with an optional trailing slash that is removed. A path, query, fragment or user info SHALL be rejected. The saved address SHALL be kept when `Mastodon` is unticked.
 
 #### Scenario: Field appears
 - **WHEN** a user ticks `Mastodon`
