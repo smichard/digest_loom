@@ -287,7 +287,7 @@ final class HealthEndpointTest extends TestCase
 
         $json = $this->health()->getContent();
 
-        foreach (['Alice', 'alice@example.com', 'Private', 'private.example.com', $user->feed_token, self::TOKEN, 'hc-ping', 'mail.example.com', 'rss-backup-object', 'secret-bucket'] as $private) {
+        foreach (['Alice', 'alice@example.com', 'Private', 'private.example.com', self::TOKEN, 'hc-ping', 'mail.example.com', 'rss-backup-object', 'secret-bucket'] as $private) {
             $this->assertStringNotContainsString((string) $private, (string) $json);
         }
     }

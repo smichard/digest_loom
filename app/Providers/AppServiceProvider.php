@@ -97,11 +97,6 @@ class AppServiceProvider extends ServiceProvider
         // Requests per minute per signed-in user, or per client IP without a session (config/limits.php, 0 = unlimited)
         RateLimiter::for('read', fn (Request $request) => self::perMinute(config('limits.rate.read'), $request->user()?->id ?: $request->ip()));
         RateLimiter::for('write', fn (Request $request) => self::perMinute(config('limits.rate.write'), $request->user()?->id ?: $request->ip()));
-        // Per feed token and IP; the token is hashed so it doesn't end up in cache keys
-        RateLimiter::for('feed', fn (Request $request) => self::perMinute(
-            config('limits.rate.feed'),
-            'feed:' . sha1(is_string($request->query('token')) ? $request->query('token') : '') . ':' . $request->ip(),
-        ));
         // Per MCP token, hashed like the stored one; answers in the MCP error format with the time to wait
         RateLimiter::for('mcp', fn (Request $request) => self::perMinute(config('limits.rate.mcp'), 'mcp:' . hash('sha256', (string) $request->bearerToken()))
             ->response(fn (Request $request, array $headers) => McpAuthenticate::error(429, 'Slow down: too many requests. Try again in ' . ($headers['Retry-After'] ?? 60) . ' seconds.', $headers)));
@@ -111,8 +106,8 @@ class AppServiceProvider extends ServiceProvider
         $signupResponse = fn (Request $request, array $headers) => app(NewsletterArchiveController::class)->throttled($request)->withHeaders($headers);
         RateLimiter::for('newsletter-signup-ip', fn (Request $request) => Limit::perMinute(5)->by('newsletter-signup-ip:' . $request->ip())->response($signupResponse));
         RateLimiter::for('newsletter-signup', fn (Request $request) => Limit::perHour(60)->by('newsletter-signup:' . $request->route('id'))->response($signupResponse));
-        // Per IP, like the starred feed
-        RateLimiter::for('health', fn (Request $request) => self::perMinute(config('limits.rate.feed'), 'health:' . $request->ip()));
+        // Per IP, like the other requests without a session
+        RateLimiter::for('health', fn (Request $request) => self::perMinute(config('limits.rate.read'), 'health:' . $request->ip()));
     }
 
     protected static function perMinute(mixed $limit, string|int|null $key): Limit

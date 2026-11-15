@@ -48,7 +48,7 @@ class FavoritesSettingsController extends Controller
     /**
      * The Favorites menu's values. The page controls are replaced by an upgrade note on a plan without the page, while
      * the saved settings are kept and apply again after an upgrade.
-     * @return array{available: bool, upgrade: string|null, is_public: bool, feed_public: bool, layout: string, layouts: list<string>, page_url: string|null, feed_url: string|null, personal_feed_url: string}
+     * @return array{available: bool, upgrade: string|null, is_public: bool, feed_public: bool, layout: string, layouts: list<string>, page_url: string|null, feed_url: string|null}
      */
     public static function props(User $user): array
     {
@@ -65,8 +65,6 @@ class FavoritesSettingsController extends Controller
             // Each address only while its switch is saved on, so the menu never shows an address that answers 404
             'page_url' => $page?->is_public ? $page->url() : null,
             'feed_url' => $page?->feed_public ? $page->feedUrl() : null,
-            // The secret token feed, which works whatever the page says and on every plan
-            'personal_feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token]),
         ];
     }
 }

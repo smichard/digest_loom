@@ -89,7 +89,7 @@ final class ConsoleTest extends TestCase
             ->etc());
 
         $content = (string) $response->getContent();
-        foreach (['Secret Feed Name', 'secret-feed.example', 'Secret Starred Title', 'Secret Shared Title', 'Secret description', 'feed_token', $user->feed_token] as $secret) {
+        foreach (['Secret Feed Name', 'secret-feed.example', 'Secret Starred Title', 'Secret Shared Title', 'Secret description'] as $secret) {
             $this->assertStringNotContainsString($secret, $content);
         }
     }

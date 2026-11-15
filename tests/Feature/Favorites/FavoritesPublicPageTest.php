@@ -6,9 +6,12 @@ use App\Billing\Entitlements;
 use App\Models\FavoritesPage;
 use App\Models\StarredPost;
 use App\Models\User;
+use App\Rss\RssParser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use SimpleXMLElement;
 use Tests\InteractsWithBilling;
 use Tests\TestCase;
 
@@ -51,6 +54,18 @@ final class FavoritesPublicPageTest extends TestCase
     protected function path(string $suffix = ''): string
     {
         return '/' . $this->page->public_id . '/favorites' . $suffix;
+    }
+
+    /** The public feed's XML, asserting that it is served and well formed. */
+    protected function feed(array $headers = []): SimpleXMLElement
+    {
+        $response = $this->get($this->path('.xml'), $headers)->assertOk();
+        $this->assertStringStartsWith('application/rss+xml', $response->headers->get('Content-Type'));
+
+        $xml = simplexml_load_string((string) $response->getContent());
+        $this->assertNotFalse($xml, 'Feed is not well-formed XML');
+
+        return $xml;
     }
 
     public function test_the_page_shows_the_starred_articles_newest_first(): void
@@ -309,7 +324,6 @@ final class FavoritesPublicPageTest extends TestCase
         $self = $xml->channel->children('http://www.w3.org/2005/Atom')->link;
         $this->assertSame('https://news.example' . $this->path('.xml'), (string) $self->attributes()['href']);
         $this->assertSame('Article A', (string) $xml->channel->item[0]->title);
-        $this->assertStringNotContainsString($this->user->feed_token, (string) $response->getContent());
         $this->assertStringNotContainsString('token=', (string) $response->getContent());
         $this->assertSame([], $response->headers->getCookies());
     }
@@ -351,20 +365,151 @@ final class FavoritesPublicPageTest extends TestCase
         $this->get($this->path('.xml'))->assertNotFound();
     }
 
-    public function test_a_newly_starred_article_is_in_both_feeds(): void
+    public function test_the_feed_follows_starring_and_unstarring(): void
     {
-        $this->star('https://example.com/new', 100, ['title' => 'Brand new']);
+        $this->star('https://example.com/a', 100, ['title' => 'Article A']);
+        $this->get($this->path('.xml'))->assertOk()->assertSee('Article A');
 
-        $this->get($this->path('.xml'))->assertOk()->assertSee('Brand new');
-        $this->get('/favorites?token=' . $this->user->feed_token)->assertOk()->assertSee('Brand new');
+        // Starring and unstarring need a session; the feed itself is fetched without one
+        $this->actingAs($this->user);
+        $this->postJson('/starred', ['url' => 'https://example.com/c', 'title' => 'C'])->assertNoContent();
+        // The feed is fetched without a session in production; starring and unstarring need one
+        Auth::forgetGuards();
+        $this->get($this->path('.xml'))->assertOk()->assertSee('C');
+
+        $this->actingAs($this->user);
+        $this->deleteJson('/starred', ['url' => 'https://example.com/a'])->assertNoContent();
+        Auth::forgetGuards();
+        $this->get($this->path('.xml'))->assertOk()->assertDontSee('Article A');
     }
 
-    public function test_the_token_feed_works_without_a_page(): void
+    public function test_the_feed_items_describe_the_starred_post(): void
     {
-        $this->page->update(['is_public' => false, 'feed_public' => false]);
+        $this->star('https://example.com/old', 100);
+        $this->star('https://example.com/rust', strtotime('2026-10-21 08:00:00 UTC'), ['title' => 'Rust 2.0 released']);
+
+        $xml = $this->feed();
+        $this->assertSame('2.0', (string) $xml['version']);
+        $this->assertCount(2, $xml->channel->item);
+
+        $item = $xml->channel->item[0];
+        $this->assertSame('Rust 2.0 released', (string) $item->title);
+        $this->assertSame('https://example.com/rust', (string) $item->link);
+        $this->assertSame('https://example.com/rust', (string) $item->guid);
+        $this->assertSame('true', (string) $item->guid['isPermaLink']);
+        $this->assertSame('About https://example.com/rust', (string) $item->description);
+        $this->assertSame('Tech News', (string) $item->category);
+        $this->assertSame('Wed, 21 Oct 2026 08:00:00 +0000', (string) $item->pubDate);
+
+        $this->assertSame('https://example.com/old', (string) $xml->channel->item[1]->link);
+    }
+
+    public function test_the_feed_escapes_special_characters(): void
+    {
+        $this->star('https://example.com/a?x=1&y=2', 100, ['title' => 'AT&T <beta> "test"', 'description' => 'Fish & <chips>']);
+
+        $item = $this->feed()->channel->item[0];
+        $this->assertSame('AT&T <beta> "test"', (string) $item->title);
+        $this->assertSame('Fish & <chips>', (string) $item->description);
+        $this->assertSame('https://example.com/a?x=1&y=2', (string) $item->link);
+    }
+
+    public function test_the_empty_feed_is_valid(): void
+    {
+        $xml = $this->feed();
+
+        $this->assertSame(config('app.name') . ' – Favorites', (string) $xml->channel->title);
+        $this->assertCount(0, $xml->channel->item);
+    }
+
+    public function test_the_feed_lists_only_the_owners_stars(): void
+    {
+        $other = User::factory()->create();
+        $other->starredPosts()->create([
+            'url' => 'https://example.com/a', 'title' => 'Title of a', 'description' => 'About a', 'published_at' => 10,
+            'feed' => ['name' => 'Tech News', 'color' => '#F00', 'url' => 'https://example.com/feed.xml', 'tags' => [], 'favicon' => ''],
+            'feeds' => [], 'starred_at' => 100,
+        ]);
+        $this->star('https://example.com/c', 300);
+
+        $items = $this->feed()->channel->item;
+        $this->assertCount(1, $items);
+        $this->assertSame('https://example.com/c', (string) $items[0]->link);
+        $this->assertSame(date(DATE_RSS, 300), (string) $this->feed()->channel->lastBuildDate);
+    }
+
+    public function test_the_feed_items_include_kept_thumbnails(): void
+    {
+        $storage = Storage::fake('public');
+        $storage->put('starred/ab12.jpeg', str_repeat('x', 20480));
+        $this->star('https://example.com/with', 300, ['thumbnail' => 'starred/ab12.jpeg']);
+        $this->star('https://example.com/missing', 200, ['thumbnail' => 'starred/gone.jpeg']);
+        $this->star('https://example.com/without', 100);
+
+        $items = $this->feed([
+            'X-Forwarded-Host' => 'news.example.com',
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Port' => '443',
+        ])->channel->item;
+
+        $enclosure = $items[0]->enclosure;
+        $this->assertSame('https://news.example.com/storage/starred/ab12.jpeg', (string) $enclosure['url']);
+        $this->assertSame('image/jpeg', (string) $enclosure['type']);
+        $this->assertSame('20480', (string) $enclosure['length']);
+        $media = $items[0]->children('http://search.yahoo.com/mrss/')->content;
+        $this->assertSame('https://news.example.com/storage/starred/ab12.jpeg', (string) $media->attributes()['url']);
+        $this->assertSame('image', (string) $media->attributes()['medium']);
+
+        foreach ([1, 2] as $i) {
+            $this->assertCount(0, $items[$i]->enclosure);
+            $this->assertCount(0, $items[$i]->children('http://search.yahoo.com/mrss/'));
+        }
+    }
+
+    public function test_the_feed_thumbnails_link_the_bucket(): void
+    {
+        // A local fake with the bucket's address stands in for the S3 disk
+        config(['filesystems.disks.public.driver' => 's3']);
+        $storage = Storage::fake('public', ['url' => 'https://storage.googleapis.com/rss-images']);
+        $storage->put('starred/ab12.jpeg', str_repeat('x', 100));
+        $this->star('https://example.com/with', 300, ['thumbnail' => 'starred/ab12.jpeg']);
+
+        $item = $this->feed()->channel->item[0];
+
+        $this->assertSame('https://storage.googleapis.com/rss-images/starred/ab12.jpeg', (string) $item->enclosure['url']);
+        $this->assertSame('https://storage.googleapis.com/rss-images/starred/ab12.jpeg', (string) $item->children('http://search.yahoo.com/mrss/')->content->attributes()['url']);
+    }
+
+    public function test_the_feed_can_be_read_by_the_app_parser(): void
+    {
+        $this->star('https://example.com/a', 1_790_000_000, ['title' => 'First & best']);
+        $this->star('https://example.com/b', 1_790_000_100, ['title' => 'Second']);
+
+        $posts = (new RssParser())->rssDataToPosts((string) $this->get($this->path('.xml'))->getContent());
+
+        $this->assertCount(2, $posts);
+        $this->assertSame(['Second', 'First & best'], array_column($posts, 'title'));
+        $this->assertSame(['https://example.com/b', 'https://example.com/a'], array_column($posts, 'url'));
+    }
+
+    public function test_the_feed_self_link_follows_the_configured_address(): void
+    {
+        // The public addresses are made on APP_URL, so a sub-path installation gets its prefix into them
+        config(['app.url' => 'https://example.org/rss']);
+
+        $self = $this->feed()->channel->children('http://www.w3.org/2005/Atom')->link;
+
+        $this->assertSame('https://example.org/rss' . $this->path('.xml'), (string) $self->attributes()['href']);
+    }
+
+    public function test_the_personal_feed_and_its_token_are_gone(): void
+    {
         $this->star('https://example.com/a', 100);
 
-        $this->get('/favorites?token=' . $this->user->feed_token)->assertOk();
+        $this->get('/favorites')->assertNotFound();
+        $this->get('/favorites?token=')->assertNotFound();
+        $this->get('/favorites?token=' . str_repeat('a', 40))->assertNotFound();
+        $this->get('/favorites?token[]=a')->assertNotFound();
     }
 
     public function test_the_export_lists_the_page_settings_and_id(): void

@@ -45,18 +45,6 @@ class AccountController extends Controller
     public const string CANCEL_FAILED = 'Your subscription could not be cancelled. Try again in a moment.';
 
     /**
-     * Replace the feed token; the old /favorites URL stops working at once.
-     */
-    public function regenerateFeedToken(Request $request): JsonResponse
-    {
-        /** @var User $user */
-        $user = $request->user();
-        $user->forceFill(['feed_token' => User::newFeedToken()])->save();
-
-        return response()->json(['feed_url' => url('favorites') . '?' . http_build_query(['token' => $user->feed_token])]);
-    }
-
-    /**
      * Save the author's name and LinkedIn profile, the byline of the user's newsletter. Empty clears. Only for accounts
      * that have newsletters or the favorites page; anyone else gets a 404.
      */

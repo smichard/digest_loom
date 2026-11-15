@@ -46,14 +46,4 @@ final class UserTest extends TestCase
         $this->assertEquals([User::EMAIL, $user->email], [$user->auth_provider, $user->auth_subject]);
         $this->assertNotNull($user->email_verified_at);
     }
-
-    public function test_feed_token_is_set_on_create_and_unique(): void
-    {
-        $users = User::factory()->count(20)->create();
-
-        $tokens = $users->pluck('feed_token');
-        $this->assertTrue($tokens->every(fn ($token) => strlen($token) === 40));
-        $this->assertCount(20, $tokens->unique());
-        $this->assertArrayNotHasKey('feed_token', $users->first()->toArray());
-    }
 }

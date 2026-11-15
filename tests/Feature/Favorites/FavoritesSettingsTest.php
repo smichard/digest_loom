@@ -177,7 +177,7 @@ final class FavoritesSettingsTest extends TestCase
             ->where('favorites.available', true)->where('favorites.upgrade', null)->where('favorites.is_public', false)
             ->where('favorites.layout', 'list')->where('favorites.layouts', ['list', 'cards', 'two-column', 'grid'])->where('favorites.page_url', null)
             ->where('favorites.feed_url', null)
-            ->where('favorites.personal_feed_url', fn ($url) => str_contains($url, '/favorites?token=' . $this->user->feed_token)));
+            ->missing('favorites.personal_feed_url'));
     }
 
     public function test_the_menu_props_for_a_feed_without_the_page(): void

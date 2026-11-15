@@ -19,7 +19,7 @@ import Settings from '../../resources/js/Pages/Settings.vue';
 const Link = {props: ['href'], template: '<a :href="href"><slot/></a>'};
 const favorites = {
     available: true, upgrade: null, is_public: false, feed_public: false, layout: 'list', layouts: ['list', 'cards', 'two-column', 'grid'],
-    page_url: null, feed_url: null, personal_feed_url: 'https://news.example/favorites?token=abc',
+    page_url: null, feed_url: null,
 };
 const mounted = [];
 const menu = (props = {}) => {
@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe('Favorites menu', () => {
-    test('page switch, four layouts, feed switch and the personal feed, in this order', () => {
+    test('page switch, four layouts and feed switch, in this order', () => {
         const wrapper = menu();
         const html = wrapper.html();
 
@@ -45,8 +45,6 @@ describe('Favorites menu', () => {
         expect(wrapper.findAll('fieldset input').map(input => input.element.checked)).toEqual([true, false, false, false]);
         expect(html.indexOf('Publish the favorites page')).toBeLessThan(html.indexOf('<legend'));
         expect(html.indexOf('<legend')).toBeLessThan(html.indexOf('Publish the public RSS feed'));
-        expect(html.indexOf('Publish the public RSS feed')).toBeLessThan(html.indexOf('Regenerate feed URL'));
-        expect(wrapper.find('#feed-url').element.value).toBe('https://news.example/favorites?token=abc');
     });
 
     test('the feed switch works while the page is off', () => {
@@ -92,12 +90,19 @@ describe('Favorites menu', () => {
         expect(wrapper.find('#favorites-feed-url').exists()).toBe(true);
     });
 
-    test('the texts name the page as a web page and the feeds as RSS feeds', () => {
+    test('the texts name the page as a web page and the feed as an RSS feed', () => {
         const text = menu().text();
         expect(text).toContain('public web page');
         expect(text).toContain('RSS feed of your starred articles for feed readers');
-        expect(text).toContain('Personal starred posts RSS feed');
-        expect(text).toContain('it is not a web page');
+        expect(text).toContain('for feed readers');
+    });
+
+    test('the personal token feed block is gone', () => {
+        const wrapper = menu();
+
+        expect(wrapper.text()).not.toContain('Personal starred posts RSS feed');
+        expect(wrapper.text()).not.toContain('Regenerate feed URL');
+        expect(wrapper.find('#feed-url').exists()).toBe(false);
     });
 
     test('Grid is the fourth option, has its own icon and is saved as grid', async () => {
@@ -142,27 +147,15 @@ describe('Favorites menu', () => {
         expect(wrapper.text()).toContain('The favorites page is part of Pro.');
     });
 
-    test('Starter gets the upgrade note and the personal feed, without switches or layouts', () => {
+    test('Starter gets the upgrade note, without switches or layouts', () => {
         const wrapper = menu({available: false, upgrade: 'The favorites page is part of Pro.'});
 
         expect(wrapper.find('[data-favorites-upgrade]').text()).toContain('The favorites page is part of Pro.');
         expect(wrapper.find('[data-favorites-upgrade] a').attributes('href')).toBe('settings/plan');
         expect(switches(wrapper)).toHaveLength(0);
         expect(wrapper.find('fieldset').exists()).toBe(false);
-        expect(wrapper.find('#feed-url').exists()).toBe(true);
-        expect(wrapper.text()).toContain('Regenerate feed URL');
-    });
-
-    test('regenerating shows the new personal URL', async () => {
-        jsonResult = {ok: true, data: {feed_url: 'https://news.example/favorites?token=new'}};
-        const wrapper = menu();
-
-        await wrapper.findAll('button').find(button => button.text() === 'Regenerate feed URL').trigger('click');
-        await flushPromises();
-
-        expect(requests).toEqual([{method: 'POST', url: 'settings/account/feed-token', body: undefined}]);
-        expect(wrapper.find('#feed-url').element.value).toBe('https://news.example/favorites?token=new');
-        expect(wrapper.text()).toContain('The old one no longer works');
+        expect(wrapper.text()).not.toContain('Personal starred posts RSS feed');
+        expect(wrapper.find('#feed-url').exists()).toBe(false);
     });
 });
 
@@ -183,7 +176,7 @@ describe('Settings page', () => {
 
         const labels = wrapper.findAll('li').map(item => item.text());
         expect(labels.indexOf('Favorites')).toBe(labels.indexOf('Feeds') + 1);
-        expect(wrapper.find('#feed-url').exists()).toBe(true);
+        expect(wrapper.text()).toContain('Publish the favorites page');
     });
 
     test('the Account menu has no feed URL any more', () => {

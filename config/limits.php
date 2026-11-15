@@ -24,15 +24,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | Requests per minute: page and read requests and changing requests per
-    | signed-in user (per client IP without a session), and /favorites
-    | requests per feed token and IP.
+    | signed-in user, or per client IP without a session.
     |
     */
 
     'rate' => [
         'read' => (int) env('RATE_LIMIT_READ', 300),
         'write' => (int) env('RATE_LIMIT_WRITE', 60),
-        'feed' => (int) env('RATE_LIMIT_FEED', 60),
         // Per MCP token
         'mcp' => (int) env('MCP_RATE_PER_MINUTE', 60),
     ],

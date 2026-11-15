@@ -53,22 +53,6 @@
                 </div>
             </form>
         </section>
-
-        <section aria-labelledby="favorites-personal-feed">
-            <h3 id="favorites-personal-feed" class="font-bold mb-1 ">Personal starred posts RSS feed</h3>
-            <label for="feed-url" class="sr-only">Personal feed URL</label>
-            <p class="text-sm text-muted mb-2">Your private RSS feed of the starred posts, for feed readers; it is not a web page. It works without signing in, so treat it like a password. It works on every plan, whether or not the page is public.</p>
-            <div class="flex gap-2">
-                <input id="feed-url" type="text" :value="personalFeedUrl" readonly
-                       class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
-                       @focus="$event.target.select()">
-                <button type="button" class="ui-button" @click="copy(personalFeedUrl, 'personal')">Copy</button>
-            </div>
-            <div class="mt-3 flex items-center gap-4">
-                <button type="button" :disabled="regenerating" class="ui-button" @click="regenerate">Regenerate feed URL</button>
-                <p v-if="personalMessage" class="text-sm" :class="personalError ? 'text-danger ' : 'text-muted '" role="status">{{ personalMessage }}</p>
-            </div>
-        </section>
     </div>
 </template>
 <script>
@@ -79,15 +63,14 @@
     const LAYOUT_NAMES = {list: 'List', cards: 'Cards', 'two-column': 'Two-column cards', grid: 'Grid'};
 
     /**
-     * The Favorites menu: the independent switches that publish the favorites page and its public feed, the page's layout and
-     * the personal token feed with copy and regenerate. On a plan without the page the page controls are replaced by the
-     * upgrade note; the personal feed stays.
+     * The Favorites menu: the independent switches that publish the favorites page and its public feed, and the page's layout.
+     * On a plan without the page the switches and the layout are replaced by the upgrade note.
      */
     export default {
         components: {LayoutPicker},
         props: {
-            // The menu's values: available, upgrade, is_public, feed_public, layout, layouts, personal_feed_url, and page_url and
-            // feed_url, each set only while its switch is saved on
+            // The menu's values: available, upgrade, is_public, feed_public, layout, layouts, and page_url and feed_url,
+            // each set only while its switch is saved on
             favorites: Object,
         },
         data() {
@@ -96,15 +79,11 @@
                 layouts: this.favorites.layouts.map(key => ({key, name: LAYOUT_NAMES[key] ?? key, icon: key === 'grid' ? 'four-column' : key})),
                 pageUrl: this.favorites.page_url,
                 feedUrl: this.favorites.feed_url,
-                personalFeedUrl: this.favorites.personal_feed_url,
                 status: '',
                 error: '',
                 busy: false,
                 copied: '',
                 copyStatus: '',
-                personalMessage: '',
-                personalError: false,
-                regenerating: false,
             };
         },
         methods: {
@@ -126,19 +105,6 @@
             async copy(text, which) {
                 this.copied = which;
                 this.copyStatus = (await copyText(text)) ? 'Copied.' : 'Copy failed, select the address instead.';
-            },
-            async regenerate() {
-                this.regenerating = true;
-                this.personalMessage = '';
-                const result = await requestJson('POST', 'settings/account/feed-token');
-                this.regenerating = false;
-                this.personalError = !result.ok;
-                if (result.ok) {
-                    this.personalFeedUrl = result.data.feed_url;
-                    this.personalMessage = 'New feed URL created. The old one no longer works.';
-                } else {
-                    this.personalMessage = result.data?.message || 'Creating a new feed URL failed. Please try again.';
-                }
             },
         },
     }

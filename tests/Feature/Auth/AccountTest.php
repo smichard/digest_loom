@@ -31,18 +31,11 @@ final class AccountTest extends TestCase
         $this->get('/settings/account')->assertInertia(fn (Assert $page) => $page->where('account.method', 'Sign in with Authelia'));
     }
 
-    public function test_regenerating_replaces_the_feed_url(): void
+    public function test_the_regenerate_feed_url_route_is_gone(): void
     {
-        $user = $this->actingAsUser();
-        $old = $user->feed_token;
+        $this->actingAsUser();
 
-        $response = $this->postJson('/settings/account/feed-token')->assertOk();
-
-        $new = $user->refresh()->feed_token;
-        $this->assertNotEquals($old, $new);
-        $response->assertJson(['feed_url' => url('favorites') . '?token=' . $new]);
-        $this->get('/favorites?token=' . $old)->assertNotFound();
-        $this->get('/favorites?token=' . $new)->assertOk();
+        $this->postJson('/settings/account/feed-token')->assertNotFound();
     }
 
     public function test_posts_pages_do_not_carry_the_signed_in_user(): void

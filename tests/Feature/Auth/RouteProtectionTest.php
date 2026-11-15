@@ -53,7 +53,6 @@ final class RouteProtectionTest extends TestCase
             'digest menu' => ['GET', '/settings/digest'],
             'save digest' => ['PUT', '/settings/digest'],
             'account menu' => ['GET', '/settings/account'],
-            'regenerate feed token' => ['POST', '/settings/account/feed-token'],
             'change email' => ['PUT', '/settings/account/email'],
             'email confirmation page' => ['GET', '/settings/account/email/some-token'],
             'confirm email' => ['POST', '/settings/account/email/some-token'],
