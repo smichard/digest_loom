@@ -170,6 +170,17 @@ Every public page, which is the newsletter overview, each edition, the sign-up p
 - **WHEN** the name and icons don't fit on one line
 - **THEN** the icons wrap as a group, each still at least 44 by 44 pixels
 
+### Requirement: The author icons sit close together
+When both icons are shown, the RSS icon SHALL sit closer to the LinkedIn icon, at about half the gap the two touch targets would otherwise leave.
+
+#### Scenario: Icons close together
+- **WHEN** the author block shows both the LinkedIn and the RSS icon
+- **THEN** the visible gap between the two marks is about half of what the two touch targets leave, and each icon is still separately clickable
+
+#### Scenario: RSS icon alone
+- **WHEN** the author block shows the RSS icon without a LinkedIn profile
+- **THEN** the icon keeps its place and is not pulled towards the name
+
 ### Requirement: The owner gives their name
 The Account menu SHALL have an optional text field "Your name" for accounts that have newsletters, directly below the email, of at most 60 characters. A longer name SHALL be refused with a message naming the limit. An empty field SHALL clear the name. The Newsletter settings menu SHALL NOT have this field.
 

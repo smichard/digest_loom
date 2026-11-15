@@ -24,6 +24,17 @@ The Newsletter settings menu SHALL offer exactly three templates, each shown as 
 - **WHEN** the owner moves between the three templates with the arrow keys
 - **THEN** the focused template is chosen and announced by its name
 
+### Requirement: The template options keep their size
+The template options SHALL keep their size and sit on one line, and SHALL wrap onto further lines on a narrow screen instead of shrinking.
+
+#### Scenario: One line
+- **WHEN** the owner opens the design editor on a wide screen
+- **THEN** the three options sit on one line at their full size
+
+#### Scenario: Narrow screen
+- **WHEN** the owner opens the design editor on a 360 pixel wide screen
+- **THEN** the options wrap onto further lines at the same size instead of shrinking
+
 ### Requirement: Content blocks can be switched on and off
 The design SHALL consist of the blocks `Header image`, `Title`, `Primary text`, `Links`, `Secondary text` and `Footer`. Every block except `Links` SHALL be optional. A block that is off SHALL be left out of the mail, the preview and the plain-text part. By default `Title`, `Primary text`, `Links` and `Footer` SHALL be on, in this order. No label in the application SHALL call the primary text "body text" or the secondary text "closing text".
 

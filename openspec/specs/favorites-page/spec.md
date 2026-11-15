@@ -89,7 +89,7 @@ The page and its public feed SHALL share one ID, at `/<id>/favorites` and `/<id>
 - **THEN** the response is 404
 
 ### Requirement: The page uses the newsletter public pages' styling
-The page SHALL use the newsletter public pages' styling, with the brand header at the top and the brand footer at the bottom. Below the header it SHALL show the heading "Recommended Reads" and the starred articles. The browser title SHALL be "Recommended Reads".
+The page SHALL use the newsletter public pages' styling, with the brand header at the top and the brand footer at the bottom. Below the header it SHALL show the heading "Recommended Reads" and the starred articles. The browser title SHALL be "Recommended Reads". In the `Grid` layout the brand header and footer SHALL span the full width of the page, with the logo at the left edge and the controls at the right edge; the other layouts SHALL keep the narrow column.
 
 #### Scenario: Full page
 - **WHEN** the owner has set a name, a picture and a LinkedIn profile and the page is public
@@ -98,6 +98,14 @@ The page SHALL use the newsletter public pages' styling, with the brand header a
 #### Scenario: Title
 - **WHEN** a visitor opens the page
 - **THEN** the heading and the browser title say "Recommended Reads" and neither says "Favorites"
+
+#### Scenario: Grid chrome
+- **WHEN** the page is shown in `Grid`
+- **THEN** the logo of the header sits at the left edge of the grid and the header's controls at its right edge, and the footer's content spans the same width
+
+#### Scenario: Narrow layouts keep their chrome
+- **WHEN** the same page is shown in `List`
+- **THEN** the header and footer stay in the narrow centred column
 
 ### Requirement: The page shows the author block
 Below the heading the page SHALL show the author block with the picture, the name and a LinkedIn icon link, whichever the owner has set in the Account menu. With no author details set it SHALL show no author block and no name. No other account detail, such as the sign-in name or email, SHALL appear.
