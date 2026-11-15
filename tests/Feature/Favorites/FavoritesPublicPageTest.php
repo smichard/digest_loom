@@ -104,7 +104,7 @@ final class FavoritesPublicPageTest extends TestCase
 
     protected function articleCount(string $html): int
     {
-        return substr_count($html, 'rel="noopener"') - substr_count($html, 'aria-label="LinkedIn"');
+        return substr_count($html, 'rel="noopener"') - substr_count($html, 'aria-label="LinkedIn"') - substr_count($html, 'aria-label="RSS feed"');
     }
 
     public function test_the_page_size_follows_the_layout(): void
@@ -230,7 +230,7 @@ final class FavoritesPublicPageTest extends TestCase
         $feed = 'https://news.example/' . $this->page->public_id . '/favorites.xml';
 
         // Feed on, no LinkedIn profile: the RSS icon alone
-        $response = $this->get($this->path())->assertOk()->assertSee('<a href="' . $feed . '" aria-label="RSS feed"', false);
+        $response = $this->get($this->path())->assertOk()->assertSee('<a href="' . $feed . '" target="_blank" rel="noopener" aria-label="RSS feed"', false);
         $response->assertDontSee('aria-label="LinkedIn"', false);
 
         $this->user->update(['author_name' => 'Jane', 'author_linkedin' => 'https://www.linkedin.com/in/jane']);
