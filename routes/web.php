@@ -144,6 +144,7 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
             Route::post('/newsletter/send', [NewsletterController::class, 'send']);
             Route::put('/newsletter/editions/{number}/published', [NewsletterController::class, 'publish'])->whereNumber('number');
             Route::post('/newsletter/enhance', [NewsletterController::class, 'enhance']);
+            Route::post('/newsletter/markdown-preview', [NewsletterController::class, 'markdownPreview'])->middleware('throttle:write');
             Route::post('/newsletter/items', [NewsletterController::class, 'storeItem']);
             Route::put('/newsletter/items/order', [NewsletterController::class, 'arrangeItems']);
             Route::delete('/newsletter/items', [NewsletterController::class, 'destroyItem']);

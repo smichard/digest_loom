@@ -85,6 +85,18 @@ final class NewsletterPublicPageTest extends TestCase
         $this->assertStringEndsWith('…', $match[1]);
     }
 
+    public function test_the_description_is_rendered_as_markdown(): void
+    {
+        NewsletterProfile::save($this->user, 'Running On Clouds', "Notes on **the cloud**\n\n- one\n- two", true);
+
+        $response = $this->get($this->archive($this->user))->assertOk();
+
+        $response->assertSee('<strong class="font-bold">the cloud</strong>', false);
+        $response->assertSee('<ul class="mt-3 list-disc pl-5">', false);
+        // The meta description is the text without the syntax
+        $response->assertSee('<meta name="description" content="Notes on the cloud one two">', false);
+    }
+
     public function test_without_an_image_the_overview_has_the_brand_header(): void
     {
         $response = $this->get($this->archive($this->user))->assertOk();

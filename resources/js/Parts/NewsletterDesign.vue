@@ -12,10 +12,10 @@
                 <input type="color" v-model="form.accent" class="h-8 w-12 border border-control rounded-sm bg-surface ">
             </label>
 
-            <label class="block">
-                <span class="block font-bold mb-1 ">Tagline <span class="font-normal text-sm text-muted ">(optional, below the title)</span></span>
-                <textarea v-model="form.tagline" rows="2" :maxlength="limits.max_text" class="ui-input w-full text-sm"></textarea>
-            </label>
+            <div>
+                <label for="newsletter-tagline" class="block font-bold mb-1 ">Tagline <span class="font-normal text-sm text-muted ">(optional, below the title)</span></label>
+                <MarkdownField id="newsletter-tagline" v-model="form.tagline" field="tagline" label="Tagline" :rows="2" :maxlength="limits.max_text"/>
+            </div>
 
             <div>
                 <h4 class="font-bold mb-1 ">Blocks</h4>
@@ -30,11 +30,10 @@
                             <p v-else-if="item.url === 'links'">The edition's links, shown as the template sets.</p>
                             <p v-else-if="item.url === 'header_image'">Set on the newsletter page for each edition.</p>
                             <p v-else-if="item.url === 'closing'">The edition's secondary text, written on the newsletter page.</p>
-                            <label v-else class="block">
-                                <span class="sr-only">{{ item.title }} text</span>
-                                <textarea v-model="form[item.url]" rows="2" :maxlength="limits.max_text" class="ui-input w-full text-sm"
-                                          placeholder="A sign-off and your imprint"></textarea>
-                            </label>
+                            <div v-else>
+                                <MarkdownField :id="`newsletter-block-${item.url}`" v-model="form[item.url]" field="footer" :label="`${item.title} text`"
+                                               :rows="2" :maxlength="limits.max_text" placeholder="A sign-off and your imprint"/>
+                            </div>
                         </div>
                     </template>
                     <!-- Links can't be switched off; an empty slot would bring back the row's Remove button -->
@@ -64,6 +63,7 @@
 </template>
 <script>
     import LayoutPicker from "./LayoutPicker.vue";
+    import MarkdownField from "./MarkdownField.vue";
     import SortableItems from "./SortableItems.vue";
     import {requestJson} from "../http";
     import {DESIGN_BLOCKS, DESIGN_TEMPLATES, blockRows, designFormFrom, offBlocks, switchBlock} from "../newsletter";
@@ -73,7 +73,7 @@
      * their order. The design is saved with Save design. The header image belongs to each edition.
      */
     export default {
-        components: {LayoutPicker, SortableItems},
+        components: {LayoutPicker, MarkdownField, SortableItems},
         props: {
             // The saved design
             design: Object,

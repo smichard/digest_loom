@@ -17,6 +17,6 @@
                     </td>
                 </tr>
 @endif
-@foreach ($tagline as $paragraph)
-                <tr><td style="padding: 8px 24px 0;"><p style="margin: 0;">{!! nl2br(e($paragraph)) !!}</p></td></tr>
-@endforeach
+@if ($taglineHtml !== '')
+                <tr><td style="padding: 8px 24px 0;">{!! $taglineHtml !!}</td></tr>
+@endif

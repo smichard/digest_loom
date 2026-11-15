@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendNewsletterMessageJob;
 use App\Limits\Quota;
+use App\Markdown;
 use App\Models\NewsletterDelivery;
 use App\Models\NewsletterEdition;
 use App\Models\NewsletterItem;
@@ -23,6 +24,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -309,6 +311,24 @@ class NewsletterController extends Controller
         $this->saveDraft($user, $edition->number, ['free_text' => $text]);
 
         return response()->json(['free_text' => $text]);
+    }
+
+    /**
+     * Render one prose field's Markdown for the Write/Preview tabs. The four mail fields use the mail context, the
+     * public page's description the web context, so the preview matches what the reader gets.
+     */
+    public function markdownPreview(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'text' => ['present', 'string', 'max:' . Markdown::MAX_LENGTH],
+            'field' => ['required', 'string', Rule::in(['primary', 'secondary', 'tagline', 'footer', 'description'])],
+        ], [
+            'text.max' => 'The text can have at most ' . Markdown::MAX_LENGTH . ' characters.',
+        ]);
+
+        return response()->json([
+            'html' => $data['field'] === 'description' ? Markdown::web($data['text']) : Markdown::mail($data['text']),
+        ]);
     }
 
     /**

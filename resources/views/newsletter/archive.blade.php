@@ -1,11 +1,11 @@
-{{-- A newsletter's public overview page: name, description (escaped, line breaks kept), the author block, the sign-up block and the
-     published editions, newest first --}}
+{{-- A newsletter's public overview page: name, description (Markdown, rendered in the web context), the author block, the
+     sign-up block and the published editions, newest first --}}
 @extends('newsletter.layout')
 @section('content')
     <h1 class="font-heading text-3xl font-semibold break-words">{{ $name }}</h1>
-@foreach ($introduction as $paragraph)
-    <p class="mt-3">{!! nl2br(e($paragraph)) !!}</p>
-@endforeach
+@if ($introduction !== '')
+    {!! $introduction !!}
+@endif
 @include('newsletter.partials.author')
 
     <section id="subscribe" class="mt-8" aria-labelledby="subscribe-heading">

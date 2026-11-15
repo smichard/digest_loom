@@ -41,9 +41,9 @@
 
                 <div>
                     <label for="newsletter-free-text" class="block font-bold mb-1 ">Primary text <span class="font-normal text-sm text-muted ">(optional, above the links)</span></label>
-                    <textarea id="newsletter-free-text" v-model="form.free_text" rows="7" maxlength="5000" :disabled="enhancing"
-                              class="ui-input w-full text-sm disabled:opacity-60"
-                              @input="undo.edited(); undoAvailable = false; changed()" @blur="saveNow"></textarea>
+                    <MarkdownField id="newsletter-free-text" v-model="form.free_text" field="primary" label="Primary text"
+                                   :rows="7" :maxlength="5000" :disabled="enhancing"
+                                   @input="undo.edited(); undoAvailable = false; changed()" @blur="saveNow"/>
                     <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <button type="button" :disabled="enhancing || !form.free_text.trim()"
                                 class="ui-button"
@@ -71,9 +71,9 @@
                 </section>
 
                 <div v-if="secondary_shown" data-secondary-text>
-                    <label for="newsletter-secondary-text" class="block font-bold mb-1 ">Secondary text <span class="font-normal text-sm text-muted ">(optional, plain text, below the links)</span></label>
-                    <textarea id="newsletter-secondary-text" v-model="form.secondary_text" rows="3" :maxlength="secondary_max"
-                              class="ui-input w-full text-sm" @input="changed" @blur="saveNow"></textarea>
+                    <label for="newsletter-secondary-text" class="block font-bold mb-1 ">Secondary text <span class="font-normal text-sm text-muted ">(optional, below the links)</span></label>
+                    <MarkdownField id="newsletter-secondary-text" v-model="form.secondary_text" field="secondary" label="Secondary text"
+                                   :rows="3" :maxlength="secondary_max" @input="changed" @blur="saveNow"/>
                 </div>
 
                 <section aria-labelledby="newsletter-links">
@@ -105,6 +105,7 @@
 <script>
     import {router} from "@inertiajs/vue3";
     import InlineConfirm from "../Parts/InlineConfirm.vue";
+    import MarkdownField from "../Parts/MarkdownField.vue";
     import SortableItems from "../Parts/SortableItems.vue";
     import {requestForm, requestJson} from "../http";
     import {createUndo, sendBlockers, sendQuestion} from "../newsletter";
@@ -113,7 +114,7 @@
     const SAVE_DELAY_MS = 800;
 
     export default {
-        components: {InlineConfirm, SortableItems, AppShell},
+        components: {InlineConfirm, MarkdownField, SortableItems, AppShell},
         props: {
             // The current edition: number, subject, free_text, secondary_text, the header image's address or null, and items
             edition: Object,
