@@ -157,3 +157,22 @@ Write every commit message in the [Conventional Commits 1.0.0](https://www.conve
 - **Body:** separated from the description by a blank line. Explain what changed and why, wrapped at about 72 characters.
 - **Breaking changes:** mark them with `!` after the type or scope (`feat(auth)!: …`), and add a `BREAKING CHANGE: <what breaks and how to migrate>` footer.
 - **Footers:** go after the body, one per line, in `Token: value` form, for example `Refs: rss-5wo.1`. Keep the attribution footer (`Co-Authored-By: …`) last.
+
+### Merging: merge commits, never rebase
+
+`main` is shared between this clone and the `gitlab` remote, so the two
+diverge routinely. Integrate them by merge commit, not by rebase:
+
+- Pull with a merge (`pull.rebase=false`), and merge `gitlab/main` into
+  `main` when the histories have diverged. The resulting merge commit is
+  the record of the integration, for example `chore: merge gitlab/main
+  into main`.
+- Never rebase or force-push `main`. Published history is shared.
+- Do not hand-merge generated files. Resolve `composer.lock` and
+  `package-lock.json` by taking one side and regenerating
+  (`composer update --lock`, `npm install`), then re-running the tests.
+- Resolve content conflicts by keeping both sides unless one side is
+  clearly obsolete, and say in the merge commit body which files needed
+  a manual decision.
+- `rerere` is enabled locally, so a conflict resolution that recurs is
+  replayed automatically. Review what it staged before committing.
