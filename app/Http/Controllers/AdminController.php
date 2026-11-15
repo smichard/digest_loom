@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Admin\AccountSort;
 use App\Auth\AccountDeleter;
 use App\Auth\OidcClient;
 use App\Backups\Backups;
@@ -14,6 +15,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -34,24 +36,30 @@ class AdminController extends Controller
     public const int PER_PAGE = 50;
 
     /**
-     * The Accounts tab: newest first, searchable by name or email.
+     * The Accounts tab: newest first unless another column is sorted, searchable by name or email.
      */
     public function index(Request $request): Response
     {
         /** @var User $admin */
         $admin = $request->user();
         $search = trim((string) $request->query('q'));
+        $requestedSort = $request->query('sort');
+        $requestedDirection = $request->query('direction');
+        $sort = AccountSort::key(is_string($requestedSort) ? $requestedSort : null);
+        $direction = AccountSort::direction(is_string($requestedDirection) ? $requestedDirection : null);
         $accounts = User::query()
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")))
+            ->tap(fn (Builder $query) => AccountSort::apply($query, $sort, $direction))
             ->withCount(['feeds', 'starredPosts'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
 
         return $this->render('accounts', [
             'search' => $search,
+            // The sorted column and its direction, null for the default order; the headers read both back
+            'sort' => $sort,
+            'direction' => $sort === null ? null : $direction,
             'accounts' => [
                 'data' => $accounts->getCollection()->map(fn (User $user) => self::account($user, $admin))->all(),
                 'page' => $accounts->currentPage(),
@@ -265,6 +273,7 @@ class AdminController extends Controller
             'limits' => array_map(fn (string $column) => $user->{$column}, User::LIMIT_OVERRIDES),
             'created_at' => $user->created_at->toIso8601String(),
             'last_login_at' => $user->last_login_at?->toIso8601String(),
+            'last_login_days' => self::lastLoginDays($user->last_login_at),
             'feeds' => $user->feeds_count,
             'stars' => $user->starred_posts_count,
             'suspended_at' => $user->suspended_at?->toIso8601String(),
@@ -272,5 +281,18 @@ class AdminController extends Controller
             'admin' => Gate::forUser($user)->allows('admin'),
             'self' => $user->is($admin),
         ];
+    }
+
+    /**
+     * Whole calendar days since the last sign-in, in UTC: 0 today, 1 yesterday, null when it never signed in. A
+     * timestamp in the future counts as today. Calendar days, not 24-hour spans: 23:59 shows 0 a minute later.
+     */
+    protected static function lastLoginDays(?Carbon $lastLoginAt): ?int
+    {
+        if ($lastLoginAt === null) {
+            return null;
+        }
+
+        return max(0, (int) $lastLoginAt->copy()->utc()->startOfDay()->diffInDays(now()->utc()->startOfDay()));
     }
 }

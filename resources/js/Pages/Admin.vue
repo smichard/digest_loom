@@ -18,19 +18,16 @@
                     <table class="w-full min-w-3xl text-sm text-left">
                         <thead class="text-ink ">
                             <tr class="border-b border-line ">
-                                <th class="py-1 pr-4">Name</th>
-                                <th class="py-1 pr-4">Email</th>
-                                <th class="py-1 pr-4">Sign-in</th>
-                                <th v-if="billing" class="py-1 pr-4">Plan</th>
-                                <th class="py-1 pr-4">Created</th>
-                                <th class="py-1 pr-4">Last sign-in</th>
-                                <th class="py-1 pr-4 text-right">Feeds</th>
-                                <th class="py-1 pr-4 text-right">Stars</th>
-                                <th class="py-1">Status</th>
+                                <th v-for="column in columns" :key="column.key" scope="col" :aria-sort="ariaSort(column.key)"
+                                    class="py-1" :class="[column.numeric ? 'text-right' : 'text-left', column.key === 'status' ? '' : 'pr-4']">
+                                    <button type="button" class="font-bold hover:underline focus:underline"
+                                            :class="column.numeric ? 'w-full text-right' : 'text-left'"
+                                            @click="sortBy(column.key)">{{ column.label }}<span v-if="sort === column.key" aria-hidden="true"> {{ direction === 'desc' ? '↓' : '↑' }}</span></button>
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="text-ink ">
-                            <tr v-if="rows.length === 0"><td colspan="9" class="py-3 text-muted ">No accounts found.</td></tr>
+                            <tr v-if="rows.length === 0"><td :colspan="columns.length" class="py-3 text-muted ">No accounts found.</td></tr>
                             <tr v-for="account in rows" :key="account.id" class="border-b border-line "
                                 :class="{'bg-hover ': selected?.id === account.id}">
                                 <td class="py-1 pr-4">
@@ -45,6 +42,7 @@
                                 <td v-if="billing" class="py-1 pr-4">{{ account.plan }}</td>
                                 <td class="py-1 pr-4 whitespace-nowrap">{{ dateText(account.created_at) }}</td>
                                 <td class="py-1 pr-4 whitespace-nowrap">{{ dateText(account.last_login_at) }}</td>
+                                <td class="py-1 pr-4 text-right whitespace-nowrap">{{ account.last_login_days ?? 'Never' }}</td>
                                 <td class="py-1 pr-4 text-right">{{ account.feeds }}</td>
                                 <td class="py-1 pr-4 text-right">{{ account.stars }}</td>
                                 <td class="py-1" :class="{'text-danger font-bold': accountStatus(account) === 'suspended'}">{{ accountStatus(account) }}</td>
@@ -53,7 +51,7 @@
                     </table>
                 </div>
 
-                <Pager :page="accounts.page" :last-page="accounts.last_page" :href="page => consoleHref('accounts', {search, page})" />
+                <Pager :page="accounts.page" :last-page="accounts.last_page" :href="page => consoleHref('accounts', {search, page, sort, direction})" />
 
                 <section v-if="selected" class="max-w-2xl border-t border-line pt-6 space-y-6" aria-labelledby="entry-title">
                     <div class="flex items-center justify-between">
@@ -255,7 +253,7 @@
     import SignIns from "../Parts/SignIns.vue";
     import {requestJson} from "../http";
     import {pollUntil} from "../plan";
-    import {accountAction, accountStatus, auditDetails, BACKUP_REQUESTED, consoleHref, dateText, durationText, limitText, LIMITS, loadStoredBackups, RESTORE_DRILL_URL, SIGN_IN_METHODS, sizeText} from "../admin";
+    import {accountAction, accountStatus, auditDetails, BACKUP_REQUESTED, consoleHref, dateText, durationText, limitText, LIMITS, loadStoredBackups, nextDirection, RESTORE_DRILL_URL, SIGN_IN_METHODS, sizeText} from "../admin";
     import AppShell from "../Parts/AppShell.vue";
     import SubNav from "../Parts/SubNav.vue";
 
@@ -281,6 +279,9 @@
             // Whether OIDC is configured, which shows the Sign-ins tab
             oidc: Boolean,
             search: {type: String, default: ''},
+            // The sorted column and its direction, null for the default newest first
+            sort: {type: String, default: ''},
+            direction: {type: String, default: ''},
             accounts: {type: Object, default: null},
             audit: {type: Object, default: null},
             // The Sign-ins tab: the pending cleanup entries
@@ -306,6 +307,21 @@
             };
         },
         computed: {
+            // The account table's columns in display order, each the sort key the server knows
+            columns() {
+                return [
+                    {key: 'name', label: 'Name'},
+                    {key: 'email', label: 'Email'},
+                    {key: 'sign_in', label: 'Sign-in'},
+                    ...(this.billing ? [{key: 'plan', label: 'Plan'}] : []),
+                    {key: 'created_at', label: 'Created'},
+                    {key: 'last_login_at', label: 'Last sign-in'},
+                    {key: 'last_login_days', label: 'Days ago', numeric: true},
+                    {key: 'feeds', label: 'Feeds', numeric: true},
+                    {key: 'stars', label: 'Stars', numeric: true},
+                    {key: 'status', label: 'Status'},
+                ];
+            },
             menu() {
                 return [
                     {tab: 'accounts', label: 'Accounts', href: consoleHref('accounts')},
@@ -350,7 +366,18 @@
                 return plan === 'premium' ? 'Publisher' : 'Pro';
             },
             runSearch() {
-                router.get(consoleHref('accounts', {search: this.searchInput.trim()}));
+                router.get(consoleHref('accounts', {search: this.searchInput.trim(), sort: this.sort, direction: this.direction}));
+            },
+            /** The direction the sorted column reports to screen readers */
+            ariaSort(key) {
+                if (this.sort !== key) {
+                    return 'none';
+                }
+                return this.direction === 'desc' ? 'descending' : 'ascending';
+            },
+            /** Sort by a column, or turn the sorted column around; a new sort starts at the first page */
+            sortBy(key) {
+                router.get(consoleHref('accounts', {search: this.search, sort: key, direction: nextDirection(this.sort, this.direction, key)}));
             },
             select(account) {
                 this.selected = account;

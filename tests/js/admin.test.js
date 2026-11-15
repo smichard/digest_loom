@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test, vi} from 'vitest';
-import {accountAction, accountStatus, auditDetails, consoleHref, dateText, durationText, limitText, loadStoredBackups, markSignInsRemoved, signInCountText, sizeText, waitingText} from '../../resources/js/admin.js';
+import {accountAction, accountStatus, auditDetails, consoleHref, dateText, durationText, limitText, loadStoredBackups, markSignInsRemoved, nextDirection, signInCountText, sizeText, waitingText} from '../../resources/js/admin.js';
 
 describe('accountStatus', () => {
     test('suspended wins over admin', () => {
@@ -44,6 +44,25 @@ describe('consoleHref', () => {
         expect(consoleHref('accounts', {search: 'example.org', page: 2})).toBe('admin?q=example.org&page=2');
         expect(consoleHref('audit', {page: 3})).toBe('admin/audit?page=3');
         expect(consoleHref('backups')).toBe('admin/backups');
+    });
+
+    test('keeps the sort and its direction', () => {
+        expect(consoleHref('accounts', {sort: 'name'})).toBe('admin?sort=name');
+        expect(consoleHref('accounts', {sort: 'name', direction: 'desc'})).toBe('admin?sort=name&direction=desc');
+        expect(consoleHref('accounts', {search: 'example.org', sort: 'stars', direction: 'asc', page: 3}))
+            .toBe('admin?q=example.org&sort=stars&direction=asc&page=3');
+    });
+});
+
+describe('nextDirection', () => {
+    test('a new column starts ascending', () => {
+        expect(nextDirection('', '', 'name')).toBe('asc');
+        expect(nextDirection('name', 'desc', 'stars')).toBe('asc');
+    });
+
+    test('the sorted column toggles', () => {
+        expect(nextDirection('name', 'asc', 'name')).toBe('desc');
+        expect(nextDirection('name', 'desc', 'name')).toBe('asc');
     });
 });
 

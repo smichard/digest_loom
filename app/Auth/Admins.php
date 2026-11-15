@@ -30,6 +30,15 @@ final class Admins
     }
 
     /**
+     * The normalized addresses of ADMIN_EMAILS, for the console's SQL ranking of administrators.
+     * @return string[]
+     */
+    public function emails(): array
+    {
+        return $this->emails;
+    }
+
+    /**
      * Whether the OIDC groups claim names a group of OIDC_ADMIN_GROUPS.
      * @param string[] $groups
      */

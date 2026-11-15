@@ -54,18 +54,35 @@ export function auditDetails(entry) {
     return details.reason || '';
 }
 
-/** The console's URL of a tab with its search and page, relative to the page's <base>. */
-export function consoleHref(tab, {search = '', page = 1} = {}) {
+/** The console's URL of a tab with its search, sort and page, relative to the page's <base>. */
+export function consoleHref(tab, {search = '', page = 1, sort = '', direction = ''} = {}) {
     const path = tab === 'accounts' ? 'admin' : `admin/${tab}`;
     const params = new URLSearchParams();
     if (search) {
         params.set('q', search);
+    }
+    if (sort) {
+        params.set('sort', sort);
+        if (direction) {
+            params.set('direction', direction);
+        }
     }
     if (page > 1) {
         params.set('page', String(page));
     }
     const query = params.toString();
     return query ? `${path}?${query}` : path;
+}
+
+/**
+ * The direction a header press asks for: ascending for a column that isn't sorted yet, the opposite of the current
+ * direction for the sorted one.
+ * @param {String} sort The sorted column, '' without one
+ * @param {String} direction Its direction
+ * @param {String} key The column the pressed header stands for
+ */
+export function nextDirection(sort, direction, key) {
+    return sort === key && direction === 'asc' ? 'desc' : 'asc';
 }
 
 /**
