@@ -7,7 +7,7 @@ Lets a newsletter owner present the newsletter on its public page with a header 
 ## Requirements
 
 ### Requirement: The owner writes a short description
-The Newsletter settings menu SHALL have a multi-line description field, which is the newsletter's introduction, with a live character count against its limit of 1000 characters. It SHALL be plain text with its line breaks kept. A new save over the limit SHALL be refused with a message naming the limit. A longer text saved before this limit SHALL be kept and shown until it is edited. An empty description SHALL be left out of the page.
+The Newsletter settings menu SHALL have a multi-line description field, which is the newsletter's introduction, with a live character count against its limit of 1000 characters. It SHALL accept the Markdown subset of `markdown-text`. A new save over the limit SHALL be refused with a message naming the limit. A longer text saved before this limit SHALL be kept and shown until it is edited. An empty description SHALL be left out of the page.
 
 #### Scenario: Counter
 - **WHEN** the owner has typed 120 characters
@@ -28,6 +28,13 @@ The Newsletter settings menu SHALL have a multi-line description field, which is
 #### Scenario: Empty
 - **WHEN** the description is empty
 - **THEN** the public page shows no description block
+
+### Requirement: The description is rendered as Markdown
+The public page SHALL render the description in the web context, and its meta description SHALL be the text without the Markdown syntax.
+
+#### Scenario: Markdown
+- **WHEN** the description is `Notes on **the cloud**`
+- **THEN** the public page shows "the cloud" in bold, and the page's meta description says "Notes on the cloud"
 
 ### Requirement: The owner uploads a header image
 The Newsletter settings menu SHALL let the owner upload a header image in JPEG, PNG or WebP of at most 2 MB, showing the recommended size 1200×400 pixels, a preview, and `Replace` and `Remove` actions. Other types, larger files, files whose content is not the declared image type and images below 400 pixels wide SHALL be refused with a message. Only the newsletter's owner SHALL be able to change it.

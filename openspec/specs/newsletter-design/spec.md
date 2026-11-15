@@ -74,15 +74,19 @@ The design editor SHALL list the blocks that are on and let the owner reorder th
 - **THEN** it appears last in the list and in the mail
 
 ### Requirement: The title block shows the newsletter name
-The `Title` block SHALL show the newsletter's name as the heading, in the accent colour, and below it an optional tagline of up to 2000 characters set in the design editor. Plain text only; line breaks are kept.
+The `Title` block SHALL show the newsletter's name as the heading, in the accent colour, and below it an optional tagline of up to 2000 characters set in the design editor, in the Markdown subset of `markdown-text`.
 
 #### Scenario: Title and tagline
 - **WHEN** the newsletter "Running On Clouds" has the tagline "Cloud news, weekly" and the title block is on
 - **THEN** the edition shows "Running On Clouds" as heading and the tagline below it
 
+#### Scenario: Markdown tagline
+- **WHEN** the tagline is `Cloud news, **weekly**`
+- **THEN** the edition shows "weekly" in bold
+
 #### Scenario: Unsafe input
 - **WHEN** the tagline contains `<script>` or HTML markup
-- **THEN** it is shown as plain text and no markup from it is rendered
+- **THEN** it is shown as text and no markup from it is rendered
 
 ### Requirement: The body text is the edition's text
 The `Primary text` block SHALL show the current edition's free text. When it is off, the edition page SHALL still keep the free text but the mail SHALL NOT show it, and the edition page SHALL say so. An empty free text SHALL leave the block out.
@@ -157,7 +161,7 @@ An edition that was sent SHALL keep showing the header image it was sent with, i
 - **THEN** edition 2 in the archive still shows its image
 
 ### Requirement: Closing text and newsletter footer
-The design editor SHALL offer an optional newsletter footer of up to 2000 plain-text characters with line breaks kept, shown in its block when that is on and the text is not empty. The footer SHALL be specific to this newsletter and distinct from the Digest Loom brand footer, and SHALL appear above the unsubscribe link, which stays above the brand footer. The design editor SHALL NOT offer a text field for the secondary text: it is written per edition on the newsletter page (see `newsletter`), and the block's row SHALL say so. The secondary text SHALL be shown in its block when that is on and the text is not empty.
+The design editor SHALL offer an optional newsletter footer of up to 2000 characters in the Markdown subset of `markdown-text`, shown in its block when that is on and the text is not empty. The footer SHALL be specific to this newsletter and distinct from the Digest Loom brand footer, and SHALL appear above the unsubscribe link, which stays above the brand footer. The design editor SHALL NOT offer a text field for the secondary text: it is written per edition on the newsletter page (see `newsletter`), and the block's row SHALL say so. The secondary text SHALL be shown in its block when that is on and the text is not empty.
 
 #### Scenario: Both set
 - **WHEN** the owner writes a footer, switches the `Secondary text` and `Footer` blocks on, writes a secondary text on the newsletter page and previews
@@ -177,7 +181,7 @@ The design editor SHALL offer an optional newsletter footer of up to 2000 plain-
 
 #### Scenario: Unsafe input
 - **WHEN** a footer or secondary text contains HTML markup
-- **THEN** it is shown as plain text and no markup from it is rendered
+- **THEN** it is shown as text and no markup from it is rendered
 
 ### Requirement: The accent colour stays
 The design editor SHALL keep one accent colour, in the form `#rrggbb`, used for the title, link accents and buttons of the chosen template. The default SHALL be the colour of the built-in default template. A value in another form SHALL be refused.
