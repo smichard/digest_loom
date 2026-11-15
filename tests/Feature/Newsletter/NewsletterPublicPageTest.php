@@ -133,6 +133,18 @@ final class NewsletterPublicPageTest extends TestCase
         }
     }
 
+    public function test_the_overview_and_editions_keep_the_narrow_chrome(): void
+    {
+        $this->editions(1);
+
+        foreach ([$this->archive($this->user), $this->archive($this->user, 1)] as $path) {
+            $html = (string) $this->get($path)->assertOk()->getContent();
+            $this->assertStringContainsString('mx-auto flex max-w-5xl items-center justify-between', $html, $path);
+            $this->assertStringContainsString('mx-auto max-w-5xl px-4 py-10', $html, $path);
+            $this->assertStringNotContainsString('max-w-none', $html, $path);
+        }
+    }
+
     public function test_every_page_ends_with_the_footer(): void
     {
         $this->editions(1);

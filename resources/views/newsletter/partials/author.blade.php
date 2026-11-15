@@ -15,7 +15,8 @@
             <a href="{{ $author['linkedin'] }}" target="_blank" rel="noopener" aria-label="LinkedIn" class="inline-flex size-11 items-center justify-center rounded-button hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.icon-linkedin')</a>
 @endif
 @if (($feedUrl ?? null) !== null)
-            <a href="{{ $feedUrl }}" target="_blank" rel="noopener" aria-label="RSS feed" class="inline-flex size-11 items-center justify-center rounded-button hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.icon-rss')</a>
+            {{-- Half the gap the two 44px touch targets leave, so the marks read as one group --}}
+            <a href="{{ $feedUrl }}" target="_blank" rel="noopener" aria-label="RSS feed" class="inline-flex size-11 items-center justify-center rounded-button hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 {{ ($author['linkedin'] ?? null) !== null ? '-ml-3' : '' }}">@include('newsletter.partials.icon-rss')</a>
 @endif
         </p>
     </div>

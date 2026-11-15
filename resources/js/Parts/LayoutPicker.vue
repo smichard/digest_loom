@@ -1,8 +1,8 @@
 <template>
     <fieldset>
         <legend class="font-bold mb-2 ">{{ legend }}</legend>
-        <div class="grid max-w-md grid-cols-3 gap-3">
-            <label v-for="option in options" :key="option.key" class="flex-col cursor-pointer">
+        <div class="flex flex-wrap gap-3">
+            <label v-for="option in options" :key="option.key" class="flex w-32 shrink-0 flex-col cursor-pointer">
                 <input type="radio" :name="name" :value="option.key" :checked="modelValue === option.key" class="peer sr-only" @change="$emit('update:modelValue', option.key)">
                 <span class="block w-full rounded-sm border-2 border-control bg-surface p-2 text-muted peer-checked:border-accent peer-checked:text-accent-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring hover:bg-hover " aria-hidden="true">
                     <svg viewBox="0 0 48 36" class="block h-auto w-full" fill="currentColor">

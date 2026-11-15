@@ -229,12 +229,15 @@ final class FavoritesPublicPageTest extends TestCase
     {
         $feed = 'https://news.example/' . $this->page->public_id . '/favorites.xml';
 
-        // Feed on, no LinkedIn profile: the RSS icon alone
+        // Feed on, no LinkedIn profile: the RSS icon alone, with no negative margin
         $response = $this->get($this->path())->assertOk()->assertSee('<a href="' . $feed . '" target="_blank" rel="noopener" aria-label="RSS feed"', false);
         $response->assertDontSee('aria-label="LinkedIn"', false);
+        $response->assertDontSee('-ml-3', false);
 
+        // Beside LinkedIn the RSS icon moves closer to it
         $this->user->update(['author_name' => 'Jane', 'author_linkedin' => 'https://www.linkedin.com/in/jane']);
-        $this->get($this->path())->assertSeeInOrder(['aria-label="LinkedIn"', 'aria-label="RSS feed"'], false);
+        $this->get($this->path())->assertSeeInOrder(['aria-label="LinkedIn"', 'aria-label="RSS feed"'], false)
+            ->assertSee('aria-label="RSS feed" class="inline-flex size-11 items-center justify-center rounded-button hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 -ml-3"', false);
 
         $this->page->update(['feed_public' => false]);
         $this->get($this->path())->assertOk()->assertDontSee('RSS feed')->assertDontSee('favorites.xml');
@@ -275,11 +278,20 @@ final class FavoritesPublicPageTest extends TestCase
     {
         foreach (['list', 'cards', 'two-column'] as $layout) {
             $this->page->update(['layout' => $layout]);
-            $this->get($this->path())->assertOk()->assertSee('<main class="mx-auto w-full max-w-3xl flex-1', false);
+            $this->get($this->path())->assertOk()
+                ->assertSee('<main class="mx-auto w-full max-w-3xl flex-1', false)
+                // The chrome stays in the narrow column too
+                ->assertSee('mx-auto flex max-w-5xl items-center justify-between', false)
+                ->assertSee('mx-auto max-w-5xl px-4 py-10', false);
         }
 
         $this->page->update(['layout' => 'grid']);
-        $this->get($this->path())->assertOk()->assertDontSee('max-w-3xl', false)->assertSee('<main class="mx-auto w-full flex-1 px-4', false);
+        $this->get($this->path())->assertOk()
+            ->assertDontSee('max-w-3xl', false)
+            ->assertSee('<main class="mx-auto w-full flex-1 px-4', false)
+            // The header and footer span the page, in line with the grid
+            ->assertSee('mx-auto flex max-w-none items-center justify-between', false)
+            ->assertSee('mx-auto max-w-none px-4 py-10', false);
     }
 
     public function test_the_public_pages_declare_the_brand_icons_with_absolute_paths(): void
