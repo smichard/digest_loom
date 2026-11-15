@@ -14,7 +14,7 @@ class DigestMail extends AccountMail
 {
     /**
      * @param string $name The digest's name, in the subject and heading
-     * @param string $frequency "daily" or "weekly"
+     * @param string $frequency "daily", "weekdays" or "weekly"
      * @param array<int, array{title: string, url: string|null, feed: string, date: string, description: string}> $items Newest first
      * @param int $more Posts of the period beyond the listed ones
      * @param string $unsubscribeUrl The signed link that turns the digest off

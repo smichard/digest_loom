@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $user_id
  * @property string $name
- * @property string $frequency daily or weekly
+ * @property string $frequency daily, weekdays or weekly
  * @property int $weekday ISO weekday 1-7, used by weekly digests
  * @property int $hour
  * @property string[] $tags Without "#"; none means the home page feeds

@@ -238,6 +238,20 @@ final class SendDigestJobTest extends TestCase
         $mail->assertHasSubject('DigestLoom — Morning: 1 new post');
     }
 
+    public function test_first_weekdays_digest_covers_the_weekend(): void
+    {
+        // 2026-11-09 is a Monday, so the first one starts on Friday the 6th
+        $this->configure(['frequency' => 'weekdays']);
+        $feed = $this->follow();
+        $this->newPost($feed, 8 * 60, ['title' => 'From Saturday']);
+        $this->newPost($feed, 2 * 24 * 60, ['title' => 'From Friday']);
+        $this->newPost($feed, 5 * 24 * 60, ['title' => 'From the Thursday before']);
+
+        $this->runJob($this->delivery());
+
+        $this->assertSame(['From Saturday', 'From Friday'], $this->titles($this->sentMail()));
+    }
+
     public function test_posts_after_the_due_time_wait_for_the_next_digest(): void
     {
         $feed = $this->follow();

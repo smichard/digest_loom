@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_digests')]
-#[Description('List the user\'s email digests with ID (for delete_digest), name, frequency, weekday (weekly digests only, 1 = Monday to 7 = Sunday), hour, tags, whether an AI summary is included and whether the digest is switched on. Hours are read in the account time zone, which is returned too. Works on every plan.')]
+#[Description('List the user\'s email digests with ID (for delete_digest), name, frequency (daily, weekdays or weekly), weekday (weekly digests only, 1 = Monday to 7 = Sunday), hour, tags, whether an AI summary is included and whether the digest is switched on. Hours are read in the account time zone, which is returned too. Works on every plan.')]
 #[IsReadOnly]
 class ListDigests extends ReaderTool
 {

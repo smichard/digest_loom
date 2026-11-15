@@ -196,7 +196,7 @@ class AppSettings
         Article URL: [ARTICLE URL]
         PROMPT;
 
-    public const array DIGEST_FREQUENCIES = ['daily', 'weekly'];
+    public const array DIGEST_FREQUENCIES = ['daily', 'weekdays', 'weekly'];
     public const int DEFAULT_DIGEST_HOUR = 7;
 
     // Settings stored encrypted, so a copy of the database alone doesn't reveal them
