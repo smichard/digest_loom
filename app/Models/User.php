@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 /**
  * A person who can sign in: the local account from the environment, an OIDC account, or an email account that signs
@@ -26,7 +25,6 @@ use Illuminate\Support\Str;
  * @property string|null $author_picture_ext
  * @property string $auth_provider
  * @property string $auth_subject
- * @property string $feed_token
  * @property string|null $remember_token
  * @property string|null $paddle_customer_id
  * @property bool $oidc_admin
@@ -66,8 +64,8 @@ class User extends Authenticatable
         'ai_generations_per_day' => 'limit_ai_per_day',
     ];
 
-    protected $fillable = ['name', 'email', 'email_verified_at', 'auth_provider', 'auth_subject', 'feed_token', 'last_login_at', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext'];
-    protected $hidden = ['remember_token', 'feed_token'];
+    protected $fillable = ['name', 'email', 'email_verified_at', 'auth_provider', 'auth_subject', 'last_login_at', 'author_name', 'author_linkedin', 'author_picture', 'author_picture_ext'];
+    protected $hidden = ['remember_token'];
 
     protected function casts(): array
     {
@@ -86,10 +84,6 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
-        static::creating(function (User $user) {
-            $user->feed_token = $user->feed_token ?: self::newFeedToken();
-        });
-
         // Every sign-in method creates its account here; the job adds the starter feeds in the background
         static::created(function (User $user) {
             if (StarterFeeds::list() !== []) {
@@ -224,15 +218,6 @@ class User extends Authenticatable
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
-    }
-
-    public static function newFeedToken(): string
-    {
-        do {
-            $token = Str::random(40);
-        } while (self::query()->where('feed_token', $token)->exists());
-
-        return $token;
     }
 
     /**

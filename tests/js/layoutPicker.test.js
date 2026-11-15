@@ -30,6 +30,15 @@ describe('layout picker', () => {
         wrapper.unmount();
     });
 
+    test('an option with the four-column icon draws a wider grid than the two-column cards', () => {
+        const wrapper = picker({options: [...options, {key: 'grid', name: 'Grid', icon: 'four-column'}]});
+        const icons = wrapper.findAll('svg');
+
+        expect(icons[2].findAll('rect')).toHaveLength(8);
+        expect(icons[3].findAll('rect')).toHaveLength(16);
+        wrapper.unmount();
+    });
+
     test('choosing an option emits its key', async () => {
         const wrapper = picker();
 

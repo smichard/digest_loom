@@ -120,6 +120,19 @@ final class NewsletterPublicPageTest extends TestCase
         $response->assertSee('og:image', false);
     }
 
+    public function test_every_public_page_has_the_brand_icons_with_absolute_paths(): void
+    {
+        $this->editions(1);
+
+        foreach ([$this->archive($this->user), $this->archive($this->user, 1)] as $path) {
+            $html = (string) $this->get($path)->assertOk()->getContent();
+
+            foreach (['icon" type="image/svg+xml' => 'favicon.svg', 'icon" type="image/x-icon' => 'favicon.ico', 'apple-touch-icon' => 'apple-touch-icon.png', 'manifest' => 'site.webmanifest'] as $rel => $file) {
+                $this->assertMatchesRegularExpression('#<link rel="' . preg_quote($rel, '#') . '" href="https?://[^"/]+/icons/' . preg_quote($file, '#') . '">#', $html, $path . ' ' . $file);
+            }
+        }
+    }
+
     public function test_every_page_ends_with_the_footer(): void
     {
         $this->editions(1);
@@ -253,9 +266,10 @@ final class NewsletterPublicPageTest extends TestCase
         // As sent, minus the unsubscribe link, and nothing that loads from elsewhere (only the brand's Get started link leaves)
         $response->assertDontSee('Unsubscribe');
         $response->assertDontSee('[[newsletter-unsubscribe]]');
-        $this->assertDoesNotMatchRegularExpression('/<(link|iframe)\b/i', preg_replace('/<link rel="canonical"[^>]*>/', '', $response->getContent()));
+        $page = preg_replace('/<link rel="(?:canonical|icon|apple-touch-icon|manifest)"[^>]*>/', '', $response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/<(link|iframe)\b/i', $page);
         $this->assertSame(1, preg_match_all('/<script\b/i', $response->getContent()), 'only the theme switch script');
-        $this->assertDoesNotMatchRegularExpression('/\b(?:src|href)="https?:\/\/(?!news\.example|digestloom\.app")/i', (string) $response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/\b(?:src|href)="https?:\/\/(?!news\.example|digestloom\.app")/i', $page);
         $this->assertSame([], $response->headers->getCookies());
     }
 

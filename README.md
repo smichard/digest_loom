@@ -24,7 +24,7 @@ This project is a fork of [danb/rss](https://codeberg.org/danb/rss). On top of t
 - **Duplicate stories collapsed.** The same story from several feeds is shown once, listing all its feeds.
 - **Per-user data.** Every user who signs in has their own feeds, stars, share list and settings, including their own AI key.
 - **Starred posts.** Posts can be starred and found again under "Starred". Stars are stored on the server, so all of a user's devices see the same list (see [Starred Posts](#starred-posts)).
-- **Starred posts RSS feed.** Each user's starred posts are published as an RSS feed at a personal `/favorites?token=…` URL, including thumbnails.
+- **Starred posts RSS feed.** Pro and Publisher accounts can publish their starred posts, with thumbnails, as a public RSS feed at `/<id>/favorites.xml` (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
 - **Public favorites page.** Pro and Publisher accounts can publish their starred articles on an optional public page with an optional public RSS feed (see [Favorites Page](#favorites-page)).
 - **Time filter.** Listings can be limited to the last 24 hours, 7 days or 30 days.
 - **Settings page.** Theme, dark background, auto-advance, the feed list and the AI provider are set per user in the browser at `/settings`. Changes are kept across container restarts (see [Settings](#settings)).
@@ -56,7 +56,7 @@ The following features are built into the application:
 - Flip view auto-advance for kiosk displays (see [Kiosk / Information Display](#kiosk--information-display)).
 - Settings page for the theme, dark background, auto-advance, feeds and AI provider, per user (see [Settings](#settings)).
 - Starred / read-later posts, stored on the server per user and shared by all of that user's devices. They survive old posts being pruned.
-- RSS feed of each user's starred posts at a personal `/favorites?token=…` URL (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
+- Public RSS feed of a user's starred posts, on the plans with the favorites page (see [Starred Posts RSS Feed](#starred-posts-rss-feed)).
 - Share list for starred posts with AI-drafted, editable posts for Bluesky, LinkedIn, Mastodon and Threads (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
 - MCP server: ask Claude or any other MCP client about your feeds, search, star posts and manage the share list and digests with a personal token (see [MCP Server](#mcp-server)).
 - Optional newsletter: bundle share list posts into numbered editions with your own text and design, and send them to recipients who confirmed by email (see [Newsletter](#newsletter)).
@@ -122,7 +122,7 @@ A pre-built docker image is available to run the application.
 Storage data is confined to a single `/app/storage` directory for easy volume mounting.
 Port 8080 is exposed by default for application access. This application does not support HTTPS, for that you should instead use a proxy layer such as nginx.
 
-> **Upgrading: a login is now required.** After updating, the site shows only the login page until you configure a way to sign in: `AUTH_USERNAME` with `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH`, and/or the `OIDC_*` variables. The starred posts feed moved to a personal URL with a token (`/favorites?token=…`, shown under Settings → Account); update your feed reader subscriptions. See [Authentication](#authentication).
+> **Upgrading: a login is now required.** After updating, the site shows only the login page until you configure a way to sign in: `AUTH_USERNAME` with `AUTH_PASSWORD` or `AUTH_PASSWORD_HASH`, and/or the `OIDC_*` variables. The personal starred posts feed moved to the public feed of the favorites page (`/<id>/favorites.xml`); update your feed reader subscriptions. See [Authentication](#authentication).
 
 > **Upgrading: email sign-in was removed.** Sign-in by email link no longer exists, so `AUTH_EMAIL_ENABLED`, `AUTH_EMAIL_ALLOWED`, `AUTH_EMAIL_ALLOW_ALL` and `AUTH_EMAIL_SESSION_DAYS` do nothing and can be deleted from your environment. Unused sign-in links are invalidated by the upgrade. Accounts that were created by email link keep their data but can no longer sign in; their browsers are signed out within 30 days of their last sign-in. Use the local account or single sign-on instead.
 
@@ -519,7 +519,7 @@ LOG_STACK=single,stderr
 
 ## Authentication
 
-Every page needs a signed-in user. The only exceptions are the login page, the OIDC redirect and callback, the health check `/up` and the starred posts feed with its token. Configure at least one way to sign in: the local login or single sign-on. With none, the site shows only a page explaining which variables to set.
+Every page needs a signed-in user. The only exceptions are the login page, the OIDC redirect and callback, the health check `/up` and the public favorites pages. Configure at least one way to sign in: the local login or single sign-on. With none, the site shows only a page explaining which variables to set.
 
 ### Local login
 
@@ -592,7 +592,7 @@ identity_providers:
 
 ### Starred posts feed and kiosks
 
-- Every user has a personal `/favorites?token=…` URL (Settings → Favorites), so feed readers and agents work without a session. See [Starred Posts RSS Feed](#starred-posts-rss-feed).
+- A published favorites page and feed need no session, so visitors, feed readers and kiosks reach them without signing in. See [Starred Posts RSS Feed](#starred-posts-rss-feed).
 - Kiosk displays sign in once with "Stay signed in", see [Kiosk / Information Display](#kiosk--information-display).
 
 ### Forward-auth as an extra layer
@@ -688,20 +688,8 @@ NEWSLETTER_PRIVACY_URL=https://example.org/privacy
 Open `/settings`, for example `https://rss.example.com/settings`, or use the "Settings" link in the sidebar (also in the flip view menu).
 The left pane lists the menus and the right side shows the selected one.
 
-- **General**
-  - Theme: `System`, `Light` or `Dark`.
-  - Dark background: the page background of the dark theme, or "Use default".
-  - Auto-advance: whether flip view turns its pages automatically, and how often (10 s, 15 s, 30 s, 45 s, 1 min or 2 min).
 - **Feeds**: the feed list, see [Feed Configuration](#feed-configuration).
-- **Social Media** (`/settings/social`): the networks you share to and the instructions for the posts in the [share list](#share-list). The AI provider that writes the posts is set in the AI menu.
-  - Networks: tick the networks you share to: `Bluesky`, `LinkedIn`, `Mastodon` and `Threads`. Only `LinkedIn` is ticked until you change it, and at least one must stay ticked. A text is generated for each ticked network, so every network costs one AI generation per post.
-  - Mastodon instance: shown while `Mastodon` is ticked. Enter only the address of your instance, such as `https://mastodon.social`; the app adds the share path itself. Only `https://` addresses without a path are accepted.
-  - Instructions: one tab per ticked network with the instructions (system prompt) for that network's posts. The LinkedIn default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The Bluesky, Mastodon and Threads defaults follow the same rules with that network's length limit, link included: 300 characters for Bluesky, 500 for Mastodon and Threads. The post details are sent with the labels of the "Input" section. "Use default" goes back to the tab's default. Instructions saved before there were several networks are the LinkedIn instructions, and the instructions of an unticked network are kept.
-- **AI** (`/settings/ai`), below Social Media and on every plan: the [MCP connection](#mcp-server) first, then the AI provider that drafts the posts in the [share list](#share-list) and the summary of a [digest](#email-digest).
-  - MCP: the server URL, your personal token, a switch for your own MCP access, Regenerate token, a Claude Desktop snippet with the real URL, and example prompts. It is not shown when the operator turned MCP off with `MCP_ENABLED=false`. See [MCP Server](#mcp-server).
-  - Provider: `OpenAI`, `Anthropic`, `OpenRouter` or `OpenAI compatible`. The first three use their official API endpoint (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://openrouter.ai/api/v1`). For `OpenAI compatible`, enter the base URL of any API that speaks the OpenAI chat completions format, for example `http://ollama:11434/v1`. Such an endpoint may run without a key. An endpoint on a private address, such as a local Ollama, must be listed in `FETCH_ALLOWED_HOSTS` (for example `FETCH_ALLOWED_HOSTS=ollama:11434`, see [Outbound Requests](#outbound-requests)).
-  - Model: the model name sent to the provider, for example `gpt-5-mini` or `claude-sonnet-5-5`.
-  - API key: stored encrypted in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key". The key is bound to the endpoint it was saved for: changing the provider or endpoint removes the saved key unless a new one is entered in the same save, and the menu warns about this before saving. Requests to the provider don't follow redirects, so an endpoint can't pass the key on to another host; a redirect shows up as a provider error.
+- **Favorites**: directly below Feeds, for every account. The switch **Publish the favorites page** (off by default) puts your starred articles on a public page, the layout choice (**List**, **Cards** or **Two-column cards**, shown as icons with names; the arrow keys move between them) sets how the page looks, and the switch **Publish the public RSS feed**, independent of the page, serves the feed without a token and, while the page is on too, adds an RSS icon to the page. One Save stores all three. Each address appears with a copy button while its switch is saved on, the page's with an **Open page** link. On Starter the switches and layouts are replaced by "The favorites page is part of Pro."; the saved settings are kept and apply again after an upgrade.
 - **Digest**: shown when the installation offers [email digests](#email-digest). A table of up to ten digests, edited in place and saved together with one Save: when a row is invalid nothing is saved and the row is marked. "All times shown in <time zone>." names the time zone of the account. A row has:
   - Name: 1 to 50 characters, unique among your digests regardless of case. It is in the email's subject ("<app name> — <name>: 5 new posts") and heading.
   - When: daily or weekly (with a weekday) and the hour. The digest arrives within 15 minutes after this time; a digest added or changed after today's hour starts with the next one.
@@ -709,11 +697,23 @@ The left pane lists the menus and the right side shows the selected one.
   - AI summary: a short overview of the listed posts, written by your AI provider from their titles, feeds and descriptions. Off for a new row, and only available once an AI provider is set up in AI. It costs one AI generation per digest sent, on your own key.
   - On: on for a new row. A digest can only be turned on with a verified email; until then the menu says "Add and confirm an email address in Account to receive digests." The unsubscribe link in a digest email turns off that digest.
   - Delete, and "Add digest" below the table, which is disabled at ten digests. Zero digests are fine.
-- **Favorites**: after Newsletter, for every account. The switch **Publish the favorites page** (off by default) puts your starred articles on a public page, the layout choice (**List**, **Cards** or **Two-column cards**, shown as icons with names; the arrow keys move between them) sets how the page looks, and the switch **Publish the public RSS feed**, independent of the page, serves the feed without a token and, while the page is on too, adds an RSS icon to the page. One Save stores all three. Each address appears with a copy button while its switch is saved on, the page's with an **Open page** link. Below them are your personal token feed URL with Copy and "Regenerate feed URL". On Starter the switches and layouts are replaced by "The favorites page is part of Pro." and the personal feed stays; the saved settings are kept and apply again after an upgrade.
+- **Social Networks** (`/settings/social`): the networks you share to and the instructions for the posts in the [share list](#share-list). The AI provider that writes the posts is set in the AI menu.
+  - Networks: tick the networks you share to: `Bluesky`, `LinkedIn`, `Mastodon` and `Threads`. Only `LinkedIn` is ticked until you change it, and at least one must stay ticked. A text is generated for each ticked network, so every network costs one AI generation per post.
+  - Mastodon instance: shown while `Mastodon` is ticked. Enter only the address of your instance, such as `https://mastodon.social`; the app adds the share path itself. Only `https://` addresses without a path are accepted.
+  - Instructions: one tab per ticked network with the instructions (system prompt) for that network's posts. The LinkedIn default, written in Markdown sections, asks for a friendly, faithful post from a technology professional's view: at most three short paragraphs of at most three sentences, at most five emojis, no buzzwords or typical AI wording, no em dashes, no "this is not about X, it is about Y" framings, 3 to 4 hashtags and the article link on the last line. The Bluesky, Mastodon and Threads defaults follow the same rules with that network's length limit, link included: 300 characters for Bluesky, 500 for Mastodon and Threads. The post details are sent with the labels of the "Input" section. "Use default" goes back to the tab's default. Instructions saved before there were several networks are the LinkedIn instructions, and the instructions of an unticked network are kept.
+- **AI** (`/settings/ai`), on every plan: the [MCP connection](#mcp-server) first, then the AI provider that drafts the posts in the [share list](#share-list) and the summary of a [digest](#email-digest).
+  - MCP: the server URL, your personal token, a switch for your own MCP access, Regenerate token, a Claude Desktop snippet with the real URL, and example prompts. It is not shown when the operator turned MCP off with `MCP_ENABLED=false`. See [MCP Server](#mcp-server).
+  - Provider: `OpenAI`, `Anthropic`, `OpenRouter` or `OpenAI compatible`. The first three use their official API endpoint (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://openrouter.ai/api/v1`). For `OpenAI compatible`, enter the base URL of any API that speaks the OpenAI chat completions format, for example `http://ollama:11434/v1`. Such an endpoint may run without a key. An endpoint on a private address, such as a local Ollama, must be listed in `FETCH_ALLOWED_HOSTS` (for example `FETCH_ALLOWED_HOSTS=ollama:11434`, see [Outbound Requests](#outbound-requests)).
+  - Model: the model name sent to the provider, for example `gpt-5-mini` or `claude-sonnet-5-5`.
+  - API key: stored encrypted in the database and never shown again or sent to the browser. Leave the field empty to keep the saved key, or tick "Remove saved key". The key is bound to the endpoint it was saved for: changing the provider or endpoint removes the saved key unless a new one is entered in the same save, and the menu warns about this before saving. Requests to the provider don't follow redirects, so an endpoint can't pass the key on to another host; a redirect shows up as a provider error.
+- **General**
+  - Theme: `System`, `Light` or `Dark`.
+  - Dark background: the page background of the dark theme, or "Use default".
+  - Auto-advance: whether flip view turns its pages automatically, and how often (10 s, 15 s, 30 s, 45 s, 1 min or 2 min).
 - **Account**: your name, how you signed in ("Local account" or the OIDC button label; accounts created by the removed email sign-in show "Email link"), your contact email, the author details (only for accounts that have newsletters or the favorites page) and your time zone. The [starred posts feed](#starred-posts-rss-feed) URL is in the Favorites menu. The **author details** are your name (up to 60 characters), a profile picture and a LinkedIn profile address (`https://…linkedin.com/in/…`), all optional and kept on the account, so no newsletter title is needed first. The picture follows the header image's rules (JPEG, PNG or WebP, at least 200 × 200 pixels), is cropped to a square, re-encoded without metadata into 96 and 256 pixels and stored under `author-pictures/<user ID>/`; pictures uploaded before the details moved to the account stay under `newsletter-authors/<newsletter ID>/` until they are replaced, removed or the account is deleted. The public page and each edition mail show them as a byline; an edition's public page shows the byline it was sent with. Account deletion removes the picture files and the data export lists the author fields.
   - Email: the account's contact email, marked "verified" or "not verified". Account email other than confirmations only goes to a verified address. OIDC accounts show the address from the provider with "Managed by" and the OIDC button label; it is verified when the provider says so and changes with the provider. The local account and email accounts can enter an address under "Add email" or "Change email" when [email](#email) is configured: "Send confirmation link" mails a link to the new address that is valid for 24 hours and works once. The email changes only when that link is opened and confirmed while signed in as the same account; entering another address makes the earlier link invalid. For an email account the confirmed address is also the one it signs in with, so an address another email account uses is refused. When a verified address is replaced, the old address is told which address replaced it.
   - Time zone: directly below the email, an IANA time zone such as `Europe/Berlin`, in which all your digest times are read. It starts at your browser's until you save; changing it applies to future due times and never sends a digest for a time that already passed in the old zone.
-  - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, your saved settings (including the time zone), your digests (name, frequency, weekday, hour, tags, AI summary choice and on/off state) and your digest history (each delivery's digest name, period, status, number of posts, whether it had a summary and when it was sent). Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the feed token, the MCP token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.
+  - Download my data: downloads `<app-name>-export-<YYYY-MM-DD>.json` with a copy of your own data: the account (name, email and whether it is verified, sign-in method, creation date), the feeds in their order with title, URL, tags, colour, hidden flag and picture origin, the starred posts with their star time, the share list with each network's text and status, your saved settings (including the time zone), your digests (name, frequency, weekday, hour, tags, AI summary choice and on/off state) and your digest history (each delivery's digest name, period, status, number of posts, whether it had a summary and when it was sent). Times are ISO 8601 in UTC. The file starts with `"format": "rss-export"` and `"version": 1`; the version goes up when the layout changes. The AI API key, the MCP token, sign-in and session tokens and images (thumbnails, favicons) are never part of it.
   - Delete account: type your account name exactly as shown and choose "Delete account". This permanently deletes the account with its feeds list, starred posts, share list, settings, digest history, pending email links and its copies of thumbnails; it can't be undone, so download your data first if you want a copy. Feeds that other users follow keep working for them; a feed nobody follows any more is deleted after 7 days, as when its last follower removes it. Every browser signed in as the account, also with "Stay signed in", is sent to the login page on its next request, and its starred posts feed URL returns 404. If the account had a verified email and [email](#email) is configured, that address is told the account was deleted. Deleting the local account removes its data too; signing in again with `AUTH_USERNAME` starts a new, empty account. An OIDC account leaves one cleanup entry for the operator: its provider user ID, name, email, last sign-in and deletion time, kept until the operator removes the user at the identity provider and marks the entry as removed under Admin → Sign-ins; signing in again removes it first. That entry is the only thing kept from the account.
 
 - **Admin**: shown to [administrators](#admin-console) only, links the admin console.
@@ -775,16 +775,15 @@ Each user's starred posts are also published as an RSS feed, see [Starred Posts 
 
 ## Starred Posts RSS Feed
 
-Each user's starred posts are available as an RSS 2.0 feed at a personal URL with a token, for example `https://rss.example.com/favorites?token=…`. Copy it from Settings → Favorites.
-Subscribe to it in another feed reader, a read-later service or an automation to pick up the posts you star. It works without signing in, so keep the URL private; "Regenerate feed URL" replaces the token and the old URL stops working at once.
-Every page announces it in its HTML head, so browsers and feed readers can find it. Without a valid token `/favorites` returns 404.
+A user's starred posts are available as an RSS 2.0 feed at `<APP_URL>/<id>/favorites.xml`, where `<id>` is the favorites page's random ID. Turn it on with the switch **Publish the public RSS feed** in Settings → Favorites, which shows the address with a **Copy** button. Subscribe to it in a feed reader, a read-later service or an automation to pick up the posts you star, whether or not the [favorites page](#favorites-page) itself is public.
 
-- The feed contains only the stars of the user the token belongs to.
+- The feed is part of Pro and Publisher, and of installations without billing. Starter accounts have no feed.
+- The feed contains only the owner's stars, and no other account detail.
 - The feed is built on every request, so a post appears as soon as it is starred and disappears as soon as it is unstarred.
 - Each item contains the post's title, link, description, thumbnail image (as an enclosure and as `media:content`) and the name of its feed.
 - The item date is the time the post was starred, not when it was published, so a starred older article still shows up as new in feed readers.
-- Anyone who has the URL can read the feed, without signing in.
-- The token feed works on every plan and whether or not the [favorites page](#favorites-page) is public.
+- Anyone who has the address can read the feed, without signing in.
+- **Upgrading:** the personal `/favorites` feed of earlier versions, which carried a `token` parameter, is gone and its old URLs answer 404. Subscribe to the public address in Settings → Favorites instead; Starter accounts have no feed at all.
 - Feed readers usually keep items they have already fetched, so an unstarred post may stay in a reader even though it is gone from the feed.
 
 ## Favorites Page
@@ -793,14 +792,13 @@ Pro and Publisher accounts and installations without billing can publish their s
 
 - **Look:** the newsletter public pages' styling with the brand header and footer and the light/dark switch (the choice is remembered for all public pages), the heading "Favorites", the author block from Settings → Account (picture, name and a LinkedIn icon link, whichever are set; none when none is) and the articles, newest starred first, 30 per page with `Older` and `Newer` links. The sign-in name and email never appear.
 - **Layouts:** List (one line per article), Cards (one column with pictures and descriptions) and Two-column cards. A card without a picture shows a neutral placeholder. Articles link to the original in a new tab with `rel="noopener"`.
-- **Public feed:** with the feed switch on, `<APP_URL>/<id>/favorites.xml` serves the same RSS 2.0 feed as the token feed, without a token, whether or not the page is on. Its channel link is the page while the page is public and the site's home otherwise. While both are on, the page shows an RSS icon next to the LinkedIn icon. Updating to this version turns off any feed switch that was left on while its page was off, since such feeds weren't served before.
+- **Public feed:** with the feed switch on, `<APP_URL>/<id>/favorites.xml` serves the RSS 2.0 feed of the owner's starred articles, without a token, whether or not the page is on. Its channel link is the page while the page is public and the site's home otherwise. While both are on, the page shows an RSS icon next to the LinkedIn icon. Updating to this version turns off any feed switch that was left on while its page was off, since such feeds weren't served before.
 - **Availability:** unknown IDs, a page or feed that is off, a suspended account and a plan without the page answer 404. Both routes run without a session, so they set no cookie, send `Cache-Control: no-cache` so a turn-off or an unstar is never served stale and are limited by `RATE_LIMIT_READ` per client IP. Put no authentication in front of `/<id>/favorites` and `/<id>/favorites.xml` if you want visitors and feed readers to reach them.
-- **Two feeds:** the secret `/favorites?token=…` feed is unchanged and independent: regenerating its token does not touch the public feed.
 - **Your data:** the account export lists whether the page and the feed are public, the layout and the page's ID; deleting the account deletes them.
 
 ## Share List
 
-Starred posts can be collected in a share list, with a post drafted by AI for each one and each network ticked in Settings → Social Media.
+Starred posts can be collected in a share list, with a post drafted by AI for each one and each network ticked in Settings → Social Networks.
 
 1. Set up an AI provider in Settings → AI (see [Settings](#settings)).
 2. Click the share button left of the star on a starred post. The button only appears on starred posts. Clicking it again removes the post from the share list, together with its text.
@@ -1047,7 +1045,6 @@ Each user is limited in how much of the server they can use. The defaults are ge
 | `LIMIT_AI_GENERATIONS_PER_DAY` | 100 | AI generations and retries per user within 24 hours |
 | `RATE_LIMIT_READ` | 300 | Page and read requests per minute and user |
 | `RATE_LIMIT_WRITE` | 60 | Changing requests (POST, PUT, DELETE) per minute and user |
-| `RATE_LIMIT_FEED` | 60 | `/favorites` requests per minute per feed token and IP |
 | `MCP_RATE_PER_MINUTE` | 60 | [MCP](#mcp-server) requests per minute per token |
 | `APP_PRUNE_POSTS_AFTER_DAYS` | 90 | Age in days after which posts and their thumbnails are deleted, `false` to keep them |
 
@@ -1275,7 +1272,7 @@ Three opt-in parts tell you about problems before your users do. Each is off unt
 
 With `SENTRY_DSN` set, unexpected exceptions in pages, commands and queue jobs go to [Sentry](https://sentry.io) or a self-hosted [GlitchTip](https://glitchtip.com), with the stack trace, route or command, environment and version. A queue job is reported once, when its last attempt failed, with its class in the `job` tag. Validation errors, 404s, 401s, 429s and refusals shown to users (quotas, failed sign-ins) are not reported. Every error still goes to the container log, as without a DSN.
 
-Reports carry the account ID but no email addresses, names, IP addresses, request bodies, cookies, `Authorization`, `x-api-key` or `Paddle-Signature` headers, or function arguments. Tokens are replaced with `[redacted]` in URLs, headers, breadcrumbs and messages: the feed token (`?token=`), MCP tokens (`mcp_dl_…`, anywhere in a message), sign-in and email confirmation links, the signature of unsubscribe links, `_ptxn` and the OIDC `code`. **When adding a route with a secret in its path or query, add it to `App\Monitoring\Redactor`.**
+Reports carry the account ID but no email addresses, names, IP addresses, request bodies, cookies, `Authorization`, `x-api-key` or `Paddle-Signature` headers, or function arguments. Tokens are replaced with `[redacted]` in URLs, headers, breadcrumbs and messages: the `token` parameter of the former personal feed (`?token=`), MCP tokens (`mcp_dl_…`, anywhere in a message), sign-in and email confirmation links, the signature of unsubscribe links, `_ptxn` and the OIDC `code`. **When adding a route with a secret in its path or query, add it to `App\Monitoring\Redactor`.**
 
 Setup: create a PHP (or Laravel) project in Sentry or GlitchTip, copy its DSN into `SENTRY_DSN` and restart the container. `docker exec -u www <container> php85 artisan sentry:test` sends a test event. A GlitchTip DSN looks like `https://<key>@glitchtip.example.com/<project-id>`.
 
@@ -1287,7 +1284,7 @@ Setup: create a PHP (or Laravel) project in Sentry or GlitchTip, copy its DSN in
 {"status": "degraded", "checks": {"queue": {"status": "degraded", "message": "Oldest job waiting for 20 minutes", "value": 20}, "...": {}}}
 ```
 
-The overall `status` is the worst check: `ok` and `degraded` answer 200, `failing` answers 503, so a monitor can alert on the status code alone. The report is cached for 30 seconds, is never cached by proxies (`Cache-Control: no-store`), is rate limited per IP like the starred feed (`RATE_LIMIT_FEED`), and contains no personal data or settings.
+The overall `status` is the worst check: `ok` and `degraded` answer 200, `failing` answers 503, so a monitor can alert on the status code alone. The report is cached for 30 seconds, is never cached by proxies (`Cache-Control: no-store`), is rate limited per IP by `RATE_LIMIT_READ`, like the other requests without a session, and contains no personal data or settings.
 
 | Check | Degraded | Failing |
 |---|---|---|

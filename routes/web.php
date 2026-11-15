@@ -22,7 +22,6 @@ use App\Http\Controllers\OidcController;
 use App\Http\Controllers\PostViewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharePostController;
-use App\Http\Controllers\StarredFeedController;
 use App\Http\Controllers\StarredPostController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\LimitRememberedSessions;
@@ -81,9 +80,6 @@ Route::middleware('throttle:read')->withoutMiddleware('web')->group(function () 
 // 404 unless billing is active
 Route::post('/billing/paddle/webhook', BillingWebhookController::class)->middleware('throttle:read')->withoutMiddleware(PreventRequestForgery::class);
 
-// The starred feed checks its own token, so feed readers work without a session
-Route::get('/favorites', StarredFeedController::class)->middleware('throttle:feed');
-
 // The health report checks its own token and needs no session or cookies; /up stays the plain liveness check
 Route::get('/health', HealthController::class)->withoutMiddleware('web')->middleware('throttle:health');
 
@@ -115,7 +111,6 @@ Route::middleware(['auth', 'auth.session', LimitRememberedSessions::class, Rejec
         Route::put('/share', [SharePostController::class, 'update']);
         Route::delete('/share', [SharePostController::class, 'destroy']);
         Route::post('/share/retry', [SharePostController::class, 'retry']);
-        Route::post('/settings/account/feed-token', [AccountController::class, 'regenerateFeedToken']);
         Route::delete('/settings/account', [AccountController::class, 'destroy']);
         Route::put('/settings/account/email', [AccountEmailController::class, 'update']);
         Route::put('/settings/account/timezone', [AccountController::class, 'updateTimezone']);

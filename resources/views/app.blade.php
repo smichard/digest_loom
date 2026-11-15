@@ -33,10 +33,6 @@
     <meta name="twitter:title" content="{{ config('app.name') }}">
     <meta name="twitter:description" content="Curate what matters.">
     <meta name="twitter:image" content="{{ asset('icons/digest-loom-og-light.png') }}">
-    @auth
-        <link rel="alternate" type="application/rss+xml" title="{{ config('app.name') }} – Starred" href="{{ url('favorites') . '?' . http_build_query(['token' => auth()->user()->feed_token]) }}">
-    @endauth
-
     @if(!app()->runningUnitTests())
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif

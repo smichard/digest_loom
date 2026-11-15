@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\FavoritesPage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -47,13 +48,17 @@ final class RateLimitTest extends TestCase
 
     public function test_feed_reader_polling_too_fast_gets_429(): void
     {
-        $user = User::factory()->create();
-        foreach (range(1, 60) as $ignored) {
-            $this->get('/favorites?token=' . $user->feed_token)->assertOk();
+        // A public feed runs without a session, so it is limited per client IP like the other guest routes
+        config(['limits.rate.read' => 3]);
+        $page = FavoritesPage::query()->create(['user_id' => User::factory()->create()->id, 'is_public' => true, 'feed_public' => true, 'layout' => 'list']);
+        $page->ensurePublicId();
+        $feed = '/' . $page->public_id . '/favorites.xml';
+
+        foreach (range(1, 3) as $ignored) {
+            $this->get($feed)->assertOk();
         }
 
-        $this->get('/favorites?token=' . $user->feed_token)->assertTooManyRequests()->assertHeader('Retry-After');
-        $this->get('/favorites?token=' . User::factory()->create()->feed_token)->assertOk();
+        $this->get($feed)->assertTooManyRequests()->assertHeader('Retry-After');
     }
 
     public function test_login_page_is_limited_per_client_ip(): void

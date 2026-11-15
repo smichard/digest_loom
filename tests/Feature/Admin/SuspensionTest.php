@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
+use App\Models\FavoritesPage;
 use App\Models\Feed;
 use App\Models\User;
 use App\Models\UserFeed;
@@ -86,14 +87,17 @@ final class SuspensionTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_starred_feed_returns_404(): void
+    public function test_the_public_favorites_feed_returns_404(): void
     {
         $user = User::factory()->create();
-        $this->get('/favorites?token=' . $user->feed_token)->assertOk();
+        $page = FavoritesPage::query()->create(['user_id' => $user->id, 'is_public' => true, 'feed_public' => true, 'layout' => 'list']);
+        $page->ensurePublicId();
+        $feed = '/' . $page->public_id . '/favorites.xml';
+        $this->get($feed)->assertOk();
 
         $this->suspend($user);
 
-        $this->get('/favorites?token=' . $user->feed_token)->assertNotFound();
+        $this->get($feed)->assertNotFound();
     }
 
     public function test_account_mail_is_not_sent_to_a_suspended_account(): void

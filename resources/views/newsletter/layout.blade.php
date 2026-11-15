@@ -1,5 +1,5 @@
 {{-- The public newsletter pages' layout: the app's stylesheet (which includes custom.css, so operators can restyle it)
-     and one small script for the theme switch. $meta has title, description, canonical, type and optionally image; everything is escaped. The
+     and one small script for the theme switch. $meta has title, description, canonical, type and optionally image; $wide drops the narrow content column; everything is escaped. The
      top is the header image when $image is set, else the brand header; the brand footer ends every page --}}
 @php
     $theme = \App\Config\AppSettings::normalizeTheme(config('app.theme')) ?? 'system';
@@ -13,6 +13,10 @@
 @if ($meta['description'] !== '')
     <meta name="description" content="{{ $meta['description'] }}">
 @endif
+    <link rel="icon" type="image/svg+xml" href="{{ asset('icons/favicon.svg') }}">
+    <link rel="icon" type="image/x-icon" href="{{ asset('icons/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('icons/site.webmanifest') }}">
     <link rel="canonical" href="{{ $meta['canonical'] }}">
     <meta property="og:site_name" content="{{ $name }}">
     <meta property="og:type" content="{{ $meta['type'] }}">
@@ -51,7 +55,7 @@
 @else
 @include('newsletter.partials.header')
 @endif
-<main class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
+<main class="mx-auto w-full {{ ($wide ?? false) ? '' : 'max-w-3xl ' }}flex-1 px-4 py-8">
 @yield('content')
 </main>
 @include('newsletter.partials.footer')

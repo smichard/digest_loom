@@ -189,7 +189,7 @@ final class DataExportTest extends TestCase
         $this->assertStringNotContainsString('sk-very-secret-key-12345', $body);
         $this->assertStringNotContainsString((string) $encryptedKey, $body);
         $this->assertStringNotContainsString('ai_api_key', $body);
-        $this->assertStringNotContainsString($user->feed_token, $body);
+        $this->assertStringNotContainsString('feed_token', $body);
         // No thumbnail or favicon, neither as a path nor as data
         $this->assertStringNotContainsString('starred/', $body);
         $this->assertStringNotContainsString('favicons/', $body);

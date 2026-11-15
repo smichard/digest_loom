@@ -7,6 +7,7 @@ use App\Mail\AccountDeleted;
 use App\Models\AccountToken;
 use App\Models\Digest;
 use App\Models\DigestDelivery;
+use App\Models\FavoritesPage;
 use App\Models\Feed;
 use App\Models\Post;
 use App\Models\Setting;
@@ -248,15 +249,18 @@ final class AccountDeletionTest extends TestCase
         $this->assertEquals(0, User::query()->count());
     }
 
-    public function test_starred_feed_url_returns_404(): void
+    public function test_public_favorites_feed_returns_404(): void
     {
         $dana = $this->actingAsUser(User::factory()->create(['name' => 'dana']));
-        $this->get('/favorites?token=' . $dana->feed_token)->assertOk();
+        $page = FavoritesPage::query()->create(['user_id' => $dana->id, 'is_public' => true, 'feed_public' => true, 'layout' => 'list']);
+        $page->ensurePublicId();
+        $feed = '/' . $page->public_id . '/favorites.xml';
+        $this->get($feed)->assertOk();
 
         $this->deleteAccount('dana')->assertOk();
 
         Auth::forgetGuards();
-        $this->get('/favorites?token=' . $dana->feed_token)->assertNotFound();
+        $this->get($feed)->assertNotFound();
     }
 
     public function test_deleting_the_local_account_starts_it_empty(): void

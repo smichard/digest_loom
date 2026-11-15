@@ -38,12 +38,15 @@
                     </label>
                 </fieldset>
                 <div v-if="menu.profile.archive_public && menu.profile.public_id" class="text-sm text-muted ">
-                    <p>Your public address:</p>
-                    <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <a :href="archiveUrl" target="_blank" rel="noopener" class="font-bold underline hover:no-underline break-all">{{ archiveUrl }}</a>
-                        <button type="button" @click="copyAddress" class="rounded-sm border px-2 py-0.5 font-bold text-ink border-control hover:bg-hover ">Copy</button>
-                        <span role="status">{{ copyStatus }}</span>
-                    </p>
+                    <label for="newsletter-archive-url" class="block font-bold text-ink mb-1 ">Your public address:</label>
+                    <div class="flex gap-2">
+                        <input id="newsletter-archive-url" type="text" :value="archiveUrl" readonly
+                               class="min-w-0 flex-1 border border-control rounded-sm px-2 py-1 bg-hover text-ink font-mono text-sm"
+                               @focus="$event.target.select()">
+                        <button type="button" class="ui-button" @click="copyAddress">Copy</button>
+                        <a :href="archiveUrl" target="_blank" rel="noopener" class="ui-button">Open page</a>
+                    </div>
+                    <p v-if="copyStatus" class="mt-1" role="status">{{ copyStatus }}</p>
                     <p class="mt-1">Hide single editions with <strong>Hide</strong> on the newsletter page.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-4">

@@ -51,15 +51,15 @@ The Feeds menu SHALL show the user's feed count against the limit, e.g. "42 of 3
 - **THEN** it shows "1 of 2 feeds"
 
 ### Requirement: Requests are rate-limited
-Signed-in users SHALL be limited to `RATE_LIMIT_READ` read requests (default 300) and `RATE_LIMIT_WRITE` changing requests (default 60) per minute. `/favorites` SHALL be limited to `RATE_LIMIT_FEED` requests per minute (default 60) per token and IP. Requests without a session SHALL be limited per client IP. Exceeding a limit SHALL return 429 with a `Retry-After` header, and the UI SHALL show "Too many requests, try again in a moment."
+Signed-in users SHALL be limited to `RATE_LIMIT_READ` read requests (default 300) and `RATE_LIMIT_WRITE` changing requests (default 60) per minute. Requests without a session SHALL be limited per client IP. Exceeding a limit SHALL return 429 with a `Retry-After` header, and the UI SHALL show "Too many requests, try again in a moment."
 
 #### Scenario: Write flood
 - **WHEN** a user sends 61 star requests within a minute
 - **THEN** the 61st gets 429 with `Retry-After`
 
 #### Scenario: Feed reader polling too fast
-- **WHEN** a client requests `/favorites?token=…` 61 times in a minute
-- **THEN** the 61st request gets 429
+- **WHEN** a client requests a public `/<id>/favorites.xml` 301 times in a minute from one IP
+- **THEN** the 301st request gets 429
 
 ### Requirement: Old posts are pruned by default
 Posts older than `APP_PRUNE_POSTS_AFTER_DAYS` days SHALL be deleted daily together with their thumbnails, with a default of 90 days. `false` SHALL disable pruning. Starred posts and share list entries SHALL NOT be affected.

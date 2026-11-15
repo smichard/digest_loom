@@ -10,8 +10,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A user's starred posts as RSS items, newest first, shared by the token feed and the public feed so the two can't
- * drift.
+ * A user's starred posts as RSS items, newest first, shared by the public feed so its items stay the same wherever the
+ * feed is built.
  */
 final class StarredFeedItems
 {

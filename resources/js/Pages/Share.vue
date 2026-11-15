@@ -25,7 +25,7 @@
                         </div>
                     </form>
 
-                    <p class="text-sm text-muted ">Each post gets a text for each network selected in <Link href="settings/social" class="underline hover:text-ink ">Settings → Social Media</Link>.<br>Adjust it, then share it.</p>
+                    <p class="text-sm text-muted ">Each post gets a text for each network selected in <Link href="settings/social" class="underline hover:text-ink ">Settings → Social Networks</Link>.<br>Adjust it, then share it.</p>
                     <p v-if="generations.limit > 0" class="mt-3 text-sm text-muted ">{{ generations.left }} of {{ generations.limit }} generations left today</p>
                     <p v-if="generations.next_in" class="text-sm text-muted ">Next generation available in {{ waitTime(generations.next_in) }}</p>
                 </div>

@@ -495,15 +495,16 @@ import {X} from 'lucide-vue-next';
     import SubNav from "../Parts/SubNav.vue";
     import StateMessage from "../Parts/StateMessage.vue";
 
+    // The display order, most used first. /settings still opens General.
     const MENU = [
-        {section: 'general', label: 'General', href: 'settings'},
         {section: 'feeds', label: 'Feeds', href: 'settings/feeds'},
-        {section: 'social', label: 'Social Media', href: 'settings/social'},
-        {section: 'ai', label: 'AI', href: 'settings/ai'},
-        {section: 'digest', label: 'Digest', href: 'settings/digest'},
-        {section: 'newsletter', label: 'Newsletter', href: 'settings/newsletter'},
         {section: 'favorites', label: 'Favorites', href: 'settings/favorites'},
+        {section: 'digest', label: 'Digest', href: 'settings/digest'},
+        {section: 'social', label: 'Social Networks', href: 'settings/social'},
+        {section: 'newsletter', label: 'Newsletter', href: 'settings/newsletter'},
+        {section: 'ai', label: 'AI', href: 'settings/ai'},
         {section: 'plan', label: 'Plan', href: 'settings/plan'},
+        {section: 'general', label: 'General', href: 'settings'},
         {section: 'account', label: 'Account', href: 'settings/account'},
         // Not a settings menu: the admin console, for administrators only
         {section: 'admin', label: 'Admin', href: 'admin'},
@@ -531,7 +532,7 @@ import {X} from 'lucide-vue-next';
         };
     }
 
-    /** Editable copy of the Social Media settings. */
+    /** Editable copy of the Social Networks settings. */
     function socialFormFrom(social) {
         return {
             networks: [...social.share_networks],

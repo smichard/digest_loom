@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $public_id
  * @property bool $is_public
  * @property bool $feed_public
- * @property string $layout "list", "cards" or "two-column"
+ * @property string $layout "list", "cards", "two-column" or "grid"
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
@@ -26,9 +26,11 @@ class FavoritesPage extends Model
     public const string LAYOUT_LIST = 'list';
     public const string LAYOUT_CARDS = 'cards';
     public const string LAYOUT_TWO_COLUMN = 'two-column';
+    public const string LAYOUT_GRID = 'grid';
     /** @var list<string> */
-    public const array LAYOUTS = [self::LAYOUT_LIST, self::LAYOUT_CARDS, self::LAYOUT_TWO_COLUMN];
-    public const int PER_PAGE = 30;
+    public const array LAYOUTS = [self::LAYOUT_LIST, self::LAYOUT_CARDS, self::LAYOUT_TWO_COLUMN, self::LAYOUT_GRID];
+    /** Articles per page by layout: 12 and 24 fill whole rows of 1, 2, 3 and 4 cards @var array<string, int> */
+    public const array PER_PAGE = [self::LAYOUT_LIST => 30, self::LAYOUT_CARDS => 12, self::LAYOUT_TWO_COLUMN => 12, self::LAYOUT_GRID => 24];
 
     protected $fillable = ['user_id', 'is_public', 'feed_public', 'layout'];
 
@@ -38,6 +40,14 @@ class FavoritesPage extends Model
             'is_public' => 'boolean',
             'feed_public' => 'boolean',
         ];
+    }
+
+    /**
+     * The number of articles per page in this page's layout.
+     */
+    public function perPage(): int
+    {
+        return self::PER_PAGE[$this->layout] ?? self::PER_PAGE[self::LAYOUT_LIST];
     }
 
     /**

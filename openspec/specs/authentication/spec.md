@@ -173,7 +173,7 @@ When neither a local user nor OIDC is configured, the login page SHALL explain w
 - **THEN** the login page shows the setup notice and no email form, because email sign-in no longer exists
 
 ### Requirement: Account menu
-The settings page SHALL have an `Account` menu. It SHALL show the signed-in user's name, the sign-in method, the contact email and whether it is verified, for accounts that have newsletters or the favorites page the author details directly below the email, the time zone directly below them (below the email for other accounts), "Download my data", "Delete account" and "Sign out". The starred posts feed URL and its "Regenerate feed URL" button SHALL be in the Favorites menu, not here.
+The settings page SHALL have an `Account` menu. It SHALL show the signed-in user's name, the sign-in method, the contact email and whether it is verified, for accounts that have newsletters or the favorites page the author details directly below the email, the time zone directly below them (below the email for other accounts), "Download my data", "Delete account" and "Sign out".
 
 #### Scenario: Account menu
 - **WHEN** a signed-in user opens `/settings/account`
@@ -197,7 +197,7 @@ The settings page SHALL have an `Account` menu. It SHALL show the signed-in user
 
 #### Scenario: Feed in the Favorites menu
 - **WHEN** a signed-in user opens `/settings/favorites`
-- **THEN** their personal `/favorites?token=…` URL is shown there with a copy button and a "Regenerate feed URL" button
+- **THEN** no personal feed URL, token or "Regenerate feed URL" button is shown there
 
 #### Scenario: Saving the time zone
 - **WHEN** a user chooses `Europe/Berlin` and saves

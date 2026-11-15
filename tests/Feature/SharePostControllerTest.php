@@ -512,7 +512,7 @@ final class SharePostControllerTest extends TestCase
 
         $this->postJson('/share/retry', ['url' => 'https://example.com/1', 'network' => 'threads'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['network' => 'Threads is not selected in Settings → Social Media.']);
+            ->assertJsonValidationErrors(['network' => 'Threads is not selected in Settings → Social Networks.']);
 
         $this->assertNull($this->text(1, 'threads'));
         Queue::assertNothingPushed();
