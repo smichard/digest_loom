@@ -18,7 +18,7 @@ import Settings from '../../resources/js/Pages/Settings.vue';
 
 const Link = {props: ['href'], template: '<a :href="href"><slot/></a>'};
 const favorites = {
-    available: true, upgrade: null, is_public: false, feed_public: false, layout: 'list', layouts: ['list', 'cards', 'two-column'],
+    available: true, upgrade: null, is_public: false, feed_public: false, layout: 'list', layouts: ['list', 'cards', 'two-column', 'grid'],
     page_url: null, feed_url: null, personal_feed_url: 'https://news.example/favorites?token=abc',
 };
 const mounted = [];
@@ -36,13 +36,13 @@ afterEach(() => {
 });
 
 describe('Favorites menu', () => {
-    test('page switch, three layouts, feed switch and the personal feed, in this order', () => {
+    test('page switch, four layouts, feed switch and the personal feed, in this order', () => {
         const wrapper = menu();
         const html = wrapper.html();
 
         expect(switches(wrapper)).toHaveLength(2);
-        expect(wrapper.findAll('fieldset label').map(label => label.text())).toEqual(['List', 'Cards', 'Two-column cards']);
-        expect(wrapper.findAll('fieldset input').map(input => input.element.checked)).toEqual([true, false, false]);
+        expect(wrapper.findAll('fieldset label').map(label => label.text())).toEqual(['List', 'Cards', 'Two-column cards', 'Grid']);
+        expect(wrapper.findAll('fieldset input').map(input => input.element.checked)).toEqual([true, false, false, false]);
         expect(html.indexOf('Publish the favorites page')).toBeLessThan(html.indexOf('<legend'));
         expect(html.indexOf('<legend')).toBeLessThan(html.indexOf('Publish the public RSS feed'));
         expect(html.indexOf('Publish the public RSS feed')).toBeLessThan(html.indexOf('Regenerate feed URL'));
@@ -98,6 +98,19 @@ describe('Favorites menu', () => {
         expect(text).toContain('RSS feed of your starred articles for feed readers');
         expect(text).toContain('Personal starred posts RSS feed');
         expect(text).toContain('it is not a web page');
+    });
+
+    test('Grid is the fourth option, has its own icon and is saved as grid', async () => {
+        const wrapper = menu();
+        const icons = wrapper.findAll('fieldset svg');
+
+        expect(icons).toHaveLength(4);
+        expect(icons[3].html()).not.toBe(icons[2].html());
+        await wrapper.findAll('fieldset input')[3].setValue();
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(requests[0].body.layout).toBe('grid');
     });
 
     test('save sends the switches and the layout and shows the address with a copy button', async () => {

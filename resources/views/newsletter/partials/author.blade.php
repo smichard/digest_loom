@@ -7,15 +7,15 @@
 @if (($author['picture'] ?? null) !== null)
         <img src="{{ $author['picture'] }}" alt="{{ $author['name'] ?? $name }}" width="48" height="48" loading="lazy" class="h-12 w-12 shrink-0 rounded-full object-cover">
 @endif
-        <p>
+        <p class="flex flex-wrap items-center gap-x-1">
 @if (($author['name'] ?? null) !== null)
             <span class="font-bold">{{ $author['name'] }}</span>
 @endif
 @if (($author['linkedin'] ?? null) !== null)
-            <a href="{{ $author['linkedin'] }}" target="_blank" rel="noopener" aria-label="LinkedIn" class="inline-flex size-11 items-center justify-center rounded-button align-middle hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.icon-linkedin')</a>
+            <a href="{{ $author['linkedin'] }}" target="_blank" rel="noopener" aria-label="LinkedIn" class="inline-flex size-11 items-center justify-center rounded-button hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.icon-linkedin')</a>
 @endif
 @if (($feedUrl ?? null) !== null)
-            <a href="{{ $feedUrl }}" aria-label="RSS feed" class="inline-flex size-11 items-center justify-center rounded-button align-middle hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.icon-rss')</a>
+            <a href="{{ $feedUrl }}" aria-label="RSS feed" class="inline-flex size-11 items-center justify-center rounded-button hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2">@include('newsletter.partials.icon-rss')</a>
 @endif
         </p>
     </div>

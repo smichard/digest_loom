@@ -61,11 +61,12 @@ final class FavoritesPublicPageTest extends TestCase
         $response = $this->get($this->path())->assertOk();
 
         $response->assertSeeInOrder(['Article B', 'Article A']);
-        $response->assertSee('<h1 class="font-heading text-3xl font-semibold">Favorites</h1>', false);
+        $response->assertSee('<h1 class="font-heading text-3xl font-semibold">Recommended Reads</h1>', false);
         $response->assertSee('<a href="https://example.com/a" target="_blank" rel="noopener"', false);
         $response->assertSee('Tech News');
         $response->assertSee('2 Nov 2026');
-        $response->assertSee('<title>Favorites</title>', false);
+        $response->assertSee('<title>Recommended Reads</title>', false);
+        $response->assertDontSee('>Favorites<', false);
         $response->assertSee('data-theme-toggle', false);
         $this->assertStringContainsString('no-cache', (string) $response->headers->get('Cache-Control'));
         $this->assertSame([], $response->headers->getCookies());
@@ -86,22 +87,66 @@ final class FavoritesPublicPageTest extends TestCase
         $this->get($this->path())->assertOk()->assertDontSee('Article A');
     }
 
-    public function test_it_is_paged_by_thirty_with_older_and_newer_links(): void
+    protected function articleCount(string $html): int
+    {
+        return substr_count($html, 'rel="noopener"') - substr_count($html, 'aria-label="LinkedIn"');
+    }
+
+    public function test_the_page_size_follows_the_layout(): void
     {
         foreach (range(1, 45) as $i) {
             $this->star("https://example.com/p{$i}", 1000 + $i, ['title' => "Post {$i}"]);
         }
 
-        $first = $this->get($this->path())->assertOk();
-        $this->assertSame(30, substr_count((string) $first->getContent(), 'rel="noopener" class="font-bold'));
-        $first->assertSee('Post 45')->assertDontSee('Post 15')
-            ->assertSee('href="https://news.example' . $this->path('?page=2') . '" rel="next"', false)->assertDontSee('rel="prev"', false);
+        foreach (['list' => 30, 'cards' => 12, 'two-column' => 12, 'grid' => 24] as $layout => $size) {
+            $this->page->update(['layout' => $layout]);
+            $first = $this->get($this->path())->assertOk();
+            $this->assertSame($size, $this->articleCount((string) $first->getContent()), $layout);
+            $first->assertSee('Post 45')->assertDontSee('Post ' . (45 - $size));
+        }
 
-        $second = $this->get($this->path('?page=2'))->assertOk();
-        $this->assertSame(15, substr_count((string) $second->getContent(), 'rel="noopener" class="font-bold'));
-        $second->assertSee('Post 15')->assertSee('rel="prev"', false)->assertDontSee('rel="next"', false);
-
+        $this->page->update(['layout' => 'list']);
+        $this->assertSame(15, $this->articleCount((string) $this->get($this->path('?page=2'))->assertOk()->getContent()));
         $this->get($this->path('?page=3'))->assertNotFound();
+    }
+
+    public function test_the_navigator_of_the_first_of_three_pages(): void
+    {
+        foreach (range(1, 65) as $i) {
+            $this->star("https://example.com/p{$i}", 1000 + $i);
+        }
+
+        $response = $this->get($this->path())->assertOk();
+
+        $response->assertSee('<span aria-current="page"', false)->assertDontSee('rel="prev"', false)
+            ->assertSee('href="https://news.example' . $this->path('?page=2') . '" rel="next"', false)
+            ->assertSeeInOrder(['aria-label="Pages"', 'aria-current="page"', '>1</span>', '>2</a>', '>3</a>', 'Next'], false)
+            ->assertDontSee('Older')->assertDontSee('Newer');
+        $this->assertStringNotContainsString('&hellip;', (string) $response->getContent());
+    }
+
+    public function test_the_navigator_has_gaps_around_a_middle_page(): void
+    {
+        $this->page->update(['layout' => 'cards']);
+        foreach (range(1, 204) as $i) {
+            $this->star("https://example.com/p{$i}", 1000 + $i);
+        }
+
+        $html = (string) $this->get($this->path('?page=8'))->assertOk()->getContent();
+        preg_match('/<nav .*?<\/nav>/s', $html, $nav);
+        $text = trim((string) preg_replace('/\s+/', ' ', strip_tags(str_replace('&hellip;', '…', $nav[0]))));
+
+        $this->assertSame('Previous 1 … 6 7 8 9 10 … 17 Next', $text);
+        $this->assertStringContainsString('rel="prev"', $nav[0]);
+        $this->assertSame(1, substr_count($nav[0], 'aria-current="page"'));
+        $this->assertStringContainsString('<span aria-current="page" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-button bg-accent-soft px-2 font-bold">8</span>', $nav[0]);
+    }
+
+    public function test_a_single_page_has_no_navigator(): void
+    {
+        $this->star('https://example.com/a', 100);
+
+        $this->get($this->path())->assertOk()->assertDontSee('aria-label="Pages"', false);
     }
 
     public function test_it_is_404_when_not_public(): void
@@ -203,6 +248,44 @@ final class FavoritesPublicPageTest extends TestCase
         $two = (string) $this->get($this->path())->assertOk()->getContent();
         $this->assertStringContainsString('sm:grid-cols-2', $two);
         $this->assertStringContainsString('The description.', $two);
+        $this->assertStringNotContainsString('lg:grid-cols-3', $two);
+
+        $this->page->update(['layout' => 'grid']);
+        $grid = (string) $this->get($this->path())->assertOk()->getContent();
+        $this->assertStringContainsString('grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4', $grid);
+        $this->assertStringContainsString('The description.', $grid);
+    }
+
+    public function test_only_the_grid_uses_the_full_page_width(): void
+    {
+        foreach (['list', 'cards', 'two-column'] as $layout) {
+            $this->page->update(['layout' => $layout]);
+            $this->get($this->path())->assertOk()->assertSee('<main class="mx-auto w-full max-w-3xl flex-1', false);
+        }
+
+        $this->page->update(['layout' => 'grid']);
+        $this->get($this->path())->assertOk()->assertDontSee('max-w-3xl', false)->assertSee('<main class="mx-auto w-full flex-1 px-4', false);
+    }
+
+    public function test_the_public_pages_declare_the_brand_icons_with_absolute_paths(): void
+    {
+        $html = (string) $this->get($this->path())->assertOk()->getContent();
+
+        foreach (['svg+xml" href' => 'favicon.svg', 'x-icon" href' => 'favicon.ico'] as $type => $file) {
+            $this->assertMatchesRegularExpression('#<link rel="icon" type="image/' . preg_quote($type, '#') . '="https?://[^"/]+/icons/' . preg_quote($file, '#') . '">#', $html);
+        }
+        $this->assertMatchesRegularExpression('#<link rel="apple-touch-icon" href="https?://[^"/]+/icons/apple-touch-icon.png">#', $html);
+        $this->assertMatchesRegularExpression('#<link rel="manifest" href="https?://[^"/]+/icons/site.webmanifest">#', $html);
+    }
+
+    public function test_the_author_icons_share_a_centred_row_with_the_name(): void
+    {
+        $this->user->update(['author_name' => 'Jane Doe', 'author_linkedin' => 'https://www.linkedin.com/in/jane-doe']);
+
+        $response = $this->get($this->path())->assertOk();
+
+        $response->assertSee('<p class="flex flex-wrap items-center gap-x-1">', false);
+        $response->assertDontSee('align-middle', false);
     }
 
     public function test_text_is_escaped(): void

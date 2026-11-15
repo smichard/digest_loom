@@ -76,7 +76,7 @@
     import {requestJson} from "../http";
     import {copyText} from "../newsletter";
 
-    const LAYOUT_NAMES = {list: 'List', cards: 'Cards', 'two-column': 'Two-column cards'};
+    const LAYOUT_NAMES = {list: 'List', cards: 'Cards', 'two-column': 'Two-column cards', grid: 'Grid'};
 
     /**
      * The Favorites menu: the independent switches that publish the favorites page and its public feed, the page's layout and
@@ -93,7 +93,7 @@
         data() {
             return {
                 form: {is_public: this.favorites.is_public, feed_public: this.favorites.feed_public, layout: this.favorites.layout},
-                layouts: this.favorites.layouts.map(key => ({key, name: LAYOUT_NAMES[key] ?? key})),
+                layouts: this.favorites.layouts.map(key => ({key, name: LAYOUT_NAMES[key] ?? key, icon: key === 'grid' ? 'four-column' : key})),
                 pageUrl: this.favorites.page_url,
                 feedUrl: this.favorites.feed_url,
                 personalFeedUrl: this.favorites.personal_feed_url,

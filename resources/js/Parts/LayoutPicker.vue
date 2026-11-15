@@ -14,6 +14,12 @@
                             <rect v-for="row in 2" :key="row" x="8" :y="row * 17 - 14" width="32" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
                             <rect v-for="row in 2" :key="'image' + row" x="8" :y="row * 17 - 14" width="32" height="7" rx="2" opacity="0.6"/>
                         </template>
+                        <template v-else-if="option.icon === 'four-column'">
+                            <template v-for="cell in 8" :key="cell">
+                                <rect :x="((cell - 1) % 4) * 11 + 3" :y="cell <= 4 ? 4 : 20" width="9" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                                <rect :x="((cell - 1) % 4) * 11 + 3" :y="cell <= 4 ? 4 : 20" width="9" height="6" rx="1.5" opacity="0.6"/>
+                            </template>
+                        </template>
                         <template v-else>
                             <template v-for="cell in 4" :key="cell">
                                 <rect :x="cell % 2 ? 4 : 26" :y="cell <= 2 ? 3 : 20" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -31,11 +37,11 @@
     /**
      * The layout choice of the newsletter design and the favorites page: an icon and a visible name per option, native
      * radio buttons in one group, so the arrow keys move between them and each is named by its label. The key `list`
-     * draws rows, `cards` one column of cards, anything else (`grid`, `two-column`) cards in two columns.
+     * draws rows, `cards` one column of cards, an option with `icon: 'four-column'` a wide grid of small cards, anything else cards in two columns.
      */
     export default {
         props: {
-            // The options: {key, name}
+            // The options: {key, name, icon (optional)}
             options: Array,
             // The chosen key
             modelValue: String,

@@ -87,6 +87,15 @@ final class FavoritesSettingsTest extends TestCase
             ->assertJsonPath('feed_url', fn ($url) => str_ends_with($url, '/' . $page->public_id . '/favorites.xml'));
     }
 
+    public function test_the_grid_layout_is_accepted_and_another_value_refused(): void
+    {
+        $this->save(['is_public' => true, 'feed_public' => false, 'layout' => 'grid'])->assertOk();
+        $this->assertSame('grid', $this->user->fresh()->favoritesPage->layout);
+
+        $this->save(['is_public' => true, 'feed_public' => false, 'layout' => 'masonry'])->assertUnprocessable();
+        $this->assertSame('grid', $this->user->fresh()->favoritesPage->layout);
+    }
+
     public function test_the_id_stays_the_same_after_off_and_on(): void
     {
         $this->save()->assertOk();
@@ -166,7 +175,7 @@ final class FavoritesSettingsTest extends TestCase
     {
         $this->get('/settings/favorites')->assertOk()->assertInertia(fn (Assert $inertia) => $inertia
             ->where('favorites.available', true)->where('favorites.upgrade', null)->where('favorites.is_public', false)
-            ->where('favorites.layout', 'list')->where('favorites.layouts', ['list', 'cards', 'two-column'])->where('favorites.page_url', null)
+            ->where('favorites.layout', 'list')->where('favorites.layouts', ['list', 'cards', 'two-column', 'grid'])->where('favorites.page_url', null)
             ->where('favorites.feed_url', null)
             ->where('favorites.personal_feed_url', fn ($url) => str_contains($url, '/favorites?token=' . $this->user->feed_token)));
     }
