@@ -18,7 +18,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('add_to_share_list')]
-#[Description('Add starred posts (up to 50 IDs) to the share list, with a result for each. Needs a plan with the share list. Each post gets an AI-written text for every network selected in Settings → Social Media, which uses the daily AI generations of the user. Posts must be starred first (mark_posts). Adding a post that is in the list changes nothing.')]
+#[Description('Add starred posts (up to 50 IDs) to the share list, with a result for each. Needs a plan with the share list. Each post gets an AI-written text for every network selected in Settings → Social Networks, which uses the daily AI generations of the user. Posts must be starred first (mark_posts). Adding a post that is in the list changes nothing.')]
 #[IsIdempotent]
 #[IsDestructive(false)]
 class AddToShareList extends ReaderTool

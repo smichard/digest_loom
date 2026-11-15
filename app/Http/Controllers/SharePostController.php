@@ -135,7 +135,7 @@ class SharePostController extends Controller
 
         $network = Network::from($data['network']);
         if (!in_array($network, $settings->shareNetworks(), true)) {
-            throw ValidationException::withMessages(['network' => "{$network->label()} is not selected in Settings → Social Media."]);
+            throw ValidationException::withMessages(['network' => "{$network->label()} is not selected in Settings → Social Networks."]);
         }
         $post = $this->findOrFail($data['url']);
         $text = $post->texts()->where('network', $network)->first();

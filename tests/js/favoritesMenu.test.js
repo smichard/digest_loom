@@ -177,12 +177,12 @@ describe('Settings page', () => {
         },
     });
 
-    test('the Favorites entry follows Newsletter and the menu is shown', () => {
+    test('the Favorites entry follows Feeds and the menu is shown', () => {
         const wrapper = settings();
         mounted.push(wrapper);
 
         const labels = wrapper.findAll('li').map(item => item.text());
-        expect(labels.indexOf('Favorites')).toBe(labels.indexOf('Newsletter') + 1);
+        expect(labels.indexOf('Favorites')).toBe(labels.indexOf('Feeds') + 1);
         expect(wrapper.find('#feed-url').exists()).toBe(true);
     });
 
