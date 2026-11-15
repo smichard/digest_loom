@@ -190,19 +190,11 @@ The Account menu SHALL have an optional text field "Your name" for accounts that
 - **THEN** it shows no name, profile picture or LinkedIn field
 
 ### Requirement: The owner uploads a profile picture
-Below the name field, the Account menu SHALL let the owner upload a profile picture in JPEG, PNG or WebP of at most 2 MB, with a preview and `Replace` and `Remove` actions. The picture SHALL be at least 200 pixels wide and high, shown cropped to a square, and stored without its photo metadata. Other types, larger files, files whose content is not the declared image type and smaller images SHALL be refused with a message. Only the account's owner SHALL be able to change it. It SHALL NOT need a saved newsletter title.
+Below the name field, the Account menu SHALL let the owner upload a profile picture in JPEG, PNG or WebP of at most 2 MB, with a preview and `Replace` and `Remove` actions. The picture SHALL be shown cropped to a square and stored without its photo metadata. Only the account's owner SHALL be able to change it. It SHALL NOT need a saved newsletter title.
 
 #### Scenario: Upload
 - **WHEN** the owner uploads a 600×800 JPEG of 300 KB
 - **THEN** the menu shows a square preview and the public page shows the picture
-
-#### Scenario: Wrong type
-- **WHEN** the owner uploads a GIF or a text file named `x.jpg`
-- **THEN** it is refused with a message and the earlier picture stays
-
-#### Scenario: Too small
-- **WHEN** the owner uploads a 150×150 PNG
-- **THEN** it is refused with "The picture must be at least 200 pixels wide and high." and nothing changes
 
 #### Scenario: Remove
 - **WHEN** the owner presses `Remove`
@@ -211,6 +203,17 @@ Below the name field, the Account menu SHALL let the owner upload a profile pict
 #### Scenario: Before a title
 - **WHEN** the owner has not saved a newsletter title yet and uploads a picture in the Account menu
 - **THEN** the picture is saved and appears on the public page once the newsletter has one
+
+### Requirement: A profile picture must be a large enough image
+The picture SHALL be at least 200 pixels wide and high. Other types, larger files, files whose content is not the declared image type and smaller images SHALL be refused with a message.
+
+#### Scenario: Wrong type
+- **WHEN** the owner uploads a GIF or a text file named `x.jpg`
+- **THEN** it is refused with a message and the earlier picture stays
+
+#### Scenario: Too small
+- **WHEN** the owner uploads a 150×150 PNG
+- **THEN** it is refused with "The picture must be at least 200 pixels wide and high." and nothing changes
 
 ### Requirement: The owner gives a LinkedIn profile
 Below the profile picture, the Account menu SHALL have an optional field for a LinkedIn profile address. Only an `https://` address on `linkedin.com` or one of its subdomains, with a path starting `/in/`, SHALL be accepted, up to 200 characters; anything else SHALL be refused with "Enter your LinkedIn profile address, like https://www.linkedin.com/in/your-name." An empty field SHALL clear it.

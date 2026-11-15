@@ -6,7 +6,7 @@ Lets an account owner publish their starred articles on a public page that looks
 ## Requirements
 
 ### Requirement: The Favorites menu holds the page settings
-The settings page SHALL have a `Favorites` menu, directly below `Feeds`, for every account. It SHALL contain, top to bottom: the switch that publishes the page with the page's address, the layout choice, and the switch that publishes the RSS feed with the feed's address. The two switches SHALL be usable independently of each other. Each public address SHALL be shown with a copy button while its switch is saved on, and the page's address SHALL also have an "Open page" link that opens the page in a new tab. The texts SHALL name the page as a web page and the public feed as an RSS feed for feed readers. On a plan without the page the switches and the layout choice SHALL be replaced by the upgrade note.
+The settings page SHALL have a `Favorites` menu, directly below `Feeds`, for every account. It SHALL contain, top to bottom: the switch that publishes the page with the page's address, the layout choice, and the switch that publishes the RSS feed with the feed's address. The two switches SHALL be usable independently of each other. On a plan without the page the switches and the layout choice SHALL be replaced by the upgrade note.
 
 #### Scenario: Menu order
 - **WHEN** a Pro user opens `/settings/favorites`
@@ -15,6 +15,13 @@ The settings page SHALL have a `Favorites` menu, directly below `Feeds`, for eve
 #### Scenario: Switches are independent
 - **WHEN** a Pro user with the page switch off opens the menu
 - **THEN** the feed switch can be turned on and saved
+
+#### Scenario: Starter
+- **WHEN** a Starter user opens `/settings/favorites`
+- **THEN** it shows "The favorites page is part of Pro." with a link to the Plan menu and nothing else
+
+### Requirement: The menu shows each public address with a copy button
+Each public address SHALL be shown with a copy button while its switch is saved on, and the page's address SHALL also have an "Open page" link that opens the page in a new tab. The texts SHALL name the page as a web page and the public feed as an RSS feed for feed readers.
 
 #### Scenario: Page address after saving
 - **WHEN** the owner turns the page switch on and saves
@@ -31,10 +38,6 @@ The settings page SHALL have a `Favorites` menu, directly below `Feeds`, for eve
 #### Scenario: Labels
 - **WHEN** a Pro user opens the menu
 - **THEN** the page is described as a public web page, and the public feed is described as an RSS feed for feed readers
-
-#### Scenario: Starter
-- **WHEN** a Starter user opens `/settings/favorites`
-- **THEN** it shows "The favorites page is part of Pro." with a link to the Plan menu and nothing else
 
 ### Requirement: The page is part of the paid plans
 The favorites page and its public feed SHALL be part of the Pro and Publisher plans and of installations without billing, and SHALL NOT be part of Starter. On a plan without it, requests to change the settings SHALL be refused with "The favorites page is part of Pro.", the page and the public feed SHALL answer 404, and the saved settings SHALL be kept and apply again after an upgrade.
@@ -85,8 +88,8 @@ The page and its public feed SHALL share one ID, at `/<id>/favorites` and `/<id>
 - **WHEN** a visitor opens `/aaaaaaaaaaaa/favorites` and no page has that ID
 - **THEN** the response is 404
 
-### Requirement: The page looks like the newsletter overview
-The page SHALL use the newsletter public pages' styling, with the brand header at the top and the brand footer at the bottom. Below the header it SHALL show the heading "Recommended Reads", the author block with the picture, the name and a LinkedIn icon link, whichever the owner has set in the Account menu, and the starred articles. The browser title SHALL be "Recommended Reads". With no author details set it SHALL show no author block and no name. No other account detail, such as the sign-in name or email, SHALL appear.
+### Requirement: The page uses the newsletter public pages' styling
+The page SHALL use the newsletter public pages' styling, with the brand header at the top and the brand footer at the bottom. Below the header it SHALL show the heading "Recommended Reads" and the starred articles. The browser title SHALL be "Recommended Reads".
 
 #### Scenario: Full page
 - **WHEN** the owner has set a name, a picture and a LinkedIn profile and the page is public
@@ -95,6 +98,9 @@ The page SHALL use the newsletter public pages' styling, with the brand header a
 #### Scenario: Title
 - **WHEN** a visitor opens the page
 - **THEN** the heading and the browser title say "Recommended Reads" and neither says "Favorites"
+
+### Requirement: The page shows the author block
+Below the heading the page SHALL show the author block with the picture, the name and a LinkedIn icon link, whichever the owner has set in the Account menu. With no author details set it SHALL show no author block and no name. No other account detail, such as the sign-in name or email, SHALL appear.
 
 #### Scenario: No author details
 - **WHEN** the owner has set none of them
@@ -105,15 +111,11 @@ The page SHALL use the newsletter public pages' styling, with the brand header a
 - **THEN** that name appears nowhere on the page
 
 ### Requirement: The page lists the starred articles
-The page SHALL list the owner's starred articles, most recently starred first, in pages whose size depends on the layout: 30 for `List`, 12 for `Cards`, 12 for `Two-column cards` and 24 for `Grid`. Each article SHALL show its title as a link to the original, the source feed's name and the date it was starred, and the picture and description where the layout shows them. Links SHALL open the original article with `rel="noopener"`. An owner with no starred article SHALL get a short empty-state text.
+The page SHALL list the owner's starred articles, most recently starred first. Each article SHALL show its title as a link to the original, the source feed's name and the date it was starred, and the picture and description where the layout shows them. Links SHALL open the original article with `rel="noopener"`. An owner with no starred article SHALL get a short empty-state text.
 
 #### Scenario: Newest first
 - **WHEN** the owner starred article A yesterday and article B today
 - **THEN** B is listed above A
-
-#### Scenario: Paging
-- **WHEN** the owner has 45 starred articles
-- **THEN** the first page shows 30 in `List`, 12 in `Cards`, 12 in `Two-column cards` and 24 in `Grid`
 
 #### Scenario: Unstarring
 - **WHEN** the owner unstars an article
@@ -123,20 +125,19 @@ The page SHALL list the owner's starred articles, most recently starred first, i
 - **WHEN** the page is public and the owner has starred nothing
 - **THEN** the page shows an empty-state text and no list
 
+### Requirement: The page size depends on the layout
+A page SHALL hold 30 articles in `List`, 12 in `Cards`, 12 in `Two-column cards` and 24 in `Grid`.
+
+#### Scenario: Paging
+- **WHEN** the owner has 45 starred articles
+- **THEN** the first page shows 30 in `List`, 12 in `Cards`, 12 in `Two-column cards` and 24 in `Grid`
+
 ### Requirement: The owner chooses the layout
-The Favorites menu SHALL offer the layouts `List` (one line per article), `Cards` (one column of cards with pictures), `Two-column cards` (cards with pictures in two columns) and `Grid` (cards with pictures in a grid that fills the width of the page), each as an icon with a visible name, chosen like radio buttons, `List` by default. Exactly one SHALL be chosen, the choice SHALL be saved with the other page settings and applied to the page at once, and the arrow keys SHALL move between the options. A card without a picture SHALL show a neutral placeholder. A layout saved earlier SHALL stay as it was.
+The Favorites menu SHALL offer the layouts `List`, `Cards`, `Two-column cards` and `Grid`, each as an icon with a visible name, chosen like radio buttons, `List` by default. Exactly one SHALL be chosen, the choice SHALL be saved with the other page settings and applied to the page at once, and the arrow keys SHALL move between the options. A layout saved earlier SHALL stay as it was.
 
 #### Scenario: Default
 - **WHEN** an owner who never chose a layout opens the Favorites menu
 - **THEN** `List` is chosen and the four icons are shown with their names
-
-#### Scenario: Choose
-- **WHEN** the owner chooses `Two-column cards` and saves
-- **THEN** the page shows the articles as cards with pictures, two per row
-
-#### Scenario: Choose grid
-- **WHEN** the owner chooses `Grid` and saves
-- **THEN** the page shows the articles as cards that fill the full width of the page, in one column on a phone and up to four columns on a wide screen
 
 #### Scenario: Keyboard
 - **WHEN** the owner moves between the options with the arrow keys
@@ -150,6 +151,24 @@ The Favorites menu SHALL offer the layouts `List` (one line per article), `Cards
 - **WHEN** an owner saved `cards` before the grid existed
 - **THEN** the menu still shows `Cards` and the page still shows one column of cards
 
+### Requirement: Each layout arranges the articles differently
+`List` SHALL show one line per article, `Cards` one column of cards with pictures, `Two-column cards` cards with pictures in two columns, and `Grid` cards with pictures in a grid that fills the width of the page.
+
+#### Scenario: Choose
+- **WHEN** the owner chooses `Two-column cards` and saves
+- **THEN** the page shows the articles as cards with pictures, two per row
+
+#### Scenario: Choose grid
+- **WHEN** the owner chooses `Grid` and saves
+- **THEN** the page shows the articles as cards that fill the full width of the page, in one column on a phone and up to four columns on a wide screen
+
+### Requirement: A card without a picture shows a placeholder
+A card without a picture SHALL show a neutral placeholder.
+
+#### Scenario: No picture
+- **WHEN** an article has no picture and the page is shown in `Cards`, `Two-column cards` or `Grid`
+- **THEN** its card shows a neutral placeholder
+
 ### Requirement: The grid layout starts at the left edge
 In the `Grid` layout the page content SHALL use the full width of the page with the same side margins as the header, and the heading and the author block (picture, name and icons) SHALL start at the left edge of the grid, not in a narrower centred column. The other layouts SHALL keep their narrow column.
 
@@ -162,7 +181,7 @@ In the `Grid` layout the page content SHALL use the full width of the page with 
 - **THEN** the content stays in the narrow centred column
 
 ### Requirement: The articles are paged with a page navigator
-When the articles take more than one page, the page SHALL show a navigator below them with `Previous` and `Next` links and page numbers: the first and last page, the current page and two pages on each side, with a gap mark between numbers that are not adjacent. `Previous` is left out on the first page and `Next` on the last. The current page SHALL be marked as current for assistive technology and not be a link. The navigator SHALL work without script, be left out when there is one page, and a page number beyond the last SHALL answer 404.
+When the articles take more than one page, the page SHALL show a navigator below them with `Previous` and `Next` links and page numbers: the first and last page, the current page and two pages on each side, with a gap mark between non-adjacent numbers. `Previous` is left out on the first page and `Next` on the last. The navigator SHALL work without script, be left out when there is one page, and a page number beyond the last SHALL answer 404.
 
 #### Scenario: Many pages
 - **WHEN** the owner has 400 starred articles in `Grid` (17 pages) and a visitor is on page 8
@@ -180,6 +199,9 @@ When the articles take more than one page, the page SHALL show a navigator below
 - **WHEN** a visitor requests `?page=99` and there are 3 pages
 - **THEN** the response is 404
 
+### Requirement: The page navigator marks the current page
+The current page SHALL be marked as current for assistive technology and SHALL NOT be a link.
+
 #### Scenario: Keyboard and screen reader
 - **WHEN** a visitor reaches the navigator with the keyboard
 - **THEN** it is a landmark named "Pages", every number is a focusable link and the current number is announced as the current page
@@ -195,12 +217,8 @@ The page SHALL offer the same light/dark control as the newsletter public pages,
 - **WHEN** the visitor has chosen dark on a newsletter page and opens a favorites page
 - **THEN** it is dark from the first paint
 
-### Requirement: The public feed is optional and linked behind an icon
-The Favorites menu SHALL have a switch that publishes the public RSS feed at `/<id>/favorites.xml`, off by default and independent of the page switch. While the feed switch is off the feed SHALL answer 404, and while it is on the feed SHALL be served whether or not the page is public. The page SHALL show a Font Awesome RSS icon with an accessible name next to the LinkedIn icon, linking to the feed, only while both the page and the feed are public. The feed's channel link SHALL be the page's address while the page is public, and the site's home address otherwise.
-
-#### Scenario: Feed on
-- **WHEN** the owner turns the page and the feed on
-- **THEN** the page shows an RSS icon next to the LinkedIn icon, linking to `/<id>/favorites.xml`
+### Requirement: The public feed is optional
+The Favorites menu SHALL have a switch that publishes the public RSS feed at `/<id>/favorites.xml`, off by default and independent of the page switch. While the feed switch is off the feed SHALL answer 404, and while it is on the feed SHALL be served whether or not the page is public. The feed's channel link SHALL be the page's address while the page is public, and the site's home address otherwise.
 
 #### Scenario: Feed off
 - **WHEN** the feed switch is off
@@ -213,6 +231,13 @@ The Favorites menu SHALL have a switch that publishes the public RSS feed at `/<
 #### Scenario: Page off keeps the feed
 - **WHEN** the page and the feed are on and the owner turns only the page off
 - **THEN** `/<id>/favorites` answers 404 and `/<id>/favorites.xml` is still served
+
+### Requirement: The page links the public feed behind an icon
+The page SHALL show a Font Awesome RSS icon with an accessible name next to the LinkedIn icon, linking to the feed, only while both the page and the feed are public.
+
+#### Scenario: Feed on
+- **WHEN** the owner turns the page and the feed on
+- **THEN** the page shows an RSS icon next to the LinkedIn icon, linking to `/<id>/favorites.xml`
 
 #### Scenario: No LinkedIn profile
 - **WHEN** the feed is published and the owner has set no LinkedIn profile
