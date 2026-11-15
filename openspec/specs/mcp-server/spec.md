@@ -204,11 +204,15 @@ Each post returned by `get_posts` SHALL have its ID, title, source, published ti
 - **THEN** the list holds it once and both results are `ok`
 
 ### Requirement: Tool create_digest
-`create_digest` SHALL create one digest with the fields of the Digest menu: name, frequency, weekday for weekly, hour, tags and AI summary. Its times SHALL be read in the account time zone. A digest created this way SHALL appear in the Digest menu at once. A failure SHALL name the field or the limit so that the client can correct the call.
+`create_digest` SHALL create one digest with the fields of the Digest menu: name, frequency, weekday for weekly, hour, tags and AI summary. The frequency SHALL be `daily`, `weekdays` or `weekly`, and its schema SHALL name all three. Its times SHALL be read in the account time zone. A digest created this way SHALL appear in the Digest menu at once. A failure SHALL name the field or the limit so that the client can correct the call.
 
 #### Scenario: Create
 - **WHEN** a Pro user with a verified email creates "Morning Briefing", daily, 07:00, tags `tech` and `news`
 - **THEN** the digest exists, switched on, and the Digest menu shows it
+
+#### Scenario: Weekdays
+- **WHEN** a Pro user creates "Working week", weekdays, 08:00
+- **THEN** the digest exists with frequency `weekdays`, is due Monday to Friday at 08:00 in the account time zone, and `list_digests` returns it with that frequency
 
 #### Scenario: Starter
 - **WHEN** a Starter user calls `create_digest`
