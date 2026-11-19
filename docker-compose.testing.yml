@@ -12,7 +12,7 @@ services:
       context: ./
       dockerfile: ./docker/Dockerfile
     environment:
-      - APP_NAME=RSS
+      - APP_NAME=DigestLoom
       - APP_FEED_UPDATE_FREQUENCY=5
       - SERVER_PORT=8080
     volumes:

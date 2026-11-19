@@ -1,12 +1,19 @@
-# Digest Loom
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="resources/images/brand/logos/digest-loom-lockup-dark.svg">
+    <img src="resources/images/brand/logos/digest-loom-lockup-light.svg" alt="Digest Loom: Curate what matters." width="320">
+  </picture>
+</h1>
 
-*Curate what matters.*
+<p align="center">
 
-[![Container Build](https://github.com/smichard/rss-reader/actions/workflows/action.yml/badge.svg?branch=main "Status of the last build")](https://github.com/smichard/rss-reader/actions/workflows/action.yml)
+[![Container Build](https://github.com/smichard/rss-feed/actions/workflows/action.yml/badge.svg?branch=main "Status of the last build")](https://github.com/smichard/rss-feed/actions/workflows/action.yml)<br>
 [![Container Registry on Quay](https://img.shields.io/badge/Quay-Container_Registry-46b9e5 "Container Registry on Quay")](https://quay.io/repository/michard/rss-feed)
 [![Container Registry on GHCR](https://img.shields.io/badge/GHCR-Container_Registry-2088ff "Container Registry on GitHub")](https://github.com/smichard/rss-feed/pkgs/container/rss-feed)
 
-Digest Loom is a simple, opinionated web application which aggregates and displays RSS and Atom feeds in a clean, social-feed-like UI.
+</p>
+
+Digest Loom weaves your RSS and Atom feeds into one calm, personal reading stream. Duplicate stories are collapsed, the posts worth keeping are starred and synced across your devices, and the best of them can be turned into AI-drafted social posts, email digests or a newsletter. It is a simple, opinionated web application with a clean, social-feed-like UI, and you can run it yourself as a single container.
 
 ## About this Fork
 
@@ -60,6 +67,10 @@ The following features are built into the application:
 - Share list for starred posts with AI-drafted, editable posts for Bluesky, LinkedIn, Mastodon and Threads (OpenAI, Anthropic, OpenRouter or any OpenAI compatible API, see [Share List](#share-list)).
 - MCP server: ask Claude or any other MCP client about your feeds, search, star posts and manage the share list and digests with a personal token (see [MCP Server](#mcp-server)).
 - Optional newsletter: bundle share list posts into numbered editions with your own text and design, and send them to recipients who confirmed by email (see [Newsletter](#newsletter)).
+- Login with a local account and/or single sign-on through any OIDC provider (see [Authentication](#authentication)).
+- Optional email digests of new posts (see [Email Digest](#email-digest)).
+- Admin console for accounts and sign-ins (see [Admin Console](#admin-console)).
+- Offsite backups and monitoring: health endpoint, error reporting and heartbeat (see [Offsite Backups](#offsite-backups) and [Monitoring](#monitoring)).
 - Ready-to-use docker image.
 - Mobile screen compatible.
 - Built-in support to prune old post data, on by default after 90 days.
@@ -144,7 +155,7 @@ Port 8080 is exposed by default for application access. This application does no
 
 #### Docker Run Command Example
 
-In the below command, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `/home/barry/rss` directory.
+In the below command, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `/home/barry/digest-loom` directory.
 
 ```shell
 docker run -d \
@@ -152,7 +163,7 @@ docker run -d \
     -p 8080:8080 \
     -e AUTH_USERNAME=barry \
     -e AUTH_PASSWORD_HASH='$2y$12$...' \
-    -v /home/barry/rss:/app/storage \
+    -v /home/barry/digest-loom:/app/storage \
     quay.io/michard/rss-feed:latest
 ```
 
@@ -160,21 +171,21 @@ The same image is also published to the GitHub Container Registry as `ghcr.io/sm
 
 #### Docker Compose Example
 
-In the below `docker-compose.yml` example, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `./rss-files` directory relative to the docker-compose.yml file.
+In the below `docker-compose.yml` example, the application will be accessible at http://localhost:8080 on the host and the files would be stored in a `./digest-loom-files` directory relative to the docker-compose.yml file.
 
 ```yml
 ---
 version: "2"
 services:
-    rss:
+    digest-loom:
         image: quay.io/michard/rss-feed:latest
-        container_name: rss
+        container_name: digest-loom
         environment:
             - APP_NAME=Digest Loom
             - AUTH_USERNAME=barry
             - AUTH_PASSWORD_HASH=$$2y$$12$$...   # "$$" escapes "$" in compose files
         volumes:
-            - ./rss-files:/app/storage
+            - ./digest-loom-files:/app/storage
         ports:
             - "8080:8080"
         restart: unless-stopped
@@ -385,6 +396,21 @@ Not set keeps the default list; an empty value or `[]` turns seeding off. Invali
   - Nothing is saved until you click "Save", so you can check and change the rows first. Saving applies the usual checks and the feed limit.
 
 Feeds are stored per user in the database within `/app/storage`. When several users follow the same URL, it is fetched once and its posts are stored once, while each user keeps their own title, tags, colour and hidden flag for it. A feed that no user follows any more is no longer fetched.
+
+## Configuration Files
+
+Everything is configured through environment variables. These are the files that carry them, or that shape the container and the look:
+
+| File | Used for |
+| --- | --- |
+| [`.env.example`](.env.example) | Template for a [manual install](#manual-install): copy it to `.env`. Every setting is listed with a short comment, optional ones commented out. |
+| [`docker/.env.container`](docker/.env.container) | The `.env` baked into the image (production, no debug, logs to the container output). You rarely edit it: set variables with `-e`, `environment:` or your platform's secrets instead, which take precedence. |
+| [`docker/Caddyfile`](docker/Caddyfile), [`docker/Caddyfile.worker`](docker/Caddyfile.worker) | The web server inside the image: port, trusted proxies, security headers. The worker variant only serves `/up`. See [Security Headers](#security-headers). |
+| [`docker/php-fpm.conf`](docker/php-fpm.conf), [`docker/services/`](docker/services), [`docker/cron`](docker/cron), [`docker/run.sh`](docker/run.sh) | The processes of a container and what each [container role](#databases-shared-storage-and-container-roles) starts. |
+| [`docker-compose.testing.yml`](docker-compose.testing.yml) | Development only: builds the image and starts an S3-compatible bucket for the backup tests. For running the app, use the [compose example](#docker-compose-example). |
+| [`resources/css/custom.css`](resources/css/custom.css), [`resources/css/digest-loom-tokens.css`](resources/css/digest-loom-tokens.css) | Local branding and the design tokens, see [Customizing the styling](#customizing-the-styling). |
+
+Do not commit real secrets. Keep local files such as `smtp.env` out of version control (they are git-ignored here).
 
 ## App Configuration
 
@@ -1430,6 +1456,16 @@ To change an existing component detail that has no design token, add a short com
 ```
 
 Avoid `!important`; unlayered rules in `custom.css` take precedence over Tailwind's layered utility rules. Do not edit Tailwind source, files under `vendor/` or `node_modules/`, or generated CSS in `public/build/`.
+
+### Brand assets
+
+The Digest Loom logo, icons and social image come from the brand kit and are used as supplied, not redrawn:
+
+- Logos (icon, horizontal and lockup, each for light and dark surfaces, plus symbol variants) in [`resources/images/brand/logos/`](resources/images/brand/logos), and the symbols used in email in `resources/images/brand/mail/`. The interface picks the light or dark variant from the active theme.
+- Favicon, touch and app icons, the web app manifest and the 1200×630 social sharing images in [`public/icons/`](public/icons).
+- The name comes from `APP_NAME` (default "Digest Loom"). Changing it renames page titles and email, but the logo files stay as they are.
+
+Palette (light / dark): page `#F7F7F2` / `#101B20`, surface `#FFFFFF` / `#1C2B31`, text `#192B30` / `#EDF4F1`, accent `#167D80` / `#71D2C7`. Headings use Source Serif 4, everything else Inter. The tagline is "Curate what matters."
 
 ## Attribution
 
