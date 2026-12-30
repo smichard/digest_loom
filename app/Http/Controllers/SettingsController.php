@@ -39,7 +39,7 @@ use XMLWriter;
 class SettingsController extends Controller
 {
     // Namespace of the attributes that make an OPML export lossless for this application
-    protected const string OPML_NAMESPACE = 'urn:rss-reader:opml:1';
+    protected const string OPML_NAMESPACE = 'urn:digest-loom:opml:1';
 
     public const string DIGEST_NEEDS_EMAIL = DigestRules::NEEDS_EMAIL;
 

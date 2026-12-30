@@ -1,5 +1,5 @@
 // Attributes of this application's own OPML export (see SettingsController::exportOpml)
-const RSS_NAMESPACE = 'urn:rss-reader:opml:1';
+const RSS_NAMESPACE = 'urn:digest-loom:opml:1';
 const FEED_URL = /^https?:\/\/\S+$/i;
 
 export const MAX_OPML_BYTES = 1024 * 1024;

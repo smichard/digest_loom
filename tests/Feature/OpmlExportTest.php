@@ -58,7 +58,7 @@ final class OpmlExportTest extends TestCase
 
     protected function rssAttribute(SimpleXMLElement $outline, string $name): ?string
     {
-        $value = $outline->attributes('urn:rss-reader:opml:1')[$name] ?? null;
+        $value = $outline->attributes('urn:digest-loom:opml:1')[$name] ?? null;
 
         return $value === null ? null : (string) $value;
     }

@@ -9,7 +9,7 @@ function fixture(name) {
 }
 
 function opml(body, head = '') {
-    return `<?xml version="1.0" encoding="UTF-8"?><opml version="2.0" xmlns:rss="urn:rss-reader:opml:1"><head>${head}</head><body>${body}</body></opml>`;
+    return `<?xml version="1.0" encoding="UTF-8"?><opml version="2.0" xmlns:rss="urn:digest-loom:opml:1"><head>${head}</head><body>${body}</body></opml>`;
 }
 
 function row(overrides) {
@@ -21,6 +21,13 @@ describe('parseOpml', () => {
         const result = parseOpml(opml('<outline text="Folder"><outline text="A" xmlUrl="https://a.example/feed" category="/cat" rss:tags="one,two"/></outline>'));
 
         expect(result.rows[0].tags).toBe('one, two');
+    });
+
+    test('reads exports made with the old urn:rss-reader namespace', () => {
+        const old = opml('<outline text="A" xmlUrl="https://a.example/feed" htmlUrl="https://a.example" rss:tags="one" rss:color="#0078b9" rss:hidden="true"/>')
+            .replace('urn:digest-loom:opml:1', 'urn:rss-reader:opml:1');
+
+        expect(parseOpml(old).rows).toEqual([row({title: 'A', tags: 'one', url: 'https://a.example/feed', site: 'https://a.example', color: '#0078b9', hidden: true})]);
     });
 
     test('nested folders become tags from the outermost in, followed by categories', () => {
