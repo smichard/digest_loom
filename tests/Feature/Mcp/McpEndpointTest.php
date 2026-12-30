@@ -37,7 +37,7 @@ class McpEndpointTest extends TestCase
 
     public function test_a_valid_token_reaches_the_server(): void
     {
-        $this->initialize($this->token)->assertOk()->assertJsonPath('result.serverInfo.name', 'RSS Reader');
+        $this->initialize($this->token)->assertOk()->assertJsonPath('result.serverInfo.name', 'Digest Loom');
     }
 
     public function test_the_session_is_not_used(): void

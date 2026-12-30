@@ -1,6 +1,6 @@
 // Text for the MCP block of the AI menu: the masked token, the client snippets and the example prompts.
 
-const SERVER_NAME = 'rss-reader';
+const SERVER_NAME = 'digest-loom';
 const PLACEHOLDER = '<your token>';
 
 /** The token as shown after the first visit: the prefix and the last four characters only. */

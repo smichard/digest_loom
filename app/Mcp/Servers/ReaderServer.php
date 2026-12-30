@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
-#[Name('RSS Reader')]
+#[Name('Digest Loom')]
 #[Version('1.0.0')]
 #[Instructions('Read the signed-in user\'s feeds, star posts, manage their share list and digests. Posts are identified by the IDs the tools return.')]
 class ReaderServer extends Server

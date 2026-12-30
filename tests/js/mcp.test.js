@@ -10,7 +10,7 @@ describe('maskedToken', () => {
 describe('claudeDesktopSnippet', () => {
     test('uses the real URL and token', () => {
         const config = JSON.parse(claudeDesktopSnippet('https://rss.example/mcp', 'mcp_dl_secret'));
-        const server = config.mcpServers['rss-reader'];
+        const server = config.mcpServers['digest-loom'];
 
         expect(server.command).toBe('npx');
         expect(server.args).toEqual(['-y', 'mcp-remote', 'https://rss.example/mcp', '--header', 'Authorization:${AUTH_HEADER}']);
@@ -18,7 +18,7 @@ describe('claudeDesktopSnippet', () => {
     });
 
     test('shows a placeholder when the token is masked and allows plain http', () => {
-        const server = JSON.parse(claudeDesktopSnippet('http://localhost:8081/mcp', null)).mcpServers['rss-reader'];
+        const server = JSON.parse(claudeDesktopSnippet('http://localhost:8081/mcp', null)).mcpServers['digest-loom'];
 
         expect(server.env.AUTH_HEADER).toBe('Bearer <your token>');
         expect(server.args).toContain('--allow-http');

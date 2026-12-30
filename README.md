@@ -857,7 +857,7 @@ An MCP server lets an AI assistant such as Claude or any other MCP client work w
   ```json
   {
     "mcpServers": {
-      "rss-reader": {
+      "digest-loom": {
         "command": "npx",
         "args": ["-y", "mcp-remote", "https://rss.example.com/mcp", "--header", "Authorization:${AUTH_HEADER}"],
         "env": {"AUTH_HEADER": "Bearer <your token>"}
