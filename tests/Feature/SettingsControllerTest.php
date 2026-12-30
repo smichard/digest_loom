@@ -348,7 +348,7 @@ final class SettingsControllerTest extends TestCase
     {
         $this->get('/settings/ai')->assertInertia(fn (Assert $page) => $page
             ->where('ai.provider', 'openai')
-            ->where('ai.model', 'gpt-5-mini')
+            ->where('ai.model', 'gpt-6-luna')
             ->where('ai.has_api_key', false)
             ->where('social.networks', Network::options())
             ->where('social.share_networks', ['linkedin'])

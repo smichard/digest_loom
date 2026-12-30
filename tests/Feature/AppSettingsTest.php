@@ -85,7 +85,7 @@ final class AppSettingsTest extends TestCase
     {
         $this->assertEquals('openai', $this->settings()->aiProvider());
         $this->assertEquals('https://api.openai.com/v1', $this->settings()->aiEndpoint());
-        $this->assertEquals('gpt-5-mini', $this->settings()->aiModel());
+        $this->assertEquals('gpt-6-luna', $this->settings()->aiModel());
         $this->assertFalse($this->settings()->hasAiApiKey());
         $this->assertEquals(AppSettings::DEFAULT_AI_SYSTEM_PROMPT, $this->settings()->aiSystemPrompt(Network::LinkedIn));
     }

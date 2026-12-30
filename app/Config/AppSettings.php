@@ -34,7 +34,7 @@ class AppSettings
         'openrouter' => 'https://openrouter.ai/api/v1',
     ];
     public const array AI_DEFAULT_MODELS = [
-        'openai' => 'gpt-5-mini',
+        'openai' => 'gpt-6-luna',
         'anthropic' => 'claude-sonnet-5-5',
     ];
     // Markdown-style instructions; the post details arrive in the user message with the labels of the Input section
