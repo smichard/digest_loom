@@ -7,9 +7,9 @@
 
 <p align="center">
 
-[![Container Build](https://github.com/smichard/rss-feed/actions/workflows/action.yml/badge.svg?branch=main "Status of the last build")](https://github.com/smichard/rss-feed/actions/workflows/action.yml)<br>
-[![Container Registry on Quay](https://img.shields.io/badge/Quay-Container_Registry-46b9e5 "Container Registry on Quay")](https://quay.io/repository/michard/rss-feed)
-[![Container Registry on GHCR](https://img.shields.io/badge/GHCR-Container_Registry-2088ff "Container Registry on GitHub")](https://github.com/smichard/rss-feed/pkgs/container/rss-feed)
+[![Container Build](https://github.com/smichard/digest_loom/actions/workflows/action.yml/badge.svg?branch=main "Status of the last build")](https://github.com/smichard/digest_loom/actions/workflows/action.yml)<br>
+[![Container Registry on Quay](https://img.shields.io/badge/Quay-Container_Registry-46b9e5 "Container Registry on Quay")](https://quay.io/repository/michard/digest_loom)
+[![Container Registry on GHCR](https://img.shields.io/badge/GHCR-Container_Registry-2088ff "Container Registry on GitHub")](https://github.com/smichard/digest_loom/pkgs/container/digest_loom)
 
 </p>
 
@@ -164,10 +164,10 @@ docker run -d \
     -e AUTH_USERNAME=barry \
     -e AUTH_PASSWORD_HASH='$2y$12$...' \
     -v /home/barry/digest-loom:/app/storage \
-    quay.io/michard/rss-feed:latest
+    quay.io/michard/digest_loom:latest
 ```
 
-The same image is also published to the GitHub Container Registry as `ghcr.io/smichard/rss-feed:latest`.
+The same image is also published to the GitHub Container Registry as `ghcr.io/smichard/digest_loom:latest`.
 
 #### Docker Compose Example
 
@@ -178,7 +178,7 @@ In the below `docker-compose.yml` example, the application will be accessible at
 version: "2"
 services:
     digest-loom:
-        image: quay.io/michard/rss-feed:latest
+        image: quay.io/michard/digest_loom:latest
         container_name: digest-loom
         environment:
             - APP_NAME=Digest Loom
@@ -193,13 +193,13 @@ services:
 
 #### Image Tags
 
-The images `quay.io/michard/rss-feed` and `ghcr.io/smichard/rss-feed` are published with the same tags:
+The images `quay.io/michard/digest_loom` and `ghcr.io/smichard/digest_loom` are published with the same tags:
 
 - `latest`: the newest build of the `main` branch or the newest release, whichever was published last.
 - `sha-<commit>`: one tag per build, for example `sha-9fd2ade`, to pin an exact commit.
 - `<version>`: one tag per release, for example `3.0.0`, once releases are tagged.
 
-To stay on a release instead of following `latest`, use its version, for example `quay.io/michard/rss-feed:3.0.0` in the `docker run` command or the `image:` line of the compose file.
+To stay on a release instead of following `latest`, use its version, for example `quay.io/michard/digest_loom:3.0.0` in the `docker run` command or the `image:` line of the compose file.
 
 To cut a release, tag the commit with `v` and the version and push that one tag. The build publishes the image as `<version>` (without the `v`), `sha-<commit>` and `latest`. Pre-release tags such as `v3.0.0-rc.1` get their version tag but leave `latest` unchanged:
 
@@ -258,7 +258,7 @@ Built-in backups need SQLite. On PostgreSQL, use the database service's backups,
 
 The image runs on Cloud Run with Cloud SQL for PostgreSQL and a Cloud Storage bucket: a job runs the migrations, one `worker` service works the queue and the schedule, and a `web` service serves the site. The commands below use the region `europe-west1` and the names `rss`, `rss-images` and `rss-app`; replace `PROJECT` with your project ID.
 
-Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to an Artifact Registry repository, or create a remote repository there that mirrors `ghcr.io/smichard/rss-feed`. Below, `IMAGE` stands for the image in Artifact Registry.
+Cloud Run pulls images from Artifact Registry or Docker Hub. Push the image to an Artifact Registry repository, or create a remote repository there that mirrors `ghcr.io/smichard/digest_loom`. Below, `IMAGE` stands for the image in Artifact Registry.
 
 1. **Database.** Create a Cloud SQL instance with automated backups and point-in-time recovery, a database and a user:
 
@@ -562,7 +562,7 @@ AUTH_PASSWORD_HASH='$2y$12$...'
 Create the hash with the image itself:
 
 ```shell
-docker run --rm -it quay.io/michard/rss-feed:latest php85 artisan rss:hash-password
+docker run --rm -it quay.io/michard/digest_loom:latest php85 artisan rss:hash-password
 ```
 
 After 5 failed attempts within a minute for the same username and IP, further attempts are refused for a minute. After 20 failed attempts within 15 minutes for the same username from any address, it is refused for 15 minutes, which also locks out the real user for that time. Changing the password, renaming `AUTH_USERNAME` or removing the local account signs out every browser signed in as it, including those that used "Stay signed in". Its feeds, stars and settings are kept and come back when the same username is configured again.
@@ -1183,7 +1183,7 @@ What a copy of your data reveals:
 | Copy of the volume, with `APP_KEY` from a secret (env) | No |
 | Access to the running container | Yes |
 
-For hosted use, supply `APP_KEY` from a Kubernetes or OpenShift Secret, or a Podman secret, instead of letting the container write `/app/storage/app.key`. When `APP_KEY` is set, no `app.key` file is written, so the key isn't on the volume. Create a key with `docker run --rm quay.io/michard/rss-feed:latest php85 artisan key:generate --show`.
+For hosted use, supply `APP_KEY` from a Kubernetes or OpenShift Secret, or a Podman secret, instead of letting the container write `/app/storage/app.key`. When `APP_KEY` is set, no `app.key` file is written, so the key isn't on the volume. Create a key with `docker run --rm quay.io/michard/digest_loom:latest php85 artisan key:generate --show`.
 
 Back up `app.key` (or the secret) separately from the database. Without it the saved API keys can't be decrypted: the AI menu then shows "Your saved API key can't be read any more. Enter it again.", and share texts fail with the same hint until each user enters their key again. Sessions and "Stay signed in" cookies also end, so everyone signs in again.
 
@@ -1267,7 +1267,7 @@ Try a restore before you need one. This drill restores the newest backup into a 
        -e BACKUP_S3_ENDPOINT=https://fsn1.your-objectstorage.com -e BACKUP_S3_REGION=fsn1 \
        -e BACKUP_S3_BUCKET=my-rss-backups -e BACKUP_S3_KEY=... -e BACKUP_S3_SECRET=... \
        -e BACKUP_S3_PREFIX=rss-prod -e BACKUP_PASSPHRASE='...' \
-       quay.io/michard/rss-feed:latest
+       quay.io/michard/digest_loom:latest
    ```
 2. List the backups and restore the newest one:
 
@@ -1344,8 +1344,8 @@ You will need git, PHP, composer and NodeJS installed. Installation would genera
 
 ```shell
 # Clone down and enter the project
-git clone https://github.com/smichard/rss-feed.git
-cd rss-feed
+git clone https://github.com/smichard/digest_loom.git
+cd digest_loom
 
 # Install PHP dependencies via composer
 # This will check you meet the minimum PHP version and extensions required.

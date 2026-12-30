@@ -14,7 +14,7 @@ concurrency:
 
 env:
   REGISTRY: quay.io
-  IMAGE_NAME: michard/rss-feed
+  IMAGE_NAME: michard/digest_loom
 
 jobs:
   tests:

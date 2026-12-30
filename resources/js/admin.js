@@ -5,7 +5,7 @@ import {NOT_SAVED, requestJson} from './http.js';
  */
 
 export const BACKUP_REQUESTED = 'The backup will start within a minute.';
-export const RESTORE_DRILL_URL = 'https://github.com/smichard/rss-reader#restore-drill';
+export const RESTORE_DRILL_URL = 'https://github.com/smichard/digest_loom#restore-drill';
 
 /** The Sign-ins tab's CSV, through the page's <base> like the other console paths */
 export const SIGN_INS_EXPORT = 'admin/sign-ins/export';
